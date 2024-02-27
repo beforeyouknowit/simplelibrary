@@ -1,0 +1,3 @@
+[submodule "src/nss-mdns"]
+	path = src/nss-mdns
+	url = https://github.com/avahi/nss-mdns

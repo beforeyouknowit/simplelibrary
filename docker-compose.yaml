@@ -1,0 +1,9 @@
+version: '3'
+
+services:
+  couchdb:
+    image: couchdb
+    ports:
+      - "5984:5984"
+    volumes:
+      - ./couchdb:/opt/couchdb/

@@ -20,5 +20,9 @@
 # Go workspace file
 go.work
 
-# .env for server environment variables
+# Project-specific environment variables
 *.env
+
+# Submodules
+src/WLED
+src/nss-mdns

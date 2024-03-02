@@ -1,3 +1,6 @@
 [submodule "src/nss-mdns"]
 	path = src/nss-mdns
 	url = https://github.com/avahi/nss-mdns
+[submodule "src/WLED"]
+	path = src/WLED
+	url = https://github.com/Aircoookie/WLED

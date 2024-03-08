@@ -2,7 +2,7 @@
 // A software system for organizing your personal library.
 // Written by Ashley Theiss (@beforeyouknowit) - Feb-Mar 2024.
 
-package simplelibrary
+package main
 
 /* --------------------------------------------------------------------------------- */
 
@@ -14,26 +14,36 @@ package simplelibrary
 // (Shelves do not yet belong to furniture, (i.e. a physical book case or library aisle,) and have not been implemented yet.)
 
 type Book struct {
-	ASIN             []string `json:"asin"`              // book's Amazon serial number
-	ASINStore        []string `json:"asin_store"`        // book's Amazon ASIN store, e.g. Amazon US, CA, UK, AU, DE, etc.
-	Authors          []string `json:"authors"`           // book's author(s)
-	BookUUID         []string `json:"book_id"`           // book's unique ID in our database, as sometimes in the wild there are multiple editions per ISBN13 etc
-	Edition          []string `json:"book_edition"`      // book's print edition
-	CreatedOn        uint64   `json:"created_on"`        // book's creation timestamp in app
-	IsCheckedIn      bool     `json:"is_checked_in"`     // boolean for current checkin status
-	IsMissing        bool     `json:"is_missing"`        // boolean for marking a book as missing from library, should default to false
-	ISBN13           uint64   `json:"isbn13"`            // book's ISBN13
-	Language         []string `json:"language"`          // book's language, i.e. via ISO 639
-	LastLocation     []string `json:"last_location"`     // last known ContainerID
-	LastModified     []string `json:"last_modified"`     // book's last record modification timestamp in our database
-	LastSeen         uint64   `json:"last_seen"`         // timestamp
-	Pages            uint16   `json:"pages"`             // book's total number of published pages
-	Publisher        []string `json:"publisher"`         // book's publisher
-	PublisherCountry []string `json:"publisher_country"` // book's publisher's country of release, via ISO 3166-1 2-letter country codes
-	SpineDepth       float32  `json:"spine_depth"`       // in centimeters, at thickest/deepest part of the closed book
-	SpineLength      float32  `json:"spine_length"`      // in centimeters, at tallest/longest part of the closed book
-	SpineWidth       float32  `json:"spine_width"`       // in centimeters, at widest part of the closed book
-	Title            []string `json:"title"`             // book's title
+	ASIN             string  `json:"asin"`              // book's Amazon serial number
+	ASINStore        string  `json:"asin_store"`        // book's Amazon ASIN store, e.g. Amazon US, CA, UK, AU, DE, etc.
+	Authors          string  `json:"authors"`           // book's author(s)
+	BookUUID         string  `json:"book_id"`           // book's unique ID in our database, as sometimes in the wild there are multiple editions per ISBN13 etc
+	Edition          string  `json:"book_edition"`      // book's print edition
+	CreatedOn        uint64  `json:"created_on"`        // book's creation timestamp in app
+	IsCheckedIn      bool    `json:"is_checked_in"`     // boolean for current checkin status
+	IsMissing        bool    `json:"is_missing"`        // boolean for marking a book as missing from library, should default to false
+	ISBN13           uint64  `json:"isbn13"`            // book's ISBN13
+	Language         string  `json:"language"`          // book's language, i.e. via ISO 639
+	LastLocation     string  `json:"last_location"`     // last known ContainerID
+	LastModified     string  `json:"last_modified"`     // book's last record modification timestamp in our database
+	LastSeen         uint64  `json:"last_seen"`         // timestamp
+	Pages            uint16  `json:"pages"`             // book's total number of published pages
+	Publisher        string  `json:"publisher"`         // book's publisher
+	PublisherCountry string  `json:"publisher_country"` // book's publisher's country of release, via ISO 3166-1 2-letter country codes
+	SpineDepth       float32 `json:"spine_depth"`       // in centimeters, at thickest/deepest part of the closed book
+	SpineLength      float32 `json:"spine_length"`      // in centimeters, at tallest/longest part of the closed book
+	SpineWidth       float32 `json:"spine_width"`       // in centimeters, at widest part of the closed book
+	Title            string  `json:"title"`             // book's title
+}
+
+type BookTransaction struct {
+	BookUUID        []string `json:"book_id"`     // the book a library transaction is being performed on
+	Description     []string `json:"description"` // transaction's description, as "checkin" or "checkout" etc.
+	Timestamp       uint64   `json:"timestamp"`   // transaction's timestamp
+	Timezone        []string `json:"time_zone"`   // transaction's timezone in RFC3339 notation, i.e. "-0800 PST"
+	TransactionUUID []string `json:"transaction"` // transaction's UUID
+	Type            []string `json:"type"`        // transaction's type, i.e. Checkin, Checkout, Delete, Missing, Move, New, Update
+	User            []string `json:"user"`        // transaction initiated by user
 }
 
 type Container struct {
@@ -48,7 +58,7 @@ type Container struct {
 	LEDPixelCount      uint64   `json:"led_pixel_count"`      // container's pixel count, in addressable pixels/channels
 	LEDPixelLayout     []string `json:"led_pixel_layout"`     // container's pixel layout, noted as "vertical-toptobottom" or "horizontal-lefttoright" or "diagonal-toplefttobottomright" etc.
 	LEDPixelMap        []string `json:"led_pixel_map"`        // conatiner's LED pixel map, i.e. the start and end pixel numbers for this container
-	Width              float32  `json:"width"`                // conatiner's width in centimeters
+	Width              float32  `json:"width"`                // conatiner's width in centimeters, e.g. "22.84"
 }
 
 type Cover struct {
@@ -74,12 +84,6 @@ type LEDController struct {
 	ControllerUUID []string `json:"led_controller_id"` // LED controller's UUID
 }
 
-type SystemLog struct {
-	Notes     []string `json:"notes"`     // log's notes
-	Timestamp uint64   `json:"timestamp"` // log's timestamp
-	Type      []string `json:"type"`      // log's type, i.e. Alert, Container, Cover, Database, LEDController, LEDMapping, Shelf, Status, User
-}
-
 type Shelf struct {
 	Description        []string `json:"description"`          // shelf's custom description if set, otherwise, usually an empty string
 	Depth              float32  `json:"depth"`                // shelf depth in centimeters
@@ -91,14 +95,10 @@ type Shelf struct {
 	Width              float32  `json:"width"`                // shelf width in centimeters
 }
 
-type BookTransaction struct {
-	BookUUID        []string `json:"book_id"`     // the book a library transaction is being performed on
-	Description     []string `json:"description"` // transaction's description, as "checkin" or "checkout" etc.
-	Timestamp       uint64   `json:"timestamp"`   // transaction's timestamp
-	Timezone        []string `json:"time_zone"`   // transaction's timezone in RFC3339 notation, i.e. "-0800 PST"
-	TransactionUUID []string `json:"transaction"` // transaction's UUID
-	Type            []string `json:"type"`        // transaction's type, i.e. Checkin, Checkout, Delete, Missing, Move, New, Update
-	User            []string `json:"user"`        // transaction initiated by user
+type SystemLog struct {
+	Notes     []string `json:"notes"`     // log's note payload
+	Timestamp uint64   `json:"timestamp"` // log's timestamp
+	Type      []string `json:"type"`      // log's type, i.e. Alert, Container, Cover, Database, LEDController, LEDMapping, Shelf, Status, User
 }
 
 type User struct {

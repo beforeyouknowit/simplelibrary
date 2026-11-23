@@ -1,0 +1,526 @@
+/* Inbox.css — dehydrated from <style> 2026-10-27: single-use styles, .inbox-page per-context modifier overrides, .inbox-page local keyframes. */
+
+.inbox-page .inbox-table {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--color-bg-surface);
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: var(--shadow-sm);
+}
+
+.inbox-page .inbox-table thead {
+ background: var(--color-bg-inset);
+}
+
+.inbox-page .inbox-table th {
+    padding: 0.75rem 1rem;
+    text-align: left;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--color-text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    border-bottom: 2px solid var(--color-border);
+    white-space: nowrap;
+    user-select: none;
+}
+
+.inbox-page .inbox-table th[onclick] {
+    cursor: pointer;
+    transition: color 0.2s, background 0.2s;
+}
+
+.inbox-page .inbox-table th[onclick]:hover {
+    color: var(--color-secondary);
+    background: var(--color-secondary-dim);
+}
+
+.inbox-page .inbox-table th.sort-active {
+    color: var(--color-secondary) !important;
+    background: var(--color-secondary-dim) !important;
+    font-weight: 700;
+}
+
+.inbox-page .inbox-table td {
+    padding: 0.6rem 1rem;
+    border-bottom: 1px solid var(--color-border);
+    font-size: 0.92rem;
+    color: var(--color-text);
+    vertical-align: middle;
+}
+
+.inbox-page .inbox-table tbody tr:last-child td {
+ border-bottom: none;
+}
+
+.inbox-page .inbox-table tbody tr:hover {
+ background: var(--color-bg-hover);
+}
+
+.inbox-page .row-missing td.col-title {
+    
+    box-shadow: inset 3px 0 0 var(--color-spine-status-missing, #bf0000);
+}
+
+.inbox-page .col-flag {
+ white-space: nowrap;
+}
+
+.inbox-page .flag {
+ font-size: 0.85rem;
+}
+
+.inbox-page .flag-in {
+ color: var(--color-success);
+}
+
+.inbox-page .flag-out {
+ color: var(--color-warning);
+}
+
+.inbox-page .flag-null {
+ color: var(--color-text-muted);
+}
+
+/* Status badge (the repurposed "Checked In" column): a small tinted pill for
+   each awaiting state. The text colour is a shared token; the faint background
+   / border tints are raw rgba, consistent with the existing .btn-return:hover. */
+.inbox-page .status-badge {
+ display: inline-block;
+ padding: 0.15rem 0.55rem;
+ border-radius: 999px;
+ font-size: 0.78rem;
+ font-weight: 600;
+ line-height: 1.3;
+ white-space: nowrap;
+ border: 1px solid transparent;
+}
+
+.inbox-page .status-badge--missing {
+ color: var(--color-spine-status-missing, #bf0000);
+ background: rgba(191, 0, 0, 0.12);
+ border-color: rgba(191, 0, 0, 0.35);
+}
+
+.inbox-page .status-badge--needs-shelving {
+ color: var(--color-status-needs-shelving, #0051bf);
+ background: rgba(0, 81, 191, 0.12);
+ border-color: rgba(0, 81, 191, 0.35);
+}
+
+.inbox-page .status-badge--new {
+ color: var(--color-status-new, #4db8bf);
+ background: rgba(77, 184, 191, 0.12);
+ border-color: rgba(77, 184, 191, 0.35);
+}
+
+.inbox-page .btn-store {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.35rem 0.7rem;
+    border-radius: 6px;
+    font-size: 0.82rem;
+    cursor: pointer;
+    border: 1px solid var(--color-border);
+    background: transparent;
+    transition: all 0.2s ease;
+    white-space: nowrap;
+}
+
+.inbox-page .btn-return {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.35rem 0.7rem;
+    border-radius: 6px;
+    font-size: 0.82rem;
+    cursor: pointer;
+    border: 1px solid var(--color-border);
+    background: transparent;
+    transition: all 0.2s ease;
+    white-space: nowrap;
+}
+
+.inbox-page .btn-edit {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.35rem 0.7rem;
+    border-radius: 6px;
+    font-size: 0.82rem;
+    cursor: pointer;
+    border: 1px solid var(--color-border);
+    background: transparent;
+    transition: all 0.2s ease;
+    white-space: nowrap;
+}
+
+.inbox-page .btn-store {
+    color: var(--color-accent-locate);
+    border-color: var(--color-accent-locate);
+}
+
+.inbox-page .btn-store:hover {
+    background: var(--color-accent-locate-dim);
+}
+
+.inbox-page .store-icon {
+ flex-shrink: 0;
+}
+
+.inbox-page .btn-return {
+    color: var(--color-spine-status-missing, #bf0000);
+    border-color: var(--color-spine-status-missing, #bf0000);
+    font-weight: 600;
+}
+
+.inbox-page .btn-return:hover {
+    background: rgba(191, 0, 0, 0.15);
+}
+
+.inbox-page .btn-return-home {
+    color: var(--color-success);
+    border-color: var(--color-success);
+    font-weight: 600;
+}
+
+.inbox-page .btn-return-home:hover {
+    background: var(--color-success-dim, rgba(33, 215, 96, 0.15));
+}
+
+.inbox-page .btn-edit {
+    color: var(--color-secondary);
+    border-color: var(--color-secondary);
+}
+
+.inbox-page .btn-edit:hover {
+    background: var(--color-secondary-dim);
+}
+
+ @media (max-width: 640px) {
+  .inbox-page .inbox-table th {
+   padding: 0.5rem 0.6rem;
+  }
+}
+
+ @media (max-width: 640px) {
+  .inbox-page .inbox-table td {
+   padding: 0.5rem 0.6rem;
+  }
+}
+/* re-scoped from the global layer */
+.inbox-page .page-header h2{ margin: 0; }
+
+/* re-scoped from the global layer */
+.inbox-page .toggle-btn:hover{ background: var(--color-bg-hover); color: var(--color-text); }
+
+/* re-scoped from the global layer */
+.inbox-page .toggle-btn.active{
+    background: var(--color-bg-surface);
+    color: var(--color-secondary);
+    box-shadow: var(--shadow-sm);
+  }
+
+/* re-scoped from the global layer */
+.inbox-page .toggle-btn:disabled{
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+/* re-scoped from the global layer */
+.inbox-page .toggle-btn:disabled:hover{ background: transparent; color: var(--color-text-muted); }
+
+/* re-scoped from the global layer */
+.inbox-page .all-count{
+    color: var(--color-text-muted);
+    font-size: 0.9rem;
+    padding: 0 0.6rem;
+    white-space: nowrap;
+  }
+
+/* re-scoped from the global layer */
+.inbox-page .list-pagination{
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 0.25rem;
+    background: var(--color-bg-inset);
+    border-radius: 8px;
+    padding: 0.25rem;
+    width: fit-content;
+    margin: 1rem auto 0;
+  }
+
+/* re-scoped from the global layer */
+.inbox-page .page-indicator{
+    color: var(--color-text-muted);
+    font-size: 0.9rem;
+    font-variant-numeric: tabular-nums;
+    padding: 0 0.5rem;
+  }
+
+/* re-scoped from the global layer */
+.inbox-page .multi-select-toggle{
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    cursor: pointer;
+    font-size: 0.9rem;
+    color: var(--color-text-subtle);
+  }
+
+/* re-scoped from the global layer */
+.inbox-page .multi-select-toggle input[type='checkbox']{
+    width: 16px;
+    height: 16px;
+    accent-color: var(--color-secondary);
+    cursor: pointer;
+  }
+
+/* re-scoped from the global layer */
+.inbox-page .selection-count{
+    font-size: 0.85rem;
+    color: var(--color-secondary);
+    font-weight: 600;
+  }
+
+/* re-scoped from the global layer */
+.inbox-page .book-row.selected{ background: var(--color-secondary-dim); }
+
+/* re-scoped from the global layer */
+.inbox-page .col-checkbox{
+    width: calc(48px * var(--visible, 0));
+    min-width: calc(48px * var(--visible, 0));
+    max-width: calc(48px * var(--visible, 0));
+    padding-left: calc(1rem * var(--visible, 0));
+    overflow: hidden;
+    transition: width 0.3s ease, min-width 0.3s ease, max-width 0.3s ease, padding-left 0.3s ease;
+    white-space: nowrap;
+  }
+
+/* re-scoped from the global layer */
+.inbox-page .col-checkbox input[type='checkbox']{
+    width: 16px;
+    height: 16px;
+    accent-color: var(--color-secondary);
+    cursor: pointer;
+  }
+
+/* re-scoped from the global layer */
+.inbox-page .col-header-text{ opacity: var(--visible, 0); transition: opacity 0.2s; }
+
+/* re-scoped from the global layer */
+.inbox-page .btn-text-mobile{ display: none; }
+
+/* re-scoped from the global layer */
+.inbox-page .description{ color: var(--color-text-muted); margin-bottom: 1.5rem; }
+
+/* re-scoped from the global layer */
+@media (max-width: 640px) {
+  .inbox-page .col-author{ display: none; }
+}
+
+/* re-scoped from the global layer */
+@media (max-width: 640px) {
+  .inbox-page .col-checkbox{
+        display: table-cell !important;
+        width: auto;
+        min-width: auto;
+        max-width: none;
+      }
+}
+
+/* re-scoped from the global layer */
+@media (max-width: 640px) {
+  .inbox-page .btn-text-desktop{ display: none; }
+}
+
+/* re-scoped from the global layer */
+@media (max-width: 640px) {
+  .inbox-page .btn-text-mobile{ display: inline; }
+}
+
+/* re-scoped from the global layer */
+@media (max-width: 640px) {
+  .inbox-page .page-size-group{
+        margin-left: 0;
+        flex: 1 1 100%;
+      }
+}
+
+/* re-scoped from the global layer */
+.inbox-page .empty-state{ text-align: center; color: var(--color-text-muted); padding: 2rem; }
+
+/* re-scoped from the global layer */
+.inbox-page .cover-thumb{
+    width: 42px;
+    height: 60px;
+    object-fit: cover;
+    border-radius: 4px;
+    background: var(--color-bg-inset);
+    display: block;
+  }
+
+/* re-scoped from the global layer */
+.inbox-page .cover-placeholder{
+    width: 42px;
+    height: 60px;
+    border-radius: 4px;
+    background: var(--color-bg-inset);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.6rem;
+    color: var(--color-text-muted);
+  }
+
+/* re-scoped from the global layer */
+.inbox-page .page-header{
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.25rem;
+  }
+
+/* re-scoped from the global layer */
+.inbox-page .toggle-btn{
+    background: transparent;
+    border: none;
+    padding: 0.4rem 0.6rem;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 0.9rem;
+    color: var(--color-text-muted);
+    transition: all 0.2s;
+  }
+
+/* re-scoped from the global layer */
+.inbox-page .page-size-group{
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    background: var(--color-bg-inset);
+    border-radius: 8px;
+    padding: 0.25rem;
+  }
+
+/* re-scoped from the global layer */
+.inbox-page .page-size-group .toggle-btn{
+    font-variant-numeric: tabular-nums;
+  }
+
+/* re-scoped from the global layer */
+.inbox-page .list-pagination .toggle-btn{
+    padding: 0.4rem 0.75rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+/* re-scoped from the global layer */
+.inbox-page .list-toolbar{
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 0.75rem;
+    flex-wrap: wrap;
+  }
+
+/* re-scoped from the global layer */
+.inbox-page .dim-subheader th{
+    padding: 0.4rem 1rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: none;
+    border-bottom: 1px solid var(--color-border);
+    background: var(--color-bg-inset);
+  }
+
+/* re-scoped from the global layer */
+.inbox-page .col-author{ color: var(--color-text-muted); max-width: 200px; }
+
+/* re-scoped from the global layer */
+.inbox-page .col-dim{
+    font-variant-numeric: tabular-nums;
+    color: var(--color-text-muted);
+    white-space: nowrap;
+  }
+
+/* re-scoped from the global layer */
+.inbox-page .edit-icon-inline{
+    flex-shrink: 0;
+    width: 16px;
+    height: 16px;
+    fill: currentColor;
+  }
+/* restored bem override (pre-consolidation form) */
+.empty-state--inbox {
+  padding: 2rem;
+
+}
+/* restored bem override (pre-consolidation form) */
+.cover-thumb--inbox {
+  width: 42px;
+  height: 60px;
+  object-fit: cover;
+  background: var(--color-bg-inset);
+  display: block;
+
+}
+/* restored bem override (pre-consolidation form) */
+.cover-placeholder--inbox {
+  width: 42px;
+  height: 60px;
+  display: flex;
+  font-size: 0.6rem;
+
+}
+/* restored bem override (pre-consolidation form) */
+.page-header--inbox {
+  margin-bottom: 0.25rem;
+
+}
+/* restored bem override (pre-consolidation form) */
+.toggle-btn--inbox {
+  padding: 0.4rem 0.6rem;
+  font-size: 0.9rem;
+
+}
+/* restored bem override (pre-consolidation form) */
+.list-toolbar--inbox {
+  flex-wrap: wrap;
+
+}
+/* restored bem override (pre-consolidation form) */
+.dim-subheader--inbox th {
+  font-weight: 600;
+
+}
+/* restored bem override (pre-consolidation form) */
+.col-cover--inbox {
+  width: 56px;
+
+}
+/* restored bem override (pre-consolidation form) */
+.col-title--inbox {
+  font-weight: 600;
+  max-width: 280px;
+
+}
+/* restored bem override (pre-consolidation form) */
+.col-author--inbox {
+  max-width: 200px;
+
+}
+/* restored bem override (pre-consolidation form) */
+.col-dim--inbox {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+
+}
+/* restored bem override (pre-consolidation form) */
+.edit-icon-inline--inbox {
+  width: 16px;
+  height: 16px;
+
+}

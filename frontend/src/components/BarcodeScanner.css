@@ -1,0 +1,33 @@
+/* BarcodeScanner.css — dehydrated from <style> 2026-10-27: single-use styles, per-context modifier overrides, local keyframes. */
+
+.barcode-scanner {
+    background: var(--color-bg-surface);
+    border-radius: 12px;
+    padding: 2rem;
+    box-shadow: var(--shadow-sm);
+    margin-bottom: 2rem;
+    position: relative;
+}
+
+.barcode-scanner .scanner-prompt {
+    text-align: center;
+    padding: 1rem 0;
+}
+
+.barcode-scanner .scanner-icon {
+    font-size: 3rem;
+    margin-bottom: 0.5rem;
+}
+
+.barcode-scanner .scanner-label {
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: var(--color-text-heading);
+    margin-bottom: 0.25rem;
+}
+
+.barcode-scanner .scanner-hint {
+    font-size: 0.9rem;
+    color: var(--color-text-muted);
+    margin-bottom: 0;
+}

@@ -1,0 +1,170 @@
+/* ShelvesCanvas.css — dehydrated from <style> 2026-10-27: single-use styles, .shelves-canvas per-context modifier overrides, .shelves-canvas local keyframes. */
+
+.shelves-canvas .konva-stage {
+    width: 100%;
+    height: 100%;
+}
+
+.shelves-canvas.canvas-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.6rem 1rem;
+    background: var(--color-bg-surface);
+    border: 1px solid var(--color-border);
+    border-bottom: none;
+    border-radius: 8px 8px 0 0;
+    flex-wrap: wrap;
+}
+
+.shelves-canvas .toolbar-group {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.shelves-canvas .toolbar-left {
+    flex-shrink: 0;
+}
+
+.shelves-canvas .toolbar-center {
+    flex: 1;
+    justify-content: center;
+}
+
+.shelves-canvas .toolbar-right {
+    flex-shrink: 0;
+}
+
+.shelves-canvas .toolbar-legend {
+    margin-left: auto;
+    padding-left: 0.75rem;
+    border-left: 1px solid var(--color-border);
+}
+
+.shelves-canvas .unsaved-indicator {
+    font-size: 0.8rem;
+    color: var(--color-warning);
+    margin-right: 0.5rem;
+}
+
+.shelves-canvas .photo-opacity-ctl {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.8rem;
+    color: var(--color-text-muted);
+    margin-left: 0.3rem;
+}
+
+.shelves-canvas .photo-opacity {
+    width: 100px;
+    accent-color: var(--color-primary);
+}
+
+.shelves-canvas .photo-opacity-value {
+    min-width: 3.2ch;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.shelves-canvas .unsaved-dot {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    margin-left: 0.45rem;
+    border-radius: 50%;
+    background: var(--color-warning);
+    vertical-align: middle;
+}
+
+.shelves-canvas .zoom-input {
+    width: 60px;
+    padding: 0.3rem 0.4rem;
+    border: 1px solid var(--color-border-strong);
+    border-radius: 4px;
+    font-size: 0.85rem;
+    text-align: center;
+    color: var(--color-text);
+    background: var(--color-bg-inset);
+}
+
+.shelves-canvas .zoom-input:focus {
+    outline: none;
+    border-color: var(--color-secondary);
+}
+
+.shelves-canvas .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.72rem;
+    color: var(--color-text-muted);
+}
+
+.shelves-canvas .swatch {
+    display: inline-block;
+    
+    width: 35px;
+    height: 25px;
+    border-radius: 4px;
+    border: 1px solid var(--color-text);
+    flex-shrink: 0;
+}
+
+.shelves-canvas .btn-sm {
+    padding: 0.4rem 0.8rem;
+    font-size: 0.8rem;
+}
+
+ @media (max-width: 767px) {
+  .shelves-canvas.canvas-toolbar {
+        gap: 0.4rem;
+        padding: 0.5rem 0.6rem;
+  }
+}
+
+ @media (max-width: 767px) {
+  .shelves-canvas .toolbar-legend {
+        margin-left: 0;
+        padding-left: 0;
+        border-left: none;
+        flex-basis: 100%;
+        justify-content: center;
+  }
+}
+/* re-scoped from the global layer */
+.shelves-canvas .btn-primary{
+    background: var(--color-primary);
+    color: var(--color-white);
+  }
+
+/* re-scoped from the global layer */
+.shelves-canvas.canvas-container{
+    flex: 1;
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    overflow: hidden;
+    background: var(--color-bg-inset);
+    min-height: 400px;
+    position: relative;
+  }
+/* restored bem override (pre-consolidation form) */
+.btn-primary--shelves-canvas {
+  color: var(--color-white);
+
+}
+/* restored bem override (pre-consolidation form) */
+.btn-warning--shelves-canvas {
+  background: var(--color-warning);
+  color: var(--color-black);
+
+}
+/* restored bem override (pre-consolidation form) */
+.canvas-container--shelves-canvas {
+  flex: 1;
+  overflow: hidden;
+  min-height: 400px;
+  position: relative;
+
+}

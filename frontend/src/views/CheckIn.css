@@ -1,0 +1,322 @@
+/* CheckIn.css — dehydrated from <style> 2026-10-27: single-use styles, .checkin-page per-context modifier overrides, .checkin-page local keyframes. */
+
+.checkin-page .toolbar-spacer {
+ flex: 1;
+}
+
+.checkin-page .select-all {
+    font-size: 0.85rem;
+    padding: 0.3rem 0.6rem;
+}
+
+.checkin-page .return-btn {
+    font-weight: 600;
+}
+
+.checkin-page .checkin-table {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--color-bg-surface);
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: var(--shadow-sm);
+}
+
+.checkin-page .checkin-table thead {
+ background: var(--color-bg-inset);
+}
+
+.checkin-page .checkin-table th {
+    padding: 0.75rem 1rem;
+    text-align: left;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--color-text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    border-bottom: 2px solid var(--color-border);
+    white-space: nowrap;
+    user-select: none;
+}
+
+.checkin-page .checkin-table td {
+    padding: 0.6rem 1rem;
+    border-bottom: 1px solid var(--color-border);
+    font-size: 0.92rem;
+    color: var(--color-text);
+    vertical-align: middle;
+}
+
+.checkin-page .checkin-table tbody tr:last-child td {
+ border-bottom: none;
+}
+
+.checkin-page .checkin-table tbody tr:hover {
+ background: var(--color-bg-hover);
+}
+
+.checkin-page .col-home {
+ white-space: nowrap;
+}
+
+.checkin-page .home-none {
+ color: var(--color-text-muted); font-style: italic;
+}
+
+.checkin-page .col-remove {
+ width: 40px; text-align: center;
+}
+
+.checkin-page .checkin-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 0.75rem;
+}
+
+.checkin-page .footer-inbox {
+    font-size: 0.9rem;
+}
+
+ @media (max-width: 640px) {
+  .checkin-page .checkin-table th {
+   padding: 0.5rem 0.6rem;
+  }
+}
+
+ @media (max-width: 640px) {
+  .checkin-page .checkin-table td {
+   padding: 0.5rem 0.6rem;
+  }
+}
+.checkin-page .cover-placeholder--check-in {
+  width: 42px;
+  height: 60px;
+  object-fit: cover;
+  display: flex;
+  font-size: 0.6rem;
+
+}
+/* re-scoped from the global layer */
+.checkin-page .page-header h2{ margin: 0; }
+
+/* re-scoped from the global layer */
+.checkin-page .multi-select-toggle{
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    cursor: pointer;
+    font-size: 0.9rem;
+    color: var(--color-text-subtle);
+  }
+
+/* re-scoped from the global layer */
+.checkin-page .multi-select-toggle input[type='checkbox']{
+    width: 16px;
+    height: 16px;
+    accent-color: var(--color-secondary);
+    cursor: pointer;
+  }
+
+/* re-scoped from the global layer */
+.checkin-page .selection-count{
+    font-size: 0.85rem;
+    color: var(--color-secondary);
+    font-weight: 600;
+  }
+
+/* re-scoped from the global layer */
+.checkin-page .book-row.selected{ background: var(--color-secondary-dim); }
+
+/* re-scoped from the global layer */
+.checkin-page .col-checkbox{
+    width: calc(48px * var(--visible, 0));
+    min-width: calc(48px * var(--visible, 0));
+    max-width: calc(48px * var(--visible, 0));
+    padding-left: calc(1rem * var(--visible, 0));
+    overflow: hidden;
+    transition: width 0.3s ease, min-width 0.3s ease, max-width 0.3s ease, padding-left 0.3s ease;
+    white-space: nowrap;
+  }
+
+/* re-scoped from the global layer */
+.checkin-page .col-checkbox input[type='checkbox']{
+    width: 16px;
+    height: 16px;
+    accent-color: var(--color-secondary);
+    cursor: pointer;
+  }
+
+/* re-scoped from the global layer */
+.checkin-page .col-header-text{ opacity: var(--visible, 0); transition: opacity 0.2s; }
+
+/* re-scoped from the global layer */
+.checkin-page .description{ color: var(--color-text-muted); margin-bottom: 1.5rem; }
+
+/* re-scoped from the global layer */
+.checkin-page .isbn-input{
+    width: 100%;
+    padding: 0.75rem 1rem;
+    font-size: 1.1rem;
+    font-family: var(--font-mono, monospace);
+    /* Form controls do not inherit the body colour in Firefox-family
+       browsers — set it explicitly so the text follows the global theme
+       (light-on-dark / dark-on-light). */
+    color: var(--color-text);
+    background: var(--color-bg-surface);
+    border: 2px solid var(--color-border-strong);
+    border-radius: 8px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+/* restored lost rule */
+.checkin-page .isbn-input:focus {
+    border-color: var(--color-secondary);
+  }
+
+/* re-scoped from the global layer */
+.checkin-page .isbn-input::placeholder{ color: var(--color-text-subtle); }
+
+/* re-scoped from the global layer */
+.checkin-page .isbn-input.error{
+    border-color: var(--color-danger);
+  }
+
+/* re-scoped from the global layer */
+.checkin-page .isbn-input.success{
+    border-color: var(--color-success);
+  }
+
+/* re-scoped from the global layer */
+.checkin-page .input-feedback{
+    margin-top: 0.5rem;
+    font-size: 0.9rem;
+  }
+
+/* re-scoped from the global layer */
+.checkin-page .input-feedback.error{ color: var(--color-danger); }
+
+/* re-scoped from the global layer */
+.checkin-page .input-feedback.success{ color: var(--color-success); }
+
+/* re-scoped from the global layer */
+.checkin-page .queue-count{ color: var(--color-text-muted); font-size: 0.9rem; }
+
+/* re-scoped from the global layer */
+@media (max-width: 640px) {
+  .checkin-page .col-author{ display: none; }
+}
+
+/* re-scoped from the global layer */
+@media (max-width: 640px) {
+  .checkin-page .col-checkbox{
+        display: table-cell !important;
+        width: auto;
+        min-width: auto;
+        max-width: none;
+      }
+}
+
+/* re-scoped from the global layer */
+.checkin-page .empty-state{
+    text-align: center;
+    color: var(--color-text-muted);
+    padding: 2rem;
+  }
+
+/* re-scoped from the global layer */
+.checkin-page .page-header{
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.25rem;
+  }
+
+/* re-scoped from the global layer */
+.checkin-page .list-toolbar{
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 0.75rem;
+    flex-wrap: wrap;
+  }
+
+/* re-scoped from the global layer */
+.checkin-page .col-author{ color: var(--color-text-muted); }
+
+/* re-scoped from the global layer */
+.checkin-page .remove-btn{
+    background: none;
+    border: none;
+    color: var(--color-text-muted);
+    font-size: 1rem;
+    cursor: pointer;
+    padding: 0.25rem 0.5rem;
+    border-radius: 6px;
+    transition: color 0.15s, background 0.15s;
+  }
+
+/* re-scoped from the global layer */
+.checkin-page .remove-btn:hover{
+    color: var(--color-danger);
+    background: var(--color-bg-hover);
+  }
+/* restored bem override (pre-consolidation form) */
+.empty-state--check-in {
+  padding: 2rem;
+
+}
+/* restored bem override (pre-consolidation form) */
+.cover-thumb--check-in {
+  width: 42px;
+  height: 60px;
+  object-fit: cover;
+  background: var(--color-bg-inset);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.6rem;
+  color: var(--color-text-muted);
+
+}
+/* restored bem override (pre-consolidation form) */
+.page-header--check-in {
+  margin-bottom: 0.25rem;
+
+}
+/* restored bem override (pre-consolidation form) */
+.list-toolbar--check-in {
+  flex-wrap: wrap;
+
+}
+/* restored bem override (pre-consolidation form) */
+.col-cover--check-in {
+  width: 60px;
+
+}
+/* restored bem override (pre-consolidation form) */
+.col-title--check-in {
+  min-width: 180px;
+  font-weight: 600;
+
+}
+/* restored bem override (pre-consolidation form) */
+.search-section--check-in {
+  margin-bottom: 1.5rem;
+
+}
+/* restored bem override (pre-consolidation form) */
+.isbn-input--check-in:focus {
+  border-color: var(--color-secondary);
+
+}
+/* restored bem override (pre-consolidation form) */
+.remove-btn--check-in {
+  background: none;
+  border: none;
+  padding: 0.25rem 0.5rem;
+  border-radius: 6px;
+  transition: color 0.15s, background 0.15s;
+
+}

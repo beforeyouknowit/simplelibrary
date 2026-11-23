@@ -1,0 +1,266 @@
+/* FullLibraryBackup.css — the universal backup/restore interface, shared by
+   the Settings Import/Export panel and the setup wizard's "Import Existing
+   Library" pane. Every rule is keyed off the .full-library-backup root, so
+   the component styles itself in whichever host it renders in. */
+
+/* The host's own section carding (e.g. .import-export-group) does not reach
+   in, so the root provides the same inset card the panel's groups use. */
+.full-library-backup {
+    background: var(--color-bg-inset);
+    border-radius: 8px;
+    padding: 1.25rem;
+    margin-bottom: 1rem;
+    text-align: left;
+}
+
+.full-library-backup h4 {
+    margin-bottom: 0.5rem;
+    font-size: 1rem;
+}
+
+.full-library-backup .ie-actions {
+    display: flex;
+    gap: 0.75rem;
+    margin-top: 1rem;
+}
+
+.full-library-backup .import-result {
+    margin-top: 1rem;
+    padding: 0.75rem 1rem;
+    border-radius: 6px;
+    background: var(--color-success-dim);
+    border-left: 3px solid var(--color-success);
+}
+
+.full-library-backup .import-result.has-errors {
+    background: var(--color-warning-dim);
+    border-left-color: var(--color-warning);
+}
+
+/* The reconciliation review block is a full-width panel, not a result toast:
+   keep the neon-green left edge (the “pending decisions” marker) but let the
+   card's inset fill show through the rest of the block. */
+.full-library-backup .import-result.recon {
+    background: transparent;
+    border-radius: 0;
+    padding: 0;
+    padding-left: 0.75rem;
+}
+
+.full-library-backup .import-result p {
+    margin: 0.25rem 0;
+    font-size: 0.9rem;
+}
+
+.full-library-backup .error-count {
+    color: var(--color-warning);
+    font-weight: 500;
+}
+
+.full-library-backup .error-list {
+    margin-top: 0.5rem;
+    padding-left: 1.5rem;
+    font-size: 0.85rem;
+    color: var(--color-text-muted);
+}
+
+.full-library-backup .error-list li {
+    margin-bottom: 0.25rem;
+}
+
+.full-library-backup details summary {
+    cursor: pointer;
+    color: var(--color-info);
+    font-size: 0.85rem;
+    margin-top: 0.25rem;
+}
+
+.full-library-backup .orphan-table {
+    width: 100%;
+    margin-top: 0.5rem;
+    font-size: 0.85rem;
+    border-collapse: collapse;
+}
+
+.full-library-backup .orphan-table th {
+    text-align: left;
+    color: var(--color-text-muted);
+    font-weight: 500;
+    padding: 0.25rem 0.5rem 0.25rem 0;
+    border-bottom: 1px solid var(--color-border);
+}
+
+.full-library-backup .orphan-table td {
+    padding: 0.25rem 0.5rem 0.25rem 0;
+    border-bottom: 1px solid var(--color-border);
+}
+
+/* --- Restore reconciliation (the review phase before the commit) --- */
+
+.full-library-backup .recon-heading {
+    margin: 0.75rem 0 0.25rem;
+    font-size: 0.9rem;
+    color: var(--color-text-heading);
+}
+
+.full-library-backup .orphan-scroll {
+    max-height: 240px;
+    overflow-y: auto;
+    margin-top: 0.25rem;
+    border: 1px solid var(--color-border);
+    border-radius: 6px;
+}
+
+.full-library-backup .recon-table {
+    width: 100%;
+    font-size: 0.85rem;
+    border-collapse: collapse;
+}
+
+.full-library-backup .recon-table th {
+    position: sticky;
+    top: 0;
+    /* Painted above the scrolling rows: without an explicit z-index the
+       auto-z cells (buttons, dimmed rows) would render on top of the
+       header fill as they scroll past it. */
+    z-index: 1;
+    text-align: left;
+    background: var(--color-bg-inset);
+    color: var(--color-text-muted);
+    font-weight: 500;
+    padding: 0.4rem 0.6rem;
+    border-bottom: 1px solid var(--color-border);
+}
+
+.full-library-backup .recon-table td {
+    padding: 0.4rem 0.6rem;
+    border-bottom: 1px solid var(--color-border);
+    color: var(--color-text);
+    text-align: left;
+}
+
+.full-library-backup .recon-table td:nth-child(n + 3) {
+    color: var(--color-text-muted);
+}
+
+/* Rows the user excluded from the import dim (their action buttons carry the
+   active state, so the choice stays visible). */
+.full-library-backup .recon-row-ignored td {
+    opacity: 0.55;
+}
+
+.full-library-backup .row-actions {
+    white-space: nowrap;
+    text-align: right;
+}
+
+.full-library-backup .toggle-btn {
+    padding: 0.2rem 0.55rem;
+    margin-left: 0.25rem;
+    font-size: 0.75rem;
+    border-radius: 4px;
+    border: 1px solid var(--color-border);
+    background: transparent;
+    color: var(--color-text-muted);
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.full-library-backup .toggle-btn:hover {
+    border-color: var(--color-border-strong);
+    color: var(--color-text);
+}
+
+.full-library-backup .toggle-btn.is-positive.is-active {
+    background: var(--color-success-dim);
+    border-color: var(--color-success);
+    color: var(--color-success);
+}
+
+.full-library-backup .toggle-btn.is-negative.is-active {
+    background: var(--color-danger-dim);
+    border-color: var(--color-danger);
+    color: var(--color-danger);
+}
+
+.full-library-backup .recon-bulk {
+    padding: 0.35rem 0.8rem;
+    font-size: 0.8rem;
+}
+
+.full-library-backup .recon-path {
+    font-family: var(--font-mono, monospace);
+    font-size: 0.8rem;
+}
+
+/* --- Consolidated books-and-covers table --- */
+
+.full-library-backup .recon-books {
+    font-size: 0.8rem;
+}
+
+/* The generic recon-table dims its later columns; the consolidated table's
+   ISBN / reason / destination are primary information, so un-dim them here
+   (the destination cell carries its own muted tone). */
+.full-library-backup .recon-books td:nth-child(n + 3) {
+    color: var(--color-text);
+}
+
+.full-library-backup .recon-table th.sortable {
+    cursor: pointer;
+    user-select: none;
+}
+
+.full-library-backup .recon-table th.sortable:hover {
+    color: var(--color-text);
+}
+
+.full-library-backup .covers-cell {
+    white-space: nowrap;
+    letter-spacing: 0.1em;
+}
+
+.full-library-backup .covers-cell .cov.off {
+    opacity: 0.55;
+}
+
+.full-library-backup .recon-dest {
+    color: var(--color-text-muted);
+    white-space: nowrap;
+}
+
+.full-library-backup .recon-bulk-row {
+    flex-wrap: wrap;
+}
+
+.full-library-backup .recon-scroll {
+    max-height: 320px;
+}
+
+.full-library-backup .recon-pagination {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+    font-size: 0.8rem;
+    color: var(--color-text-muted);
+}
+
+.full-library-backup .recon-page-size {
+    width: auto;
+    margin: 0;
+    font-size: 0.8rem;
+    padding: 0.25rem 0.5rem;
+}
+
+.full-library-backup .recon-pager {
+    padding: 0.25rem 0.6rem;
+    font-size: 0.8rem;
+}
+
+/* The wizard's [Finish Setup] sits centred under the done summary (the
+   panel's host is centred too, so the rule is host-neutral). */
+.full-library-backup .finish-actions {
+    justify-content: center;
+    margin-top: 1rem;
+}

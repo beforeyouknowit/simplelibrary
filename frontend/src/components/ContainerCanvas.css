@@ -1,0 +1,13 @@
+/* ContainerCanvas.css — dehydrated from <style> 2026-10-27: single-use styles, per-context modifier overrides, local keyframes. */
+
+.container-canvas {
+    position: relative;
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    overflow: hidden;
+    background: var(--color-bg-inset);
+}
+
+.container-canvas .editor-canvas {
+    width: 100%;
+}

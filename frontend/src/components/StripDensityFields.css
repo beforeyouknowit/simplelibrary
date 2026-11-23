@@ -1,0 +1,107 @@
+/* StripDensityFields — the physical-strip density inputs (the packaging's
+   LEDs/m + the spec's pixels/m) shared by the wizard's Strip Ratio step
+   (non-1:1 types) and its Pixel Range step (1:1 types, dimmed). */
+
+.density-fields {
+  margin: 1rem 0;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--color-border, #444);
+  border-radius: 8px;
+}
+
+.density-fields.dimmed {
+  opacity: 0.75;
+}
+
+.density-heading {
+  margin: 0 0 0.75rem;
+  font-size: 1rem;
+}
+
+.density-optional {
+  font-weight: normal;
+  font-size: 0.8rem;
+  color: var(--color-text-muted, #999);
+}
+
+.density-row {
+  display: flex;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+}
+
+.density-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  flex: 1 1 260px;
+}
+
+.density-label {
+  font-size: 0.9rem;
+}
+
+.density-select-wrap {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.density-select {
+  flex: 1;
+  padding: 0.4rem 0.5rem;
+  background: var(--color-bg-secondary, #222);
+  color: inherit;
+  border: 1px solid var(--color-border, #444);
+  border-radius: 6px;
+}
+
+.density-custom {
+  width: 5.5rem;
+  padding: 0.4rem 0.5rem;
+  background: var(--color-bg-secondary, #222);
+  color: inherit;
+  border: 1px solid var(--color-border, #444);
+  border-radius: 6px;
+}
+
+.density-warning {
+  display: flex;
+  gap: 0.6rem;
+  align-items: flex-start;
+  margin-top: 0.9rem;
+  padding: 0.75rem 1rem;
+  border-radius: 6px;
+  border: 1px solid var(--color-warning, #c07000);
+  background: color-mix(in srgb, var(--color-warning, #c07000) 12%, transparent);
+  font-size: 0.9rem;
+}
+
+.density-warning-icon {
+  flex: 0 0 auto;
+}
+
+.density-warning-body {
+  flex: 1;
+}
+
+.density-warning-btn {
+  flex: 0 0 auto;
+  padding: 0.4rem 0.8rem;
+  border-radius: 6px;
+  border: 1px solid var(--color-warning, #c07000);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font-size: 0.85rem;
+}
+
+.density-warning-btn:hover {
+  background: color-mix(in srgb, var(--color-warning, #c07000) 20%, transparent);
+}
+
+@media (max-width: 640px) {
+  .density-row {
+    flex-direction: column;
+  }
+}

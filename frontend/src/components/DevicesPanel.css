@@ -1,0 +1,147 @@
+/* DevicesPanel.css — dehydrated from <style> 2026-10-27: single-use styles, per-context modifier overrides, local keyframes. */
+
+.devices-panel {
+    margin-top: auto;
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    overflow: hidden;
+    background: var(--color-bg-surface);
+}
+
+.devices-panel .panel-toggle {
+    width: 100%;
+    padding: 0.75rem 1rem;
+    background: var(--color-bg-inset);
+    border: none;
+    cursor: pointer;
+    font-size: 0.9rem;
+    color: var(--color-text);
+    text-align: left;
+}
+
+.devices-panel .panel-toggle:hover:not(:disabled) {
+    background: var(--color-border);
+}
+
+.devices-panel .panel-toggle:disabled {
+    color: var(--color-text-muted);
+    background: var(--color-bg-inset);
+    cursor: not-allowed;
+}
+
+.devices-panel .panel-toggle.disabled {
+    color: var(--color-text-muted);
+    background: var(--color-bg-inset);
+    cursor: not-allowed;
+}
+
+.devices-panel .devices-content {
+    padding: 1rem;
+    max-height: 300px;
+    overflow-y: auto;
+}
+
+.devices-panel .avahi-name {
+    font-size: 0.8rem;
+    color: var(--color-text-muted);
+}
+
+.devices-panel .controller-meta {
+    display: flex;
+    gap: 1rem;
+    font-size: 0.8rem;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+}
+
+.devices-panel .devices-section-label {
+    margin: 0 0 0.25rem;
+    padding-top: 0.5rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--color-text-muted);
+}
+
+.devices-panel .devices-section-label:first-child {
+    padding-top: 0;
+}
+
+.devices-panel .status.unconfigured {
+    color: var(--color-warning);
+}
+
+.devices-panel .btn-primary--devices-panel {
+    padding: 0.3rem 0.6rem;
+    font-size: 0.8rem;
+    white-space: nowrap;
+}
+
+.devices-panel .status {
+ font-weight: 500;
+}.devices-panel /* re-scoped from the global layer: single-component rule */
+.controller-card:last-child {
+  border-bottom: none;
+}
+
+.devices-panel /* re-scoped from the global layer: single-component rule */
+.controller-info strong {
+  display: block;
+  font-size: 0.9rem;
+}
+
+.devices-panel /* re-scoped from the global layer: single-component rule */
+.connected {
+  color: var(--color-success);
+}
+
+.devices-panel /* re-scoped from the global layer: single-component rule */
+.disconnected {
+  color: var(--color-danger);
+}
+
+/* re-scoped from the global layer */
+.devices-panel .empty-state{ text-align: center; color: var(--color-text-muted); padding: 1rem; }
+
+/* re-scoped from the global layer */
+.devices-panel .controller-card{
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.75rem;
+    border-bottom: 1px solid var(--color-border);
+  }
+/* restored bem override (pre-consolidation form) */
+.empty-state--devices-panel {
+  padding: 1rem;
+
+}
+/* restored bem override (pre-consolidation form) */
+.controller-card--devices-panel {
+  padding: 0.75rem;
+  border-bottom: 1px solid var(--color-border);
+
+}
+
+/* Ghost placeholder for the Available section (mDNS discovery on, nothing
+   discovered yet): dashed outline + dimmed text follow the canvas ghost
+   language; a slow pulse marks the discovery sweep as ongoing. */
+.controller-card.controller-card--scanning-ghost {
+  border: 1px dashed var(--color-border);
+  border-radius: 6px;
+}
+
+.controller-card--scanning-ghost .controller-info strong {
+  color: var(--color-text-muted);
+}
+
+.controller-card--scanning-ghost .scanning-ghost-label {
+  animation: scanning-pulse 2s ease-in-out infinite;
+}
+
+@keyframes scanning-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}

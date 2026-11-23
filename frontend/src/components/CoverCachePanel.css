@@ -1,0 +1,172 @@
+/* CoverCachePanel.css — dehydrated from <style> 2026-10-27: single-use styles, .settings-section--cover-cache-panel per-context modifier overrides, .settings-section--cover-cache-panel local keyframes. */
+
+.settings-section--cover-cache-panel .code-path {
+    font-family: monospace;
+    background: var(--color-bg-inset);
+    padding: 0.15rem 0.4rem;
+    border-radius: 3px;
+    font-size: 0.85rem !important;
+}
+
+.settings-section--cover-cache-panel .btn-danger-clear {
+    background: var(--color-danger-dim);
+    color: var(--color-danger);
+    border: 1px solid var(--color-danger-border);
+}
+
+.settings-section--cover-cache-panel .btn-danger-clear:hover:not(:disabled) {
+    background: var(--color-danger);
+    color: var(--color-white);
+}/* re-scoped from the global layer: single-component rule */
+ @media (max-width: 600px) {
+  .settings-section--cover-cache-panel .form-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+/* re-scoped from the global layer: single-component rule */
+ @media (max-width: 600px) {
+  .settings-section--cover-cache-panel .form-actions .btn {
+    width: 100%;
+  }
+}
+
+/* re-scoped from the global layer */
+.settings-section.settings-section--cover-cache-panel{
+    background: var(--color-bg-surface);
+    border-radius: 12px;
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+    box-shadow: var(--shadow-sm);
+  }
+
+/* re-scoped from the global layer */
+.settings-section--cover-cache-panel .section-header{
+    margin-bottom: 1.25rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+/* re-scoped from the global layer */
+.settings-section--cover-cache-panel .section-header h3{
+    margin: 0 0 0.625rem 0;
+    font-size: 1.15rem;
+  }
+
+/* re-scoped from the global layer */
+.settings-section--cover-cache-panel .section-description{
+    font-size: 0.85rem;
+    color: var(--color-text-muted);
+  }
+
+/* re-scoped from the global layer */
+.settings-section--cover-cache-panel .info-group{
+    background: var(--color-bg-inset);
+    border-radius: 8px;
+    padding: 1rem;
+  }
+
+/* re-scoped from the global layer */
+.settings-section--cover-cache-panel .info-row{
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.5rem 0;
+  }
+
+/* re-scoped from the global layer */
+.settings-section--cover-cache-panel .info-row + .info-row{
+    border-top: 1px solid var(--color-border);
+  }
+
+/* re-scoped from the global layer */
+.settings-section--cover-cache-panel .info-label{
+    font-size: 0.9rem;
+    color: var(--color-text-muted);
+  }
+
+/* re-scoped from the global layer */
+.settings-section--cover-cache-panel .info-value{
+    font-size: 0.9rem;
+    color: var(--color-text);
+    font-weight: 500;
+  }
+
+/* re-scoped from the global layer */
+.settings-section--cover-cache-panel .badge{
+    display: inline-block;
+    padding: 0.2rem 0.6rem;
+    border-radius: 4px;
+    font-size: 0.8rem;
+    background: var(--color-info-dim);
+    color: var(--color-info);
+  }
+
+/* re-scoped from the global layer */
+.settings-section--cover-cache-panel .badge-connected{
+    background: var(--color-success-dim);
+    color: var(--color-success);
+  }
+
+/* re-scoped from the global layer */
+.settings-section--cover-cache-panel .badge-disconnected{
+    background: var(--color-warning-dim);
+    color: var(--color-warning);
+  }
+
+/* re-scoped from the global layer */
+.settings-section--cover-cache-panel .info-note{
+    font-size: 0.8rem;
+    color: var(--color-text-muted);
+    margin-top: 1rem;
+    font-style: italic;
+  }
+
+/* re-scoped from the global layer */
+.settings-section--cover-cache-panel .btn-warning:hover{
+    background: var(--color-warning-hover);
+  }
+
+/* re-scoped from the global layer */
+.settings-section--cover-cache-panel .form-actions{
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-top: 1.5rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--color-border);
+  }
+
+/* re-scoped from the global layer */
+.settings-section--cover-cache-panel .btn{
+    padding: 0.6rem 1.2rem;
+    border: none;
+    border-radius: 6px;
+    color: var(--color-text);
+    cursor: pointer;
+    font-size: 0.9rem;
+    transition: all 0.2s ease;
+  }
+/* restored bem override (pre-consolidation form) */
+.form-actions--cover-cache-panel {
+  align-items: center;
+  gap: 1rem;
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--color-border);
+
+}
+/* restored bem override (pre-consolidation form) */
+.btn--cover-cache-panel {
+  color: var(--color-text);
+  font-size: 0.9rem;
+
+}
+/* restored bem override (pre-consolidation form) */
+.btn-warning--cover-cache-panel {
+  background: var(--color-warning-dim);
+  color: var(--color-warning);
+  border: 1px solid var(--color-warning-border);
+
+}

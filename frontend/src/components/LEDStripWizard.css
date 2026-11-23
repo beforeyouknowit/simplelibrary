@@ -1,0 +1,1034 @@
+/* LEDStripWizard.css — dehydrated from <style> 2026-10-27: single-use styles, per-context modifier overrides, local keyframes. */
+
+/* The wizard card (Stage A): a standard medium modal — fixed-centred on the
+   blurred backdrop, bounded like the Edit LED Strip modal card, with the step
+   content scrolling INSIDE it (so the header + footer stay pinned). */
+.wizard-container {
+    display: flex;
+    flex-direction: column;
+    width: min(640px, calc(100vw - 24px));
+    max-height: calc(100vh - 24px);
+    overflow: hidden;
+    background: var(--color-bg-elevated);
+    border: 1px solid var(--color-border-strong);
+    border-radius: 10px;
+    box-shadow: var(--shadow-lg, 0 12px 40px rgba(0, 0, 0, 0.5));
+}
+
+.wizard-container .progress-step.completed {
+    color: var(--color-success);
+}
+
+.wizard-container .step-number {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--color-border-strong);
+    color: var(--color-white);
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+.wizard-container .progress-step.active .step-number {
+    background: var(--color-primary);
+}
+
+.wizard-container .progress-step.completed .step-number {
+    background: var(--color-success);
+}
+
+.wizard-container .step-content h4 {
+    margin: 0 0 0.5rem;
+    font-size: 1.1rem;
+    color: var(--color-text-heading);
+}
+
+.wizard-container .help-text {
+    margin-top: 1rem;
+    color: var(--color-text-muted);
+    font-size: 0.85rem;
+    font-style: italic;
+}
+
+.wizard-container .controller-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.wizard-container .controller-ip {
+    margin: 0;
+    font-size: 0.85rem;
+    color: var(--color-text-muted);
+    font-family: monospace;
+}
+
+.wizard-container .controller-status {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.85rem;
+    color: var(--color-text-muted);
+}
+
+/* The nested output tiles inside a selected controller card. */
+.wizard-container .controller-card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+}
+
+.wizard-container .controller-card-top .wled-identify-btn {
+    flex-shrink: 0;
+}
+
+.wizard-container .output-tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+}
+
+.wizard-container .output-tile {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    padding: 0.6rem 0.75rem;
+    border: 2px solid var(--color-border-strong);
+    border-radius: 8px;
+    background: var(--color-bg-surface);
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.wizard-container .output-tile:hover {
+    border-color: var(--color-primary);
+}
+
+.wizard-container .output-tile.selected {
+    border-color: var(--color-primary);
+    background: var(--color-primary-dim);
+}
+
+/* Non-addressable outputs (relays, PWM, virtual buses) cannot take a
+   mapping: dimmed + non-interactive. */
+.wizard-container .output-tile.dimmed {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.wizard-container .output-tile .output-label {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--color-text-heading);
+}
+
+.wizard-container .output-tile .output-type,
+.wizard-container .output-tile .output-px {
+    font-size: 0.8rem;
+    color: var(--color-text-muted);
+}
+
+.wizard-container .output-tile .output-px {
+    font-family: monospace;
+}
+
+.wizard-container .output-tile .output-flag {
+    font-size: 0.75rem;
+    color: var(--color-danger);
+    font-weight: 500;
+}
+
+/* The shared identify module floors its own width at 11 rem (for the
+   card-top button); inside a narrow output tile that overflows the tile, so
+   stretch it to the tile width instead. Dropping the padding/font overrides
+   lets it inherit the base .btn metrics and match the card-top button's
+   vertical height. */
+.wizard-container .output-tile .wled-identify-btn {
+    align-self: stretch;
+    width: 100%;
+    min-width: 0;
+    margin-top: 0.25rem;
+}
+
+.wizard-container .snapshot-note {
+    margin: 0.75rem 0 0;
+    font-size: 0.85rem;
+    color: var(--color-text-muted);
+    font-style: italic;
+}
+
+.wizard-container .outputs-error {
+    margin: 0.75rem 0 0;
+    font-size: 0.85rem;
+    color: var(--color-danger);
+}
+
+.wizard-container .pixel-range-control {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+/* A reserved band of vertical space between the Start/End row and the
+   slider line, holding the range-step Identify button. */
+.wizard-container .range-identify-row {
+    position: relative;
+    height: 2.75rem;
+}
+
+/* The button floats over the line's midpoint: absolutely placed at the
+   component's rangeMidPct and centred on that point, so it tracks the range
+   as the user drags either handle. */
+.wizard-container .range-identify-anchor {
+    position: absolute;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 3;
+}
+
+/* Reserve the outline space so the active-state hue outline doesn't cause a
+   visual size jump (the outline is painted outside the box; a transparent
+   placeholder of the same dimensions keeps the row's visual height stable). */
+.wizard-container .lszw-range-identify {
+    outline: 5px solid transparent;
+    outline-offset: 1px;
+}
+
+.wizard-container .range-display {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    row-gap: 0.5rem;
+    font-size: 0.9rem;
+    color: var(--color-text-muted);
+}
+
+.wizard-container .pixel-count {
+    font-weight: 500;
+    color: var(--color-primary);
+}
+
+/* The range-mirror button (glyph + text on one line, like the app's
+   other icon buttons). */
+.wizard-container .range-swap-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    white-space: nowrap;
+}
+
+.wizard-container .dual-slider {
+    position: relative;
+    height: 60px;
+}
+
+.wizard-container .slider-track {
+    position: relative;
+    height: 100%;
+}
+
+/* The visible 6 px line: a real element spanning the full track width, so
+   the two range inputs can extend past its ends (below) without their
+   thumbs drifting inside the line's edges. It consumes the --track-fill
+   custom property set on the parent (.slider-track), which it inherits; the
+   solid token is the base layer beneath the lit range. */
+.wizard-container .slider-line {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 27px; /* centred on the 60 px track (30 - 6 / 2) */
+    height: 6px;
+    border-radius: 3px;
+    background: var(--color-border-strong);
+}
+
+/* Existing mapped sections on the selected output (the visual-selector
+   context): a solid near-black bar per section on the grey base, its
+   select-icon breakpoints wearing the range thumbs' colours. Sits above the
+   base line, below the lit bar. (Near-black is deliberate — it reads on
+   both schemes, the "already mapped" language from the mockup.) */
+.wizard-container .mapped-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+}
+
+.wizard-container .mapped-section {
+    position: absolute;
+    top: 25px; /* centred on the line (30 - 10 / 2) */
+    height: 10px;
+    border-radius: 3px;
+    background: #111;
+}
+
+/* A stored section that no longer fits the (shorter) strip: grey diagonals
+   instead of solid, plus "Truncated" on its label. */
+.wizard-container .mapped-section.truncated {
+    background: repeating-linear-gradient(
+        45deg,
+        var(--color-text-muted) 0 4px,
+        transparent 4px 8px
+    );
+}
+
+.wizard-container .mapped-handle {
+    position: absolute;
+    /* Centred on the 10 px bar (and thus the line): a 30 px icon centred on
+       the bar's edge sits (30 - 10) / 2 = 10 px ABOVE the bar's top edge —
+       the same 30 px box the range thumbs use, so the two line up exactly. */
+    top: -10px;
+    width: 30px;
+    height: 30px;
+    line-height: 0; /* the glyph span fills the box without a baseline gap */
+    display: block;
+}
+
+.wizard-container .mapped-handle--start { left: -15px; }
+.wizard-container .mapped-handle--end { right: -15px; }
+
+/* The lit (new) selection as a REAL draggable bar: the hit zone is a 30 px
+   column centred on the line, the visible bar 10 px. It sits below the range
+   inputs (z 2), so a grab near a thumb always resolves to the thumb; only
+   the span between the anchors is reachable by the bar. */
+.wizard-container .lit-range-hit {
+    position: absolute;
+    top: 15px; /* centred: 30 - 30 / 2 */
+    height: 30px;
+    z-index: 1;
+    cursor: ew-resize;
+    touch-action: none;
+}
+
+.wizard-container .lit-range-hit.dragging { cursor: grabbing; }
+
+.wizard-container .lit-range {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 10px; /* (30 - 10) / 2 inside the hit zone */
+    height: 10px;
+    border-radius: 3px;
+    background: var(--color-text-heading);
+    pointer-events: none;
+}
+
+/* Conflict stripes: Bootstrap-style red diagonals over the part of the NEW
+   selection that an existing mapping already drives (top of the stack, but
+   still below the thumbs). */
+.wizard-container .conflict-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+}
+
+.wizard-container .conflict-stripes {
+    position: absolute;
+    top: 25px;
+    height: 10px;
+    background: repeating-linear-gradient(
+        45deg,
+        var(--color-danger) 0 4px,
+        transparent 4px 8px
+    );
+}
+
+/* The overlap warning row: centred above the conflict region (the arrow
+   follows the anchors as the range moves); the row is absent entirely when
+   there's no conflict. */
+.wizard-container .range-conflict-row {
+    position: relative;
+    height: 32px;
+}
+
+.wizard-container .range-conflict {
+    position: absolute;
+    bottom: 0;
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    pointer-events: none;
+}
+
+.wizard-container .range-conflict-text {
+    color: var(--color-danger);
+    font-size: 0.85rem;
+    white-space: nowrap;
+    max-width: 60%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.wizard-container .range-conflict-arrow {
+    width: 0;
+    height: 0;
+    border-left: 5px solid transparent;
+    border-right: 5px solid transparent;
+    border-top: 6px solid var(--color-danger);
+}
+
+/* The bare-line note: explains the two states in which the mapped-sections
+   layer is legitimately empty (a failed /all fetch — the stronger tone — or
+   an output with no mappings yet). */
+.wizard-container .range-sections-note {
+    margin: 10px 0 0;
+    font-size: 0.8rem;
+    text-align: center;
+    color: var(--color-text-muted);
+}
+
+.wizard-container .range-sections-note.error {
+    color: var(--color-danger);
+}
+
+/* The range inputs draw only their thumbs: the track is transparent and the
+   element extends 15 px (half a 30 px thumb) past each end of the visible
+   line, so each thumb's CENTRE travels exactly across the line's span —
+   fixing WebKit/Gecko placing the thumb centre (thumbW/2) inside the input
+   box, which sat the handles 15 px inside the line's ends at min/max. */
+.wizard-container .slider-track input[type="range"] {
+    position: absolute;
+    top: 20px; /* vertically centred in the 60px track */
+    left: -15px;
+    right: -15px;
+    height: 20px;
+    pointer-events: none;
+    appearance: none;
+    -webkit-appearance: none;
+    background: transparent;
+    z-index: 2;
+}
+
+/* The inputs' own tracks stay transparent — the .slider-line above is the
+   single visible line, so the two inputs only contribute their thumbs (the
+   lit range is painted on the line, not here). */
+.wizard-container .slider-track input[type="range"]::-webkit-slider-runnable-track {
+    height: 6px;
+    background: transparent;
+}
+
+.wizard-container .slider-track input[type="range"]::-moz-range-track {
+    height: 6px;
+    background: transparent;
+}
+
+/* Firefox-family engines (Waterfox) only read -moz-range-thumb: without it
+   the thumbs render unstyled and the slider is unusable. The handles draw
+   the select glyph at 30 px (aspect preserved); the 6 px corner radius is
+   the fallback shape if a browser ignores the mask on a thumb
+   pseudo-element. Each input carries its own accent as `color`; the glyph
+   paints currentColor, so the two handles stay distinguishable when they
+   meet. */
+.wizard-container .slider-track input[type="range"]::-webkit-slider-thumb {
+    pointer-events: all;
+    margin-top: -12px; /* (6 − 30) / 2: centred on the 6 px track */
+    width: 30px;
+    height: 30px;
+    border: none;
+    border-radius: 6px;
+    background: currentColor;
+    -webkit-mask: url('/icons/select-icon.svg') center / contain no-repeat;
+    mask: url('/icons/select-icon.svg') center / contain no-repeat;
+    cursor: pointer;
+}
+
+.wizard-container .slider-track input[type="range"]::-moz-range-thumb {
+    pointer-events: all;
+    width: 30px;
+    height: 30px;
+    border: none;
+    border-radius: 6px;
+    background: currentColor;
+    -webkit-mask: url('/icons/select-icon.svg') center / contain no-repeat;
+    mask: url('/icons/select-icon.svg') center / contain no-repeat;
+    cursor: pointer;
+}
+
+.wizard-container .slider-track input[type="range"].slider-start {
+    color: var(--color-primary);
+}
+
+.wizard-container .slider-track input[type="range"].slider-end {
+    color: var(--color-accent-locate);
+}
+
+/* Numeric mirrors of the slider values: precise entry + a keyboard path
+   (the sliders alone were the only input on this step). */
+.wizard-container .range-display .range-field {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.85rem;
+    color: var(--color-text-muted);
+}
+
+.wizard-container .range-display .range-input {
+    width: 72px;
+    padding: 0.3rem 0.5rem;
+    border: 1px solid var(--color-border-strong);
+    border-radius: 6px;
+    background: var(--color-bg-inset);
+    color: var(--color-text);
+    font-size: 0.9rem;
+}
+
+.wizard-container .slider-labels {
+    position: relative;
+    height: 34px;
+    font-size: 0.8rem;
+    color: var(--color-text-muted);
+}
+
+.wizard-container .slider-label--first { position: absolute; left: 0; }
+.wizard-container .slider-label--last { position: absolute; right: 0; }
+
+/* Mapped-section labels, centred on the section on the same row as the
+   1 / maxPixels end labels; a truncated section gains a second line. */
+.wizard-container .section-label {
+    position: absolute;
+    top: 0;
+    transform: translateX(-50%);
+    text-align: center;
+    line-height: 1.1;
+}
+
+.wizard-container .position-selector {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    margin-top: 1.75rem; /* an h2-height pause before the edge choice */
+}
+
+.wizard-container .edge-heading {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--color-text-heading);
+}
+
+.wizard-container .edge-description {
+    margin: 0;
+    color: var(--color-text-muted);
+    font-size: 0.9rem;
+}
+
+.wizard-container .edge-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.75rem;
+}
+
+/* A centred diamond: [ Top ] over [ Left ] [ Right ] over [ Bottom ]. */
+.wizard-container .edge-btn--top {
+    grid-column: 2;
+    grid-row: 1;
+}
+
+.wizard-container .edge-btn--left {
+    grid-column: 1;
+    grid-row: 2;
+}
+
+.wizard-container .edge-btn--right {
+    grid-column: 3;
+    grid-row: 2;
+}
+
+.wizard-container .edge-btn--bottom {
+    grid-column: 2;
+    grid-row: 3;
+}
+
+.wizard-container .edge-btn {
+    padding: 0.75rem;
+    border: 2px solid var(--color-border-strong);
+    border-radius: 8px;
+    background: var(--color-bg-surface);
+    cursor: pointer;
+    font-size: 1rem;
+    transition: all 0.2s;
+}
+
+.wizard-container .edge-btn:hover {
+    border-color: var(--color-primary);
+}
+
+.wizard-container .edge-btn.selected {
+    border-color: var(--color-primary);
+    background: var(--color-primary-dim);
+    color: var(--color-primary);
+    font-weight: 500;
+}
+
+.wizard-container .custom-position {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+}
+
+.wizard-container .custom-position label {
+    font-size: 0.9rem;
+    color: var(--color-text-muted);
+}
+
+.wizard-container .custom-position input {
+    flex: 1;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--color-border-strong);
+    border-radius: 6px;
+    font-size: 0.9rem;
+}
+
+.wizard-container .summary-content {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+}
+
+.wizard-container .summary-details {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.wizard-container .detail-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 0.5rem 0;
+    border-bottom: 1px solid var(--color-border);
+}
+
+.wizard-container .detail-label {
+    color: var(--color-text-muted);
+    font-size: 0.9rem;
+}
+
+.wizard-container .detail-value {
+    color: var(--color-text);
+    font-weight: 500;
+    font-size: 0.9rem;
+}
+
+ @media (max-width: 600px) {
+  .wizard-container .custom-position {
+        flex-direction: column;
+        align-items: stretch;
+  }
+}
+
+.wizard-container .empty-state--ledstrip-wizard {
+  padding: 2rem;
+
+}.wizard-container /* re-scoped from the global layer: single-component rule */
+.progress-step.active {
+  color: var(--color-primary);
+  background: var(--color-bg-surface);
+  border-bottom: 2px solid var(--color-primary);
+  font-weight: 500;
+}
+
+.wizard-container /* re-scoped from the global layer: single-component rule */
+.controller-card:hover {
+  border-color: var(--color-primary);
+  background: var(--color-primary-faint);
+}
+
+.wizard-container /* re-scoped from the global layer: single-component rule */
+.controller-card.selected {
+  border-color: var(--color-primary);
+  /* No tinted fill on the controller card — only the selected OUTPUT tile
+     inside it gets the green fill (the user's field-test request). */
+}
+
+.wizard-container /* re-scoped from the global layer: single-component rule */
+.controller-info h5 {
+  margin: 0 0 0.25rem;
+  font-size: 1rem;
+  color: var(--color-text-heading);
+}
+
+.wizard-container /* re-scoped from the global layer: single-component rule */
+.btn-success:hover:not(:disabled) {
+  background: var(--color-success-strong);
+}
+
+/* re-scoped from the global layer: single-component rule */
+ @media (max-width: 600px) {
+  .wizard-container .wizard-content {
+    padding: 1rem;
+  }
+}
+
+/* re-scoped from the global layer */
+.wizard-container .step-description{
+    margin: 0 0 1rem;
+    color: var(--color-text-muted);
+    font-size: 0.9rem;
+  }
+
+/* The long help text folds behind a default-closed accordion — the same
+   "Need help?" idiom as the Container Details modal. */
+.wizard-container .step-help {
+    margin: 0 0 1rem;
+    font-size: 0.85rem;
+    color: var(--color-text-muted);
+}
+
+.wizard-container .step-help summary {
+    cursor: pointer;
+    font-weight: 500;
+    color: var(--color-text-muted);
+}
+
+.wizard-container .step-help[open] summary {
+    margin-bottom: 0.5rem;
+}
+
+.wizard-container .step-help p {
+    margin: 0 0 0.5rem;
+    color: var(--color-text-muted);
+    font-size: 0.85rem;
+}
+
+.wizard-container .step-help p:last-child {
+    margin-bottom: 0;
+}
+
+/* re-scoped from the global layer */
+.wizard-container .btn-success{
+    background: var(--color-success);
+    color: var(--color-white);
+  }
+
+/* re-scoped from the global layer */
+.wizard-container .status-dot.connected{ background: var(--color-success); }
+
+/* re-scoped from the global layer */
+.wizard-container .status-dot.disconnected{ background: var(--color-danger); }
+
+/* re-scoped from the global layer */
+.wizard-container .close-btn{
+    background: none;
+    border: none;
+    font-size: 1.5rem;
+    color: var(--color-text-muted);
+    cursor: pointer;
+  }
+
+/* restored lost rule */
+.wizard-container .close-btn:hover {
+    color: var(--color-text-heading);
+  }
+
+/* re-scoped from the global layer */
+.wizard-container .progress-bar{
+    display: flex;
+    border-bottom: 1px solid var(--color-border);
+    background: var(--color-bg-inset);
+  }
+
+/* re-scoped from the global layer */
+.wizard-container .btn{
+    padding: 0.5rem 1rem;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 0.9rem;
+    transition: all 0.2s;
+  }
+
+/* re-scoped from the global layer */
+.wizard-container .btn-primary{
+    background: var(--color-primary);
+    color: var(--color-white);
+  }
+
+/* restored lost rule */
+.wizard-container .btn-primary:hover:not(:disabled) {
+    background: var(--color-primary-strong);
+  }
+
+/* re-scoped from the global layer */
+.wizard-container .btn-secondary{
+    background: var(--color-border);
+    color: var(--color-text);
+  }
+
+/* re-scoped from the global layer */
+.wizard-container .btn:disabled{
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+/* re-scoped from the global layer */
+.wizard-container .controller-card{
+    display: block;
+    padding: 1rem;
+    border: 2px solid var(--color-border-strong);
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+/* re-scoped from the global layer */
+.wizard-container .wizard-header h3{
+    margin: 0;
+    font-size: 1.2rem;
+    color: var(--color-text-heading);
+  }
+
+/* re-scoped from the global layer */
+.wizard-container .progress-step{
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.75rem 0.5rem;
+    color: var(--color-text-muted);
+    font-size: 0.85rem;
+  }
+
+/* re-scoped from the global layer */
+.wizard-container .wizard-footer{
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1rem 1.5rem;
+    border-top: 1px solid var(--color-border);
+  }
+
+/* re-scoped from the global layer */
+.wizard-container .btn-secondary:hover:not(:disabled){
+    background: var(--color-border-strong);
+  }
+/* restored bem override (pre-consolidation form) */
+.close-btn--ledstrip-wizard {
+  font-size: 1.5rem;
+
+}
+/* restored bem override (pre-consolidation form) */
+.close-btn--ledstrip-wizard:hover {
+  color: var(--color-text-heading);
+
+}
+/* restored bem override (pre-consolidation form) */
+.progress-bar--ledstrip-wizard {
+  display: flex;
+  border-bottom: 1px solid var(--color-border);
+
+}
+/* restored bem override (pre-consolidation form) */
+.loading-state--ledstrip-wizard {
+  text-align: center;
+  padding: 2rem;
+
+}
+/* restored bem override (pre-consolidation form) */
+.btn--ledstrip-wizard {
+  padding: 0.5rem 1rem;
+  font-size: 0.9rem;
+  transition: all 0.2s;
+
+}
+/* restored bem override (pre-consolidation form) */
+.btn-primary--ledstrip-wizard {
+  color: var(--color-white);
+
+}
+/* restored bem override (pre-consolidation form) */
+.btn--ledstrip-wizard:disabled {
+  opacity: 0.5;
+
+}
+/* restored bem override (pre-consolidation form) */
+.controller-card--ledstrip-wizard {
+  padding: 1rem;
+  border: 2px solid var(--color-border-strong);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s;
+
+}
+/* restored bem override (pre-consolidation form) */
+.wizard-header--ledstrip-wizard {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1rem 1.5rem;
+  border-bottom: 1px solid var(--color-border);
+
+}
+/* restored bem override (pre-consolidation form) */
+.wizard-header--ledstrip-wizard h3 {
+  font-size: 1.2rem;
+  color: var(--color-text-heading);
+
+}
+/* restored bem override (pre-consolidation form) */
+.progress-step--ledstrip-wizard {
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.75rem 0.5rem;
+  color: var(--color-text-muted);
+  font-size: 0.85rem;
+
+}
+/* restored bem override (pre-consolidation form) */
+.wizard-content--ledstrip-wizard {
+  flex: 1;
+  overflow-y: auto;
+  padding: 1.5rem;
+
+}
+/* restored bem override (pre-consolidation form) */
+.wizard-footer--ledstrip-wizard {
+  align-items: center;
+  padding: 1rem 1.5rem;
+
+}
+/* restored bem override (pre-consolidation form) */
+.btn-primary--ledstrip-wizard:hover:not(:disabled) {
+  background: var(--color-primary-strong);
+
+}
+
+/* ------------------------------------------------------------------ */
+/* Strip Ratio step (the 64(e) core)                                   */
+/* ------------------------------------------------------------------ */
+
+.wizard-container .ratio-help {
+    color: var(--color-text-muted);
+}
+
+.wizard-container .ratio-select-row {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    flex-wrap: wrap;
+    margin: 1rem 0;
+}
+
+.wizard-container .ratio-select-label {
+    font-size: 0.9rem;
+}
+
+.wizard-container .ratio-select {
+    padding: 0.45rem 0.6rem;
+    background: var(--color-bg-secondary, #222);
+    color: inherit;
+    border: 1px solid var(--color-border, #444);
+    border-radius: 6px;
+    font-size: 0.95rem;
+}
+
+.wizard-container .ratio-custom {
+    width: 5.5rem;
+    padding: 0.45rem 0.6rem;
+    background: var(--color-bg-secondary, #222);
+    color: inherit;
+    border: 1px solid var(--color-border, #444);
+    border-radius: 6px;
+}
+
+.wizard-container .ratio-save-btn {
+    padding: 0.45rem 1rem;
+    font-size: 0.9rem;
+}
+
+.wizard-container .ratio-save-error {
+    color: var(--color-danger);
+    font-size: 0.85rem;
+    margin: 0 0 0.75rem;
+}
+
+/* Illustration placeholders: one 100px row per ratio option (Custom
+   included), full modal width — the horizontal-tiling SVGs slot in later.
+   A row click selects the option (the dropdown tracks it) and vice versa. */
+.wizard-container .ratio-illustrations {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    margin: 0 0 1rem;
+}
+
+.wizard-container .ratio-illustration {
+    height: 100px;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 1rem;
+    box-sizing: border-box;
+    border: 1px dashed var(--color-border, #444);
+    border-radius: 8px;
+    background: var(--color-bg-secondary, #222);
+    cursor: pointer;
+    transition: border-color 120ms ease, background 120ms ease;
+}
+
+.wizard-container .ratio-illustration:hover {
+    border-style: solid;
+}
+
+.wizard-container .ratio-illustration.selected {
+    border: 2px solid var(--color-accent, var(--color-primary, #4c8));
+    background: color-mix(in srgb, var(--color-accent, var(--color-primary, #4c8)) 10%, var(--color-bg-secondary, #222));
+}
+
+.wizard-container .ratio-illustration-label {
+    font-size: 0.9rem;
+}
+
+.wizard-container .ratio-illustration-placeholder {
+    font-size: 0.75rem;
+    color: var(--color-text-muted);
+    font-style: italic;
+}
+
+.wizard-container .ratio-summary {
+    margin: 0.75rem 0 1rem;
+    font-size: 0.95rem;
+}
+
+/* The range step's physical readout + the soft edge-fit warning (the
+   [Custom length] override is v1: UI-only — the saved mapping keeps the
+   standard fit). */
+.wizard-container .range-physical-readout {
+    margin: 0.75rem 0 0;
+    font-size: 0.85rem;
+    color: var(--color-text-muted);
+}
+
+.wizard-container .range-physical-warning {
+    display: flex;
+    gap: 0.6rem;
+    align-items: flex-start;
+    margin: 0.75rem 0 0;
+    padding: 0.7rem 1rem;
+    border-radius: 6px;
+    border: 1px solid var(--color-warning, var(--color-danger));
+    background: color-mix(in srgb, var(--color-warning, var(--color-danger)) 12%, transparent);
+    font-size: 0.85rem;
+}
+
+.wizard-container .range-physical-warning-body {
+    flex: 1;
+}
+
+.wizard-container .range-physical-override {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    margin-top: 0.5rem;
+}

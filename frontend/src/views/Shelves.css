@@ -1,0 +1,108 @@
+/* Shelves.css — dehydrated from <style> 2026-10-27: single-use styles, per-context modifier overrides, local keyframes. */
+
+.shelves-page {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+}
+
+.shelves-page .canvas-area {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    position: relative;
+}
+
+.shelves-page .empty-canvas {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: var(--color-bg-inset);
+    border-radius: 12px;
+    padding: 3rem;
+    text-align: center;
+    color: var(--color-text-muted);
+}
+
+.shelves-page .empty-canvas .hint {
+    font-size: 0.85rem;
+    color: var(--color-text-muted);
+    margin-top: 0.5rem;
+}
+  /* namespaced — collision: ['hint'] */
+
+@keyframes spin--shelves {
+    to {
+      transform: rotate(360deg);
+    }
+  
+}
+/* re-scoped from the global layer */
+.shelves-page .page-header h2{
+    margin: 0;
+  }
+
+/* re-scoped from the global layer */
+.shelves-page .spinner{
+    width: 40px;
+    height: 40px;
+    border: 3px solid var(--color-border);
+    border-top-color: var(--color-primary);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    margin-bottom: 1rem;
+  }
+
+/* re-scoped from the global layer */
+.shelves-page .loading-state{
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 3rem;
+    color: var(--color-text-muted);
+  }
+
+/* re-scoped from the global layer */
+.shelves-page .btn-primary{
+    background: var(--color-primary);
+    color: var(--color-white);
+  }
+
+/* re-scoped from the global layer */
+.shelves-page .page-header{
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1rem;
+  }
+/* restored bem override (pre-consolidation form) */
+.spinner--shelves {
+  width: 40px;
+  height: 40px;
+  border: 3px solid var(--color-border);
+  border-top-color: var(--color-primary);
+  animation: spin 0.8s linear infinite;
+  margin-bottom: 1rem;
+
+}
+/* restored bem override (pre-consolidation form) */
+.loading-state--shelves {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 3rem;
+
+}
+/* restored bem override (pre-consolidation form) */
+.btn-primary--shelves {
+  color: var(--color-white);
+
+}
+/* restored bem override (pre-consolidation form) */
+.page-header--shelves {
+  margin-bottom: 1rem;
+
+}

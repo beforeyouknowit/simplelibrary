@@ -1,0 +1,116 @@
+/* ImportExportPanel.css — dehydrated from <style> 2026-10-27: single-use styles, .import-export-panel per-context modifier overrides, .import-export-panel local keyframes. */
+
+.import-export-panel .import-export-group {
+    background: var(--color-bg-inset);
+    border-radius: 8px;
+    padding: 1.25rem;
+    margin-bottom: 1rem;
+}
+
+.import-export-panel .import-export-group:last-child {
+    margin-bottom: 0;
+}
+
+.import-export-panel .import-export-group h4 {
+    margin-bottom: 0.5rem;
+    font-size: 1rem;
+}
+
+.import-export-panel .ie-actions {
+    display: flex;
+    gap: 0.75rem;
+    margin-top: 1rem;
+}
+
+.import-export-panel .ie-actions label.btn {
+    display: inline-flex;
+    align-items: center;
+}
+
+.import-export-panel .import-result {
+    margin-top: 1rem;
+    padding: 0.75rem 1rem;
+    border-radius: 6px;
+    background: var(--color-success-dim);
+    border-left: 3px solid var(--color-success);
+}
+
+.import-export-panel .import-result.has-errors {
+    background: var(--color-warning-dim);
+    border-left-color: var(--color-warning);
+}
+
+.import-export-panel .import-result p {
+    margin: 0.25rem 0;
+    font-size: 0.9rem;
+}
+
+.import-export-panel .error-count {
+    color: var(--color-warning);
+    font-weight: 500;
+}
+
+.import-export-panel .error-list {
+    margin-top: 0.5rem;
+    padding-left: 1.5rem;
+    font-size: 0.85rem;
+    color: var(--color-text-muted);
+}
+
+.import-export-panel .error-list li {
+    margin-bottom: 0.25rem;
+}
+
+/* The CSV import/export accordion — the legacy per-CSV fallback, collapsed
+   by default (the universal backup above is the primary path). Same native
+   <details>/<summary> idiom as the container-details "Need help?" panel.
+   The .full-library-backup card above already carries the 1rem rhythm. */
+.import-export-panel .csv-accordion {
+    border-top: 1px solid var(--color-border);
+    padding-top: 0.5rem;
+}
+
+.import-export-panel .csv-accordion summary {
+    cursor: pointer;
+    color: var(--color-text);
+    font-size: 0.85rem;
+    padding: 0.25rem 0;
+}
+
+.import-export-panel .csv-accordion .import-export-group {
+    margin-top: 0.75rem;
+}
+/* re-scoped from the global layer */
+.import-export-panel.settings-section{
+    background: var(--color-bg-surface);
+    border-radius: 12px;
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+    box-shadow: var(--shadow-sm);
+  }
+
+/* re-scoped from the global layer */
+.import-export-panel .section-header{
+    margin-bottom: 1.25rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+/* re-scoped from the global layer */
+.import-export-panel .section-header h3{
+    margin: 0 0 0.625rem 0;
+    font-size: 1.15rem;
+  }
+
+/* re-scoped from the global layer */
+.import-export-panel .section-description{
+    font-size: 0.85rem;
+    color: var(--color-text-muted);
+  }
+/* restored bem override (pre-consolidation form) */
+.form-help--import-export-panel {
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
+  margin-bottom: 0.75rem;
+
+}

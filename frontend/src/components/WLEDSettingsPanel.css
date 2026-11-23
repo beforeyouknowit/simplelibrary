@@ -1,0 +1,162 @@
+/* WLEDSettingsPanel.css — dehydrated from <style> 2026-10-27: single-use styles, .settings-section--wled-settings-panel per-context modifier overrides, .settings-section--wled-settings-panel local keyframes. */
+
+.settings-section--wled-settings-panel .subsection-label {
+    margin: 1.25rem 0 0.75rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--color-border);
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--color-text-muted);
+}
+
+.settings-section--wled-settings-panel .range-labels {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.75rem;
+    color: var(--color-text-muted);
+    margin-top: 0.25rem;
+}
+
+.settings-section--wled-settings-panel .color-input-group {
+    display: flex;
+    gap: 0.75rem;
+    align-items: center;
+}
+
+.settings-section--wled-settings-panel .color-input-group input[type="color"] {
+    width: 50px;
+    height: 40px;
+    border: 1px solid var(--color-border-strong);
+    border-radius: 6px;
+    cursor: pointer;
+    padding: 2px;
+}
+
+.settings-section--wled-settings-panel .color-text {
+    flex: 1;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--color-border-strong);
+    border-radius: 6px;
+    font-family: monospace;
+    font-size: 0.9rem;
+}
+
+ @media (max-width: 600px) {
+  .settings-section--wled-settings-panel .color-input-group {
+        flex-direction: column;
+        align-items: stretch;
+  }
+}
+
+ @media (max-width: 600px) {
+  .settings-section--wled-settings-panel .color-input-group input[type="color"] {
+        width: 100%;
+  }
+}.settings-section--wled-settings-panel /* re-scoped from the global layer: single-component rule */
+.form-group input[type="range"] {
+  width: 100%;
+  margin-top: 0.25rem;
+}
+
+/* re-scoped from the global layer */
+.settings-section.settings-section--wled-settings-panel{
+    background: var(--color-bg-surface);
+    border-radius: 12px;
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+    box-shadow: var(--shadow-sm);
+  }
+
+/* re-scoped from the global layer */
+.settings-section--wled-settings-panel .section-header{
+    margin-bottom: 1.25rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+/* re-scoped from the global layer */
+.settings-section--wled-settings-panel .section-header h3{
+    margin: 0 0 0.625rem 0;
+    font-size: 1.15rem;
+  }
+
+/* re-scoped from the global layer */
+.settings-section--wled-settings-panel .section-description{
+    font-size: 0.85rem;
+    color: var(--color-text-muted);
+  }
+
+/* re-scoped from the global layer */
+.settings-section--wled-settings-panel .info-note{
+    font-size: 0.8rem;
+    color: var(--color-text-muted);
+    margin-top: 1rem;
+    font-style: italic;
+  }
+
+/* re-scoped from the global layer */
+.settings-section--wled-settings-panel .save-confirmation{
+    color: var(--color-success);
+    font-size: 0.9rem;
+    font-weight: 500;
+  }
+
+/* re-scoped from the global layer */
+.settings-section--wled-settings-panel .form-actions{
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-top: 1.5rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--color-border);
+  }
+
+/* re-scoped from the global layer */
+.settings-section--wled-settings-panel .btn-primary{
+    background: var(--color-primary);
+    color: var(--color-white);
+  }
+
+/* restored lost rule */
+.settings-section .btn-primary:hover:not(:disabled) {
+    opacity: 0.9; transform: translateY(-1px);
+  }
+/* restored bem override (pre-consolidation form) */
+.form-group--wledsettings-panel {
+  margin-bottom: 1.25rem;
+
+}
+/* restored bem override (pre-consolidation form) */
+.form-group--wledsettings-panel label {
+  display: block;
+  font-size: 0.9rem;
+  color: var(--color-text-muted);
+  margin-bottom: 0.4rem;
+  font-weight: 500;
+
+}
+/* restored bem override (pre-consolidation form) */
+.form-actions--wledsettings-panel {
+  align-items: center;
+  gap: 1rem;
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--color-border);
+
+}
+/* restored bem override (pre-consolidation form) */
+.btn-primary--wledsettings-panel {
+  color: var(--color-white);
+
+}
+/* restored bem override (pre-consolidation form) */
+.btn-primary--wledsettings-panel:hover:not(:disabled) {
+  opacity: 0.9;
+  transform: translateY(-1px);
+
+}
+
+/* restored lost rule */
+.settings-section .form-group label {
+    display: block; font-size: 0.9rem; color: var(--color-text-muted); margin-bottom: 0.4rem; font-weight: 500;
+  }

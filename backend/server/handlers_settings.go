@@ -1,0 +1,318 @@
+// HTTP handlers for library / WLED / mDNS settings and destroy-and-reset.
+package server
+
+import (
+	"encoding/json"
+	"log"
+	"net/http"
+	"time"
+
+	"simplelibrary/models"
+)
+
+// handleGetSettings returns all settings grouped by category.
+// This aggregates the DB-stored LibraryConfig with runtime config values.
+func (s *HTTPServer) handleGetSettings(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	// Get library config from DB
+	dbConfig, err := s.store.GetLibraryConfig(r.Context())
+	if err != nil {
+		jsonResponse(w, 500, APIResponse{Success: false, Error: err.Error()})
+		return
+	}
+
+	// Legacy rows may lack the removal-mode preference; expose the default so the
+	// Settings page always has a concrete value to render.
+	overflowMode := dbConfig.OverflowRemovalMode
+	if overflowMode == "" {
+		overflowMode = models.DefaultOverflowRemovalMode
+	}
+
+	// Same for the spine-display preference (pre-aggregate-canvas rows).
+	spineDisplay := dbConfig.SpineDisplay
+	if spineDisplay == "" {
+		spineDisplay = models.DefaultSpineDisplay
+	}
+
+	// Build aggregated settings response
+	coverStats := map[string]any{
+		"enabled": s.cfg.CoverCache.Enabled,
+		"path":    s.cfg.CoverCache.Path,
+	}
+	if s.coverCache != nil {
+		stats := s.coverCache.CacheStats()
+		coverStats["cached_count"] = stats["cached_count"]
+		coverStats["ol_cached_count"] = stats["ol_cached_count"]
+		coverStats["user_uploaded_count"] = stats["user_uploaded_count"]
+		coverStats["total_size_bytes"] = stats["total_size_bytes"]
+	}
+
+	settings := map[string]any{
+		"library": map[string]any{
+			"name":                        dbConfig.LibraryName,
+			"timezone":                    dbConfig.Timezone,
+			"sort_by":                     dbConfig.SortBy,
+			"setup_complete":              dbConfig.SetupComplete,
+			"fit_clearance_threshold_pct": dbConfig.FitClearanceThresholdPct,
+			"overflow_removal_mode":       overflowMode,
+			"checkin_auto_navigate":       dbConfig.CheckInAutoNavigate,
+			"spine_display":               spineDisplay,
+		},
+		"database": map[string]any{
+			"type": s.store.BackendType(),
+		},
+		"wled": s.wledSettingsMap(),
+		"mdns": map[string]any{
+			"enabled":            s.cfg.MDNS.Enabled,
+			"instance_name":      s.cfg.MDNS.InstanceName,
+			"scan_interval_secs": s.cfg.MDNS.ScanIntervalSecs,
+		},
+		"home_assistant": map[string]any{
+			"host":      s.cfg.HomeAssistant.Host,
+			"token_set": s.cfg.HomeAssistant.Token != "",
+		},
+		"cover_cache": coverStats,
+	}
+
+	jsonResponse(w, 200, APIResponse{Success: true, Data: settings})
+}
+
+// handleUpdateLibrarySettings updates library name, timezone, and sort preference.
+func (s *HTTPServer) handleUpdateLibrarySettings(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost && r.Method != http.MethodPut {
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	var req struct {
+		Name     string `json:"name"`
+		Timezone string `json:"timezone"`
+		SortBy   string `json:"sort_by"`
+		// Pointer so an explicit 0 ("unset") is distinguishable from "not sent".
+		FitClearanceThresholdPct *int `json:"fit_clearance_threshold_pct"`
+		// Pointer so an absent field keeps the stored value; validated below.
+		OverflowRemovalMode *string `json:"overflow_removal_mode"`
+		// Pointer so an absent field keeps the stored value (false is meaningful).
+		CheckInAutoNavigate *bool `json:"checkin_auto_navigate"`
+		// Pointer so an absent field keeps the stored value.
+		SpineDisplay *string `json:"spine_display"`
+	}
+
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		jsonResponse(w, 400, APIResponse{Success: false, Error: "invalid JSON"})
+		return
+	}
+
+	cfg, err := s.store.GetLibraryConfig(r.Context())
+	if err != nil {
+		jsonResponse(w, 500, APIResponse{Success: false, Error: err.Error()})
+		return
+	}
+
+	if req.Name != "" {
+		cfg.LibraryName = req.Name
+	}
+	if req.Timezone != "" {
+		cfg.Timezone = req.Timezone
+	}
+	if req.SortBy != "" {
+		cfg.SortBy = req.SortBy
+	}
+	if req.FitClearanceThresholdPct != nil {
+		cfg.FitClearanceThresholdPct = *req.FitClearanceThresholdPct
+	}
+	if req.OverflowRemovalMode != nil {
+		switch *req.OverflowRemovalMode {
+		case models.OverflowRemovalModePositional, models.OverflowRemovalModePresentFirst:
+			cfg.OverflowRemovalMode = *req.OverflowRemovalMode
+		default:
+			jsonResponse(w, 400, APIResponse{Success: false, Error: `overflow_removal_mode must be "positional" or "present-first"`})
+			return
+		}
+	}
+	if req.CheckInAutoNavigate != nil {
+		cfg.CheckInAutoNavigate = *req.CheckInAutoNavigate
+	}
+	if req.SpineDisplay != nil {
+		switch *req.SpineDisplay {
+		case models.SpineDisplayAll, models.SpineDisplaySelected, models.SpineDisplayNone:
+			cfg.SpineDisplay = *req.SpineDisplay
+		default:
+			jsonResponse(w, 400, APIResponse{Success: false, Error: `spine_display must be "all", "selected" or "none"`})
+			return
+		}
+	}
+	cfg.UpdatedAt = time.Now()
+
+	if err := s.store.SaveLibraryConfig(r.Context(), cfg); err != nil {
+		jsonResponse(w, 500, APIResponse{Success: false, Error: err.Error()})
+		return
+	}
+
+	jsonResponse(w, 200, APIResponse{Success: true})
+}
+
+// wledSettingsMap serialises the current (DB-merged) WLED settings for API
+// responses and the wled_settings_updated broadcast — one source of truth for
+// the field names the frontend expects.
+func (s *HTTPServer) wledSettingsMap() map[string]any {
+	return map[string]any{
+		"brightness":         s.cfg.WLED.GlobalBrightness,
+		"color_locate":       s.cfg.WLED.HighlightColorLocate,
+		"color_return":       s.cfg.WLED.HighlightColorReturn,
+		"highlight_duration": s.cfg.WLED.HighlightDuration,
+		"color_missing":      s.cfg.WLED.StatusColorMissing,
+		"color_override":     s.cfg.WLED.StatusColorOverride,
+	}
+}
+
+// handleUpdateWLEDSettings persists WLED settings (database = source of truth),
+// applies them at runtime, and notifies connected clients.
+func (s *HTTPServer) handleUpdateWLEDSettings(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost && r.Method != http.MethodPut {
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	var req struct {
+		Brightness        int    `json:"brightness"`
+		ColorLocate       string `json:"color_locate"`
+		ColorReturn       string `json:"color_return"`
+		HighlightDuration int    `json:"highlight_duration"`
+		ColorMissing      string `json:"color_missing"`
+		ColorOverride     string `json:"color_override"`
+	}
+
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		jsonResponse(w, 400, APIResponse{Success: false, Error: "invalid JSON"})
+		return
+	}
+
+	// Merge the request over the current runtime values (empty/zero fields
+	// keep the current value), then persist the full row to the database. The
+	// runtime config is only updated once the save has succeeded.
+	settings := &models.WLEDSettings{
+		ID:                   1,
+		GlobalBrightness:     s.cfg.WLED.GlobalBrightness,
+		HighlightColorLocate: s.cfg.WLED.HighlightColorLocate,
+		HighlightColorReturn: s.cfg.WLED.HighlightColorReturn,
+		HighlightDuration:    s.cfg.WLED.HighlightDuration,
+		StatusColorMissing:   s.cfg.WLED.StatusColorMissing,
+		StatusColorOverride:  s.cfg.WLED.StatusColorOverride,
+	}
+	if req.Brightness > 0 {
+		settings.GlobalBrightness = req.Brightness
+	}
+	if req.ColorLocate != "" {
+		settings.HighlightColorLocate = req.ColorLocate
+	}
+	if req.ColorReturn != "" {
+		settings.HighlightColorReturn = req.ColorReturn
+	}
+	if req.HighlightDuration > 0 {
+		settings.HighlightDuration = req.HighlightDuration
+	}
+	if req.ColorMissing != "" {
+		settings.StatusColorMissing = req.ColorMissing
+	}
+	if req.ColorOverride != "" {
+		settings.StatusColorOverride = req.ColorOverride
+	}
+
+	if err := s.store.SaveWLEDSettings(r.Context(), settings); err != nil {
+		jsonResponse(w, 500, APIResponse{Success: false, Error: "failed to save WLED settings: " + err.Error()})
+		return
+	}
+
+	prevBrightness := s.cfg.WLED.GlobalBrightness
+
+	// Apply the persisted values at runtime
+	s.cfg.WLED.GlobalBrightness = settings.GlobalBrightness
+	s.cfg.WLED.HighlightColorLocate = settings.HighlightColorLocate
+	s.cfg.WLED.HighlightColorReturn = settings.HighlightColorReturn
+	s.cfg.WLED.HighlightDuration = settings.HighlightDuration
+	s.cfg.WLED.StatusColorMissing = settings.StatusColorMissing
+	s.cfg.WLED.StatusColorOverride = settings.StatusColorOverride
+
+	// Push brightness to all controllers only when it actually changed
+	// (fire-and-forget; avoids pointless network traffic — and error-log spam
+	// from offline controllers — on colour-only saves).
+	if s.wled != nil && settings.GlobalBrightness > 0 && prevBrightness != settings.GlobalBrightness {
+		go func() {
+			s.wled.SetGlobalBrightness(uint8(settings.GlobalBrightness))
+		}()
+	}
+
+	// Notify connected clients so open canvases pick up the new colours live.
+	if s.wsServer != nil {
+		s.wsServer.broadcast("wled_settings_updated", s.wledSettingsMap())
+	}
+
+	log.Printf("WLED settings updated: brightness=%d, locate=%s, return=%s, duration=%ds, missing=%s, override=%s",
+		settings.GlobalBrightness, settings.HighlightColorLocate,
+		settings.HighlightColorReturn, settings.HighlightDuration,
+		settings.StatusColorMissing, settings.StatusColorOverride)
+
+	jsonResponse(w, 200, APIResponse{Success: true})
+}
+
+// handleUpdateMDNSSettings updates mDNS settings at runtime.
+func (s *HTTPServer) handleUpdateMDNSSettings(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost && r.Method != http.MethodPut {
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	var req struct {
+		Enabled bool `json:"enabled"`
+	}
+
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		jsonResponse(w, 400, APIResponse{Success: false, Error: "invalid JSON"})
+		return
+	}
+
+	// Update config value at runtime
+	s.cfg.MDNS.Enabled = req.Enabled
+
+	// Restart the discoverer to pick up the new enabled state. The restart
+	// also resets the in-memory discovery registry, so re-enabling is a
+	// fresh sweep: previously abandoned controllers can be offered again.
+	if s.discoverer != nil {
+		if err := s.discoverer.Restart(); err != nil {
+			log.Printf("mDNS restart failed: %v", err)
+			s.cfg.MDNS.Enabled = !req.Enabled // Rollback on failure
+			jsonResponse(w, 500, APIResponse{Success: false, Error: "failed to restart mDNS: " + err.Error()})
+			return
+		}
+	}
+
+	log.Printf("mDNS discovery updated: enabled=%v", s.cfg.MDNS.Enabled)
+
+	jsonResponse(w, 200, APIResponse{Success: true})
+}
+
+// handleDestroyAndReset wipes all data and returns to the setup wizard.
+func (s *HTTPServer) handleDestroyAndReset(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost && r.Method != http.MethodDelete {
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	log.Println("WARNING: Destroy & Reset requested — all data will be permanently erased")
+
+	// Wipe all database data and reinitialize with fresh schema
+	if err := s.store.Destroy(r.Context()); err != nil {
+		log.Printf("Destroy & Reset failed: %v", err)
+		jsonResponse(w, 500, APIResponse{Success: false, Error: "failed to destroy database: " + err.Error()})
+		return
+	}
+
+	log.Println("Database successfully destroyed and reinitialized")
+
+	jsonResponse(w, 200, APIResponse{Success: true})
+}

@@ -1,0 +1,192 @@
+/* LibrarySettingsPanel.css — dehydrated from <style> 2026-10-27: single-use styles, .settings-section--library-settings-panel per-context modifier overrides, .settings-section--library-settings-panel local keyframes. */
+
+.settings-section--library-settings-panel .form-hint {
+    margin: 0.4rem 0 0 0;
+    font-size: 0.8rem;
+    color: var(--color-text-muted);
+    line-height: 1.4;
+}
+
+.settings-section--library-settings-panel .checkbox-toggle {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    cursor: pointer;
+}
+
+.settings-section--library-settings-panel .checkbox-toggle input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--color-secondary);
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.settings-section--library-settings-panel .demo-notification {
+    margin: 0.75rem 0 0 0;
+    font-size: 0.9rem;
+    line-height: 1.4;
+}
+
+.settings-section--library-settings-panel .demo-notification-success {
+    color: var(--color-success);
+}
+
+.settings-section--library-settings-panel .demo-notification-info {
+    color: var(--color-text-muted);
+}
+
+.settings-section--library-settings-panel .demo-notification-error {
+    color: var(--color-danger);
+}.settings-section--library-settings-panel /* re-scoped from the global layer: single-component rule */
+.form-group input[type="number"]:focus {
+  outline: none;
+  border-color: var(--color-secondary);
+}
+
+/* re-scoped from the global layer */
+.settings-section.settings-section--library-settings-panel{
+    background: var(--color-bg-surface);
+    border-radius: 12px;
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+    box-shadow: var(--shadow-sm);
+  }
+
+/* re-scoped from the global layer */
+.settings-section--library-settings-panel .section-header{
+    margin-bottom: 1.25rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+/* re-scoped from the global layer */
+.settings-section--library-settings-panel .section-header h3{
+    margin: 0 0 0.625rem 0;
+    font-size: 1.15rem;
+  }
+
+/* re-scoped from the global layer */
+.settings-section--library-settings-panel .section-description{
+    font-size: 0.85rem;
+    color: var(--color-text-muted);
+  }
+
+/* re-scoped from the global layer */
+.settings-section--library-settings-panel .save-confirmation{
+    color: var(--color-success);
+    font-size: 0.9rem;
+    font-weight: 500;
+  }
+
+/* re-scoped from the global layer */
+.settings-section--library-settings-panel .form-actions{
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-top: 1.5rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--color-border);
+  }
+
+/* re-scoped from the global layer */
+.settings-section--library-settings-panel .btn-primary{
+    background: var(--color-primary);
+    color: var(--color-white);
+  }
+
+/* restored lost rule */
+.settings-section .btn-primary:hover:not(:disabled) {
+    opacity: 0.9; transform: translateY(-1px);
+  }
+
+/* re-scoped from the global layer */
+.settings-section--library-settings-panel .form-group input[type="number"]{
+    width: 100%;
+    padding: 0.6rem 0.75rem;
+    border: 1px solid var(--color-border-strong);
+    border-radius: 6px;
+    font-size: 0.95rem;
+    transition: border-color 0.2s;
+  }
+/* restored bem override (pre-consolidation form) */
+.form-group--library-settings-panel {
+  margin-bottom: 1.25rem;
+
+}
+/* restored bem override (pre-consolidation form) */
+.form-group--library-settings-panel label {
+  display: block;
+  font-size: 0.9rem;
+  color: var(--color-text-muted);
+  margin-bottom: 0.4rem;
+  font-weight: 500;
+
+}
+/* restored bem override (pre-consolidation form) */
+.form-actions--library-settings-panel {
+  align-items: center;
+  gap: 1rem;
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--color-border);
+
+}
+/* restored bem override (pre-consolidation form) */
+.btn-primary--library-settings-panel {
+  color: var(--color-white);
+
+}
+/* restored bem override (pre-consolidation form) */
+.btn-primary--library-settings-panel:hover:not(:disabled) {
+  opacity: 0.9;
+  transform: translateY(-1px);
+
+}
+/* restored bem override (pre-consolidation form) */
+.form-group--library-settings-panel input[type="text"] {
+  padding: 0.6rem 0.75rem;
+  border-radius: 6px;
+  font-size: 0.95rem;
+  transition: border-color 0.2s;
+
+}
+/* restored bem override (pre-consolidation form) */
+.form-group--library-settings-panel select {
+  padding: 0.6rem 0.75rem;
+  font-size: 0.95rem;
+  transition: border-color 0.2s;
+
+}
+/* restored bem override (pre-consolidation form) */
+.form-group--library-settings-panel input[type="number"] {
+  padding: 0.6rem 0.75rem;
+  font-size: 0.95rem;
+  transition: border-color 0.2s;
+
+}
+
+/* restored lost rule */
+.settings-section .form-group label {
+    display: block; font-size: 0.9rem; color: var(--color-text-muted); margin-bottom: 0.4rem; font-weight: 500;
+  }
+
+/* restored lost rule */
+.settings-section .form-group input[type="text"] {
+    width: 100%; padding: 0.6rem 0.75rem; border: 1px solid var(--color-border-strong); border-radius: 6px; font-size: 0.95rem; transition: border-color 0.2s;
+  }
+
+/* restored lost rule */
+.settings-section .form-group input[type="text"]:focus {
+    outline: none; border-color: var(--color-secondary);
+  }
+
+/* restored lost rule */
+.settings-section .form-group select {
+    width: 100%; padding: 0.6rem 0.75rem; border: 1px solid var(--color-border-strong); border-radius: 6px; font-size: 0.95rem; transition: border-color 0.2s;
+  }
+
+/* restored lost rule */
+.settings-section .form-group select:focus {
+    outline: none; border-color: var(--color-secondary);
+  }

@@ -1,0 +1,329 @@
+/* WLEDControllerModal.css — single-use styles for the Adopt & Configure
+   dialog (dehydrated-per-component convention; tokens are global). */
+
+.wcm-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+.wcm-modal {
+  background: var(--color-bg-elevated);
+  border: 1px solid var(--color-border-strong);
+  border-radius: 10px;
+  box-shadow: var(--shadow-lg, 0 12px 40px rgba(0, 0, 0, 0.5));
+  width: min(640px, calc(100vw - 32px));
+  max-height: calc(100vh - 48px);
+  overflow: auto;
+}
+
+.wcm-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.9rem 1.2rem;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.wcm-header h3 {
+  margin: 0;
+  font-size: 1.05rem;
+  color: var(--color-text-heading);
+}
+
+.wcm-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* Compact: the header row is tighter than the body, where the default button
+   padding would dominate. */
+.wcm-refresh {
+  padding: 0.35rem 0.7rem;
+  font-size: 0.8rem;
+}
+
+.wcm-close {
+  background: none;
+  border: none;
+  color: var(--color-text-muted);
+  font-size: 1rem;
+  cursor: pointer;
+  padding: 0.25rem 0.5rem;
+  border-radius: var(--radius-sm, 6px);
+}
+
+.wcm-close:hover {
+  color: var(--color-text);
+  background: var(--color-bg-inset);
+}
+
+.wcm-body {
+  padding: 1rem 1.2rem;
+}
+
+.wcm-status {
+  color: var(--color-text-muted);
+  margin: 0.25rem 0;
+}
+
+.wcm-identity {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.4rem 1.2rem;
+  margin-bottom: 1rem;
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
+}
+
+.wcm-identity strong {
+  color: var(--color-text);
+}
+
+/* The controller's address opens in a new tab (it's a device on the user's
+   LAN, not part of this app). */
+.wcm-identity a {
+  color: var(--color-info);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.wcm-identity a:hover {
+  text-decoration: underline;
+}
+
+.wcm-section-title {
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-text-muted);
+}
+
+.wcm-outputs-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.5rem;
+}
+
+.wcm-outputs {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin-bottom: 0.5rem;
+}
+
+.wcm-output-row {
+  display: grid;
+  grid-template-columns: minmax(120px, 1.2fr) 1.4fr auto auto;
+  gap: 0.75rem;
+  align-items: center;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md, 8px);
+  background: var(--color-bg-surface);
+}
+
+.wcm-output-check {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+
+.wcm-output-check input {
+  accent-color: var(--color-primary, var(--color-success));
+}
+
+.wcm-output-detail {
+  font-size: 0.8rem;
+  color: var(--color-text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Non-addressable outputs (relays, PWM, virtual buses): the row still shows
+   the firmware-reported truth, but dimmed and inert — the user cannot tick
+   or identify something that cannot carry a mapping. */
+.wcm-output-row--dimmed {
+  opacity: 0.55;
+}
+
+.wcm-output-row--dimmed .wcm-output-check {
+  cursor: not-allowed;
+}
+
+.wcm-nonaddr-tag {
+  display: inline-block;
+  margin-left: 0.5em;
+  padding: 0.05em 0.45em;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 999px;
+  font-size: 0.7rem;
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+
+.wcm-output-range {
+  font-size: 0.8rem;
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.wcm-identify,
+.wcm-identify-all {
+  white-space: nowrap;
+}
+
+.wcm-identify-error {
+  margin-top: 0.25rem;
+}
+
+.wcm-error {
+  color: var(--color-danger);
+  margin: 0.5rem 0 0;
+  font-size: 0.85rem;
+}
+
+/* Drift warning: the device's declaration no longer matches the saved
+   configuration. A soft warning surface — informational until the user
+   saves, which is what performs any removal. */
+.wcm-changes {
+  margin: 0.5rem 0 0;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--color-warning-border);
+  border-radius: var(--radius-md, 8px);
+  background: var(--color-warning-dim);
+  font-size: 0.85rem;
+}
+
+.wcm-changes-title {
+  margin: 0 0 0.3rem;
+  font-weight: 600;
+  color: var(--color-warning-strong, var(--color-warning));
+}
+
+.wcm-changes-item {
+  margin: 0.25rem 0;
+  color: var(--color-text);
+}
+
+.wcm-success {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  color: var(--color-success);
+  margin: 0.5rem 0 0;
+  font-size: 0.85rem;
+}
+
+.wcm-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  padding: 0.9rem 1.2rem;
+  border-top: 1px solid var(--color-border);
+}
+
+/* This dialog is mounted inside the Settings page, whose context styles tint
+   every .btn-danger in the page (dim fill / palette text). The destructive
+   buttons here — the Abandon action and its type-to-confirm final step — are
+   the solid no-undo variant, so re-assert the solid palette at a specificity
+   that outranks the page context. */
+.wcm-overlay .wcm-footer .btn-danger,
+.wcm-overlay .wcm-abandon-actions .btn-danger {
+  background: var(--color-danger);
+  color: var(--color-white);
+  border: none;
+}
+
+.wcm-overlay .wcm-footer .btn-danger:hover:not(:disabled),
+.wcm-overlay .wcm-abandon-actions .btn-danger:hover:not(:disabled) {
+  background: var(--color-danger-strong);
+}
+
+.wcm-hint {
+  margin: 0 auto 0 0;
+  font-size: 0.8rem;
+  color: var(--color-text-muted);
+  flex: 1;
+}
+
+/* --- Abandon double-confirmation (stacked on top of the dialog) --- */
+
+.wcm-abandon-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+}
+
+.wcm-abandon {
+  background: var(--color-bg-elevated);
+  border: 1px solid var(--color-danger-border);
+  border-radius: 10px;
+  box-shadow: var(--shadow-lg, 0 12px 40px rgba(0, 0, 0, 0.5));
+  width: min(440px, calc(100% - 32px));
+  padding: 1.1rem 1.2rem;
+}
+
+.wcm-abandon h3 {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+  color: var(--color-text-heading);
+}
+
+.wcm-abandon p {
+  margin: 0.4rem 0;
+  font-size: 0.85rem;
+}
+
+.wcm-warn {
+  color: var(--color-danger);
+}
+
+.wcm-abandon-input {
+  width: 100%;
+  margin: 0.5rem 0 0.75rem;
+  padding: 0.5rem 0.6rem;
+  font-size: 0.9rem;
+  color: var(--color-text);
+  background: var(--color-bg-inset);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md, 8px);
+}
+
+.wcm-abandon-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+}
+
+/* Narrow screens: the output row stacks instead of squeezing. */
+@media (max-width: 560px) {
+  .wcm-output-row {
+    grid-template-columns: 1fr auto;
+  }
+
+  .wcm-output-detail {
+    grid-column: 1 / -1;
+  }
+
+  .wcm-identity {
+    grid-template-columns: 1fr;
+  }
+}

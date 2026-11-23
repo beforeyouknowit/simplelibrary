@@ -1,0 +1,302 @@
+/* CheckOut.css — dehydrated from <style> 2026-10-27: single-use styles, .checkout-page per-context modifier overrides, .checkout-page local keyframes. */
+
+.checkout-page .checkout-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.checkout-page .checkout-card {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    background: var(--color-bg-surface);
+    border-radius: 8px;
+    padding: 0.75rem 1rem;
+    box-shadow: var(--shadow-sm);
+    transition: box-shadow 0.15s;
+}
+
+.checkout-page .checkout-card:hover {
+    box-shadow: var(--shadow-md);
+}
+
+.checkout-page .cover {
+    flex-shrink: 0;
+    width: 64px;
+    height: 64px;
+    object-fit: contain;
+    border-radius: 4px;
+    background: var(--color-bg-inset);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.65rem;
+    color: var(--color-text-muted);
+}
+
+.checkout-page .location-cell {
+    flex-shrink: 0;
+    min-width: 100px;
+    text-align: center;
+}
+
+.checkout-page .actions-cell {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.checkout-page .btn-checkout {
+    padding: 0.35rem 0.75rem;
+    font-size: 0.85rem;
+    border: 1px solid var(--color-success);
+    border-radius: 6px;
+    color: var(--color-success);
+    background: transparent;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-weight: 500;
+}
+
+.checkout-page .btn-checkout:hover {
+    background: var(--color-success);
+    color: var(--color-white);
+}
+
+.checkout-page .checkout-footer {
+    margin-top: 1rem;
+    padding: 0.75rem 1rem;
+    background: var(--color-bg-surface);
+    border-radius: 8px;
+    box-shadow: var(--shadow-sm);
+    display: flex;
+    justify-content: center;
+}
+
+ @media (max-width: 600px) {
+  .checkout-page .checkout-card {
+        flex-wrap: wrap;
+  }
+}
+
+ @media (max-width: 600px) {
+  .checkout-page .actions-cell {
+        width: 100%;
+        justify-content: flex-end;
+        padding-top: 0.5rem;
+  }
+}
+.checkout-page .cover-placeholder--check-out {
+  flex-shrink: 0;
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
+  display: flex;
+  font-size: 0.65rem;
+
+}.checkout-page /* re-scoped from the global layer: single-component rule */
+.book-info h3 {
+  margin-bottom: 0.15rem;
+  font-size: 1rem;
+}
+
+/* re-scoped from the global layer: single-component rule */
+ @media (max-width: 600px) {
+  .checkout-page .locate-btn span {
+    display: none;
+  }
+
+/* restored lost rule */
+.checkout-page .locate-btn:hover {
+    background: var(--color-accent-locate-dim);
+  }
+}
+
+/* re-scoped from the global layer */
+.checkout-page .book-info{ flex: 1; min-width: 0; }
+
+/* re-scoped from the global layer */
+.checkout-page .page-header h2{ margin: 0; }
+
+/* re-scoped from the global layer */
+.checkout-page .description{ color: var(--color-text-muted); margin-bottom: 1.5rem; }
+
+/* re-scoped from the global layer */
+.checkout-page .isbn-input{
+    width: 100%;
+    padding: 0.75rem 1rem;
+    font-size: 1.1rem;
+    font-family: var(--font-mono, monospace);
+    /* Form controls do not inherit the body colour in Firefox-family
+       browsers — set it explicitly so the text follows the global theme
+       (light-on-dark / dark-on-light). */
+    color: var(--color-text);
+    background: var(--color-bg-surface);
+    border: 2px solid var(--color-border-strong);
+    border-radius: 8px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+/* restored lost rule */
+.checkout-page .isbn-input:focus {
+    border-color: var(--color-success);
+  }
+
+/* re-scoped from the global layer */
+.checkout-page .isbn-input::placeholder{ color: var(--color-text-subtle); }
+
+/* re-scoped from the global layer */
+.checkout-page .isbn-input.error{
+    border-color: var(--color-danger);
+  }
+
+/* re-scoped from the global layer */
+.checkout-page .isbn-input.success{
+    border-color: var(--color-success);
+  }
+
+/* re-scoped from the global layer */
+.checkout-page .input-feedback{
+    margin-top: 0.5rem;
+    font-size: 0.9rem;
+  }
+
+/* re-scoped from the global layer */
+.checkout-page .input-feedback.error{ color: var(--color-danger); }
+
+/* re-scoped from the global layer */
+.checkout-page .input-feedback.success{ color: var(--color-success); }
+
+/* re-scoped from the global layer */
+.checkout-page .queue-count{
+    font-size: 0.9rem;
+    color: var(--color-text-muted);
+  }
+
+/* re-scoped from the global layer */
+.checkout-page .location-unknown{
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--color-warning);
+    font-size: 0.85rem;
+  }
+
+/* re-scoped from the global layer */
+.checkout-page .warning-icon{
+    width: 16px;
+    height: 16px;
+    fill: currentColor;
+    flex-shrink: 0;
+  }
+
+/* re-scoped from the global layer */
+.checkout-page .locate-icon-inline{
+    flex-shrink: 0;
+    width: 20px;
+    height: 20px;
+  }
+
+/* re-scoped from the global layer */
+.checkout-page .empty-state{
+    text-align: center;
+    color: var(--color-text-muted);
+    padding: 2rem;
+    font-size: 0.95rem;
+  }
+
+/* re-scoped from the global layer */
+.checkout-page .authors{ color: var(--color-text-muted); font-size: 0.85rem; margin-top: 0.15rem; }
+
+/* re-scoped from the global layer */
+.checkout-page .page-header{
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.25rem;
+  }
+
+/* re-scoped from the global layer */
+.checkout-page .remove-btn{
+    padding: 0.35rem 0.6rem;
+    font-size: 1rem;
+    color: var(--color-text-muted);
+    background: transparent;
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: all 0.2s;
+    line-height: 1;
+  }
+
+/* re-scoped from the global layer */
+.checkout-page .remove-btn:hover{
+    color: var(--color-danger);
+    border-color: var(--color-danger);
+  }
+/* restored bem override (pre-consolidation form) */
+.locate-icon-inline--check-out {
+  width: 20px;
+  height: 20px;
+
+}
+/* restored bem override (pre-consolidation form) */
+.empty-state--check-out {
+  padding: 2rem;
+  font-size: 0.95rem;
+
+}
+/* restored bem override (pre-consolidation form) */
+.authors--check-out {
+  font-size: 0.85rem;
+  margin-top: 0.15rem;
+
+}
+/* restored bem override (pre-consolidation form) */
+.page-header--check-out {
+  margin-bottom: 0.25rem;
+
+}
+/* restored bem override (pre-consolidation form) */
+.locate-btn--check-out {
+  padding: 0.35rem 0.75rem;
+  font-size: 0.85rem;
+  border: 1px solid var(--color-accent-locate);
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--color-accent-locate);
+  background: transparent;
+  cursor: pointer;
+  transition: all 0.2s;
+
+}
+/* restored bem override (pre-consolidation form) */
+.locate-btn--check-out:hover {
+  background: var(--color-accent-locate-dim);
+
+}
+/* restored bem override (pre-consolidation form) */
+.search-section--check-out {
+  margin-bottom: 2rem;
+
+}
+/* restored bem override (pre-consolidation form) */
+.remove-btn--check-out {
+  padding: 0.35rem 0.6rem;
+  background: transparent;
+  border: 1px solid transparent;
+  transition: all 0.2s;
+  line-height: 1;
+
+}
+/* restored bem override (pre-consolidation form) */
+.location-label--check-out {
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--color-text);
+
+}

@@ -1,0 +1,884 @@
+/* ContainerDetailsModal.css — dehydrated from <style> 2026-10-27: single-use styles, .modal-overlay--container-details-modal per-context modifier overrides, .modal-overlay--container-details-modal local keyframes. */
+
+.modal-overlay--container-details-modal .container-modal {
+    background: var(--color-bg-elevated);
+    border-radius: 12px;
+    width: 90%;
+    max-width: 880px;
+    max-height: 85vh;
+    display: flex;
+    flex-direction: column;
+    box-shadow: var(--shadow-lg);
+    overflow: hidden;
+}
+
+/* Top-edge resize grip — smartphone portrait only (gated in the markup by the
+   existing isMobile 600px breakpoint). A plain rounded bar (the sheet's
+   "grabber"), drawn in CSS so it flips with the theme tokens. Sized +
+   coloured for visibility (a 5px --color-border bar read as invisible in
+   field testing); touch-action none keeps the browser from hijacking the
+   vertical drag as a page scroll. */
+.modal-overlay--container-details-modal .panel-resize-handle {
+    flex-shrink: 0;
+    display: flex;
+    justify-content: center;
+    padding: 0.45rem 0 0.3rem;
+    cursor: ns-resize;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.modal-overlay--container-details-modal .panel-resize-grip {
+    width: 56px;
+    height: 6px;
+    border-radius: 999px;
+    background: var(--color-text-muted);
+}
+
+.modal-overlay--container-details-modal .modal-content {
+    flex: 1;
+    overflow-y: auto;
+    padding: 1.5rem;
+}
+
+.modal-overlay--container-details-modal .inbox-link {
+    color: var(--color-primary);
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.modal-overlay--container-details-modal .modal-page {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.modal-overlay--container-details-modal .led-editor-wrap {
+    position: relative;
+    width: 100%;
+    max-width: 800px;
+}
+
+.modal-overlay--container-details-modal .container-overlay {
+    position: absolute;
+    top: 6px;
+    left: 8px;
+    z-index: 5;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    max-width: 60%;
+}
+
+.modal-overlay--container-details-modal .container-overlay button {
+    pointer-events: auto;
+}
+
+.modal-overlay--container-details-modal .container-overlay input {
+    pointer-events: auto;
+}
+
+.modal-overlay--container-details-modal .ov-name {
+    font-weight: 600;
+    font-size: 0.95rem;
+    color: var(--color-text-heading);
+}
+
+.modal-overlay--container-details-modal .ov-desc {
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: text;
+    font: inherit;
+    font-size: 0.85rem;
+    color: var(--color-text);
+    text-align: left;
+}
+
+.modal-overlay--container-details-modal .ov-desc.placeholder {
+    opacity: 0.5;
+    font-style: italic;
+}
+
+.modal-overlay--container-details-modal .ov-desc:hover {
+    color: var(--color-primary);
+}
+
+.modal-overlay--container-details-modal .ov-dim:hover {
+    color: var(--color-primary);
+}
+
+.modal-overlay--container-details-modal .ov-dims {
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+    font-size: 0.8rem;
+}
+
+.modal-overlay--container-details-modal .ov-dim {
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: text;
+    font-size: 0.8rem;
+    font-family: monospace;
+    color: var(--color-text-muted);
+}
+
+.modal-overlay--container-details-modal .ov-sep {
+    color: var(--color-text-muted);
+    font-size: 0.7rem;
+}
+
+.modal-overlay--container-details-modal .ov-field {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.modal-overlay--container-details-modal .ov-field input {
+    width: 120px;
+    padding: 2px 6px;
+    border: 1px solid var(--color-primary);
+    border-radius: 4px;
+    font-size: 0.8rem;
+    background: var(--color-bg-inset);
+    color: var(--color-text);
+}
+
+.modal-overlay--container-details-modal .ov-field input:focus {
+    outline: none;
+    box-shadow: 0 0 0 2px var(--color-secondary-dim);
+}
+
+.modal-overlay--container-details-modal .ov-btn {
+    width: 22px;
+    height: 22px;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 0.7rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.modal-overlay--container-details-modal .ov-confirm {
+    background: var(--color-success);
+    color: var(--color-white);
+}
+
+.modal-overlay--container-details-modal .ov-confirm:hover {
+    background: var(--color-success-strong);
+}
+
+.modal-overlay--container-details-modal .ov-cancel {
+    background: var(--color-danger);
+    color: var(--color-white);
+}
+
+.modal-overlay--container-details-modal .ov-cancel:hover {
+    background: var(--color-danger-strong);
+}
+
+.modal-overlay--container-details-modal .wled-grid {
+    display: grid;
+    grid-template-columns: 1fr minmax(170px, max-content);
+    gap: 0.75rem;
+    align-items: stretch;
+}
+
+.modal-overlay--container-details-modal .wled-grid .led-mappings-list {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+}
+
+.modal-overlay--container-details-modal .wled-grid-add {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: center;
+    width: 100%;
+}
+
+.modal-overlay--container-details-modal .wled-grid-locate {
+    grid-column: 2;
+    grid-row: 2;
+    align-self: center;
+    width: 100%;
+}
+
+.modal-overlay--container-details-modal .books-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.modal-overlay--container-details-modal .books-heading {
+    font-size: 1.0rem;
+    font-weight: 500;
+    color: var(--color-text-heading);
+}
+
+.modal-overlay--container-details-modal .led-mappings-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding-left: 8px;
+}
+
+.modal-overlay--container-details-modal .led-mappings-list.led-edge-ok {
+    border-left: 3px solid var(--color-success);
+}
+
+.modal-overlay--container-details-modal .led-mappings-list.led-edge-down {
+    border-left: 3px solid var(--color-danger);
+}
+
+.modal-overlay--container-details-modal .led-mapping-card {
+    background: var(--color-bg-inset);
+    border-radius: 8px;
+    padding: 0.75rem 1rem;
+    border-left: 3px solid var(--color-border-strong);
+}
+
+.modal-overlay--container-details-modal .mapping-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.25rem;
+}
+
+.modal-overlay--container-details-modal .controller-name {
+    font-weight: 500;
+    color: var(--color-text-heading);
+    font-size: 1.0rem;
+}
+
+.modal-overlay--container-details-modal .pixel-range {
+    font-size: 0.85rem;
+    color: var(--color-text-muted);
+    font-family: monospace;
+    
+    margin-left: auto;
+}
+
+.modal-overlay--container-details-modal .mapping-edit-btn {
+    margin-left: 0.5rem;
+    background: none;
+    border: 1px solid var(--color-border-strong);
+    border-radius: 4px;
+    color: var(--color-text-muted);
+    font-size: 0.85rem;
+    line-height: 1;
+    padding: 3px 6px;
+    cursor: pointer;
+}
+
+.modal-overlay--container-details-modal .mapping-edit-btn:hover {
+    color: var(--color-text-heading);
+    border-color: var(--color-secondary);
+}
+
+.modal-overlay--container-details-modal .mapping-details {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.modal-overlay--container-details-modal .position-label {
+    font-size: 1.0rem;
+    color: var(--color-text);
+    font-weight: 500;
+    text-transform: capitalize;
+}
+
+.modal-overlay--container-details-modal .pixel-density {
+    font-size: 0.8rem;
+    color: var(--color-text-muted);
+}
+
+/* The wizard opens as a standard medium modal ABOVE the container details
+   modal: a fixed, blurred full-viewport backdrop the wizard card floats on
+   (the same idiom as the Edit LED Strip modal — the host modal is a plain
+   flex container with no transform, so fixed resolves against the viewport
+   in every state, including the mobile bottom sheet). Clicking the backdrop
+   dismisses it (handled in the component). */
+.modal-overlay--container-details-modal .wizard-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.55);
+    backdrop-filter: blur(3px);
+    -webkit-backdrop-filter: blur(3px);
+    z-index: 1001;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.modal-overlay--container-details-modal .btn-small {
+    padding: 0.35rem 0.7rem;
+    font-size: 0.8rem;
+}
+
+/* restored lost rule */
+.modal-overlay .btn:disabled {
+    opacity: 0.6; cursor: not-allowed;
+  }
+
+/* Container Settings / LED Settings / Need help? — ONE accordion: three
+   collapsible sections, each in the thin "Need help?" idiom (a top divider
+   line, a plain summary, muted body text — no card backgrounds). */
+.modal-overlay--container-details-modal .settings-accordion {
+    margin: 0.25rem 0;
+}
+
+.modal-overlay--container-details-modal .accordion-section {
+    border-top: 1px solid var(--color-border);
+    padding-top: 0.5rem;
+    font-size: 0.82rem;
+    color: var(--color-text-muted);
+}
+
+.modal-overlay--container-details-modal .accordion-section > summary {
+    cursor: pointer;
+    color: var(--color-text);
+    font-size: 0.85rem;
+    font-weight: 600;
+    padding: 0.25rem 0;
+    user-select: none;
+}
+
+.modal-overlay--container-details-modal .accordion-section[open] > summary {
+    margin-bottom: 0.5rem;
+}
+
+/* When open, the section content uses a grid layout (the settings rows, the
+   WLED grid wrapper and the help list are each a single child — the grid
+   just separates the settings' several rows). */
+.modal-overlay--container-details-modal .accordion-section[open] {
+    display: grid;
+    gap: 0.6rem;
+}
+
+.modal-overlay--container-details-modal .wled-grid-inner {
+    /* The inner wrapper for the LED settings accordion content. */
+}
+
+.modal-overlay--container-details-modal .accordion-section .wled-grid {
+    /* Reset the margin when nested inside the accordion. */
+    margin: 0;
+}
+
+.modal-overlay--container-details-modal .space-section {
+    display: grid;
+    gap: 0.3rem;
+}
+
+.modal-overlay--container-details-modal .space-row {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    flex-wrap: wrap;
+}
+
+.modal-overlay--container-details-modal .space-buttons {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+}
+
+.modal-overlay--container-details-modal .space-label {
+    font-size: 0.9rem;
+    color: var(--color-text);
+    font-weight: 600;
+}
+
+.modal-overlay--container-details-modal .space-input {
+    width: 72px;
+    padding: 0.35rem 0.5rem;
+    border: 1px solid var(--color-border-strong);
+    border-radius: 6px;
+    font-size: 0.9rem;
+}
+
+.modal-overlay--container-details-modal .space-sep {
+    color: var(--color-text-muted);
+}
+
+.modal-overlay--container-details-modal .space-axis {
+    font-size: 0.8rem;
+    color: var(--color-text-muted);
+    font-weight: 500;
+}
+
+.modal-overlay--container-details-modal .space-unit {
+    color: var(--color-text-muted);
+    font-size: 0.85rem;
+}
+
+.modal-overlay--container-details-modal .space-tag {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    padding: 0.1rem 0.4rem;
+    border-radius: 999px;
+    background: var(--color-border);
+    color: var(--color-text-muted);
+}
+
+.modal-overlay--container-details-modal .space-tag.adjusted {
+    background: var(--color-warning, #BF5000);
+    color: #fff;
+}
+
+.modal-overlay--container-details-modal .space-usage {
+    font-size: 0.82rem;
+    color: var(--color-text-muted);
+}
+
+.modal-overlay--container-details-modal .accordion-section ul {
+    margin: 0.4rem 0 0;
+    padding-left: 1.1rem;
+}
+
+.modal-overlay--container-details-modal .accordion-section li {
+    margin-bottom: 0.25rem;
+}
+
+ @media (max-width: 600px) {
+  .modal-overlay--container-details-modal .container-modal {
+        width: 95%;
+        max-height: 90vh;
+  }
+}
+
+ @media (max-width: 600px) {
+  .modal-overlay--container-details-modal .modal-content {
+        padding: 1rem;
+  }
+}
+
+ @media (max-width: 600px) {
+  .modal-overlay--container-details-modal .container-overlay {
+        display: none;
+  }
+}
+
+ @media (max-width: 600px) {
+  .modal-overlay--container-details-modal .wled-grid {
+        grid-template-columns: 1fr;
+  }
+}
+
+ @media (max-width: 600px) {
+  .modal-overlay--container-details-modal .wled-grid .led-mappings-list {
+        grid-column: 1;
+        grid-row: auto;
+        align-self: stretch;
+  }
+}
+
+ @media (max-width: 600px) {
+  .modal-overlay--container-details-modal .wled-grid-add {
+        grid-column: 1;
+        grid-row: auto;
+        align-self: stretch;
+  }
+}
+
+ @media (max-width: 600px) {
+  .modal-overlay--container-details-modal .wled-grid-locate {
+        grid-column: 1;
+        grid-row: auto;
+        align-self: stretch;
+  }
+}
+
+.modal-overlay--container-details-modal .overflow-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.55);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 20;
+    border-radius: 12px;
+    padding: 1rem;
+}
+
+.modal-overlay--container-details-modal .overflow-dialog {
+    background: var(--color-bg-elevated, var(--color-bg-surface));
+    border: 1px solid var(--color-warning-border);
+    border-radius: 12px;
+    box-shadow: var(--shadow-lg, 0 20px 60px rgba(0, 0, 0, 0.5));
+    width: min(440px, 100%);
+    max-height: 90%;
+    overflow-y: auto;
+    padding: 1.25rem 1.5rem;
+}
+
+.modal-overlay--container-details-modal .overflow-dialog h3 {
+    margin: 0;
+    color: var(--color-warning);
+    font-size: 1.05rem;
+}
+
+.modal-overlay--container-details-modal .overflow-message {
+    margin: 0.6rem 0 0;
+    font-size: 0.92rem;
+    color: var(--color-text);
+}
+
+.modal-overlay--container-details-modal .overflow-book-list {
+    margin: 0.75rem 0 0;
+    padding: 0;
+    list-style: none;
+    max-height: 160px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+}
+
+.modal-overlay--container-details-modal .overflow-book-list li {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.75rem;
+    font-size: 0.85rem;
+    background: var(--color-bg-inset);
+    border-radius: 6px;
+    padding: 0.35rem 0.6rem;
+}
+
+.modal-overlay--container-details-modal .overflow-book-title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.modal-overlay--container-details-modal .overflow-book-dims {
+    color: var(--color-text-muted);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.modal-overlay--container-details-modal .overflow-hint {
+    margin: 0.75rem 0 0;
+    font-size: 0.8rem;
+    color: var(--color-text-muted);
+}
+
+.modal-overlay--container-details-modal .overflow-actions {
+    display: flex;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 1rem;
+}
+
+.modal-overlay--container-details-modal .overflow-btn {
+    padding: 0.45rem 0.9rem;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    cursor: pointer;
+    border: 1px solid var(--color-border);
+    background: var(--color-bg-inset);
+    color: var(--color-text);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    transition: all 0.15s ease;
+}
+
+.modal-overlay--container-details-modal .overflow-btn:disabled {
+ opacity: 0.5; cursor: not-allowed;
+}
+
+.modal-overlay--container-details-modal .overflow-btn:hover:not(:disabled) {
+ background: var(--color-bg-hover);
+}
+
+.modal-overlay--container-details-modal .overflow-btn.warn {
+    background: var(--color-warning-dim);
+    border-color: var(--color-warning-border);
+    color: var(--color-warning);
+}
+
+.modal-overlay--container-details-modal .overflow-btn.warn:hover:not(:disabled) {
+ background: var(--color-warning-hover);
+}
+
+.modal-overlay--container-details-modal .overflow-btn.danger {
+    background: var(--color-danger-dim);
+    border-color: var(--color-danger-border);
+    color: var(--color-danger);
+}
+
+.modal-overlay--container-details-modal .overflow-btn.danger:hover:not(:disabled) {
+ background: var(--color-danger-hover);
+}
+
+.modal-overlay--container-details-modal .overflow-spinner {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    border: 2px solid rgba(255, 255, 255, 0.3);
+    border-top-color: currentColor;
+    border-radius: 50%;
+    animation: overflow-spin 0.7s linear infinite;
+}
+
+@keyframes overflow-spin {
+ to { transform: rotate(360deg); } 
+}
+.modal-overlay--container-details-modal .cover-placeholder--container-details-modal {
+  flex-shrink: 0;
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+  display: flex;
+  font-size: 0.6rem;
+
+}.modal-overlay--container-details-modal /* re-scoped from the global layer: single-component rule */
+.book-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem;
+  border-radius: 6px;
+  background: var(--color-bg-inset);
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+/* restored lost rule */
+.modal-overlay .book-row:hover {
+    background: var(--color-primary-dim);
+  }
+
+.modal-overlay--container-details-modal /* re-scoped from the global layer: single-component rule */
+.book-info h4 {
+  margin: 0 0 0.15rem;
+  font-size: 0.95rem;
+}
+
+.modal-overlay--container-details-modal /* re-scoped from the global layer: single-component rule */
+.btn-primary:hover {
+  background: var(--color-primary-strong);
+}
+
+.modal-overlay--container-details-modal /* re-scoped from the global layer: single-component rule */
+.btn-secondary:hover {
+  background: var(--color-border-strong);
+}
+
+/* re-scoped from the global layer */
+.modal-overlay--container-details-modal .book-info{ flex: 1; min-width: 0; }
+
+/* re-scoped from the global layer */
+.modal-overlay.modal-overlay--container-details-modal{
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: var(--color-overlay);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+  }
+
+/* Smartphone portrait: bottom-anchored sheet. The panel docks to the bottom
+   edge of the screen and the top-edge grip slides it — like a floating card
+   whose bottom is pinned — so dragging the grip down shrinks the sheet from
+   the top and steadily reveals the canvas ABOVE it. (Desktop keeps centred.)
+   Two-class selector on purpose: it must tie the base rule above to win by
+   source order (a one-class selector would lose on specificity). */
+@media (max-width: 600px) {
+  .modal-overlay.modal-overlay--container-details-modal {
+    align-items: flex-end;
+  }
+}
+
+/* re-scoped from the global layer */
+.modal-overlay--container-details-modal .modal-header{
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1rem 1.5rem;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+/* re-scoped from the global layer */
+.modal-overlay--container-details-modal .close-btn{
+    background: none;
+    border: none;
+    font-size: 1.5rem;
+    color: var(--color-text-muted);
+    cursor: pointer;
+    padding: 0.25rem 0.5rem;
+    line-height: 1;
+  }
+
+/* restored lost rule */
+.modal-overlay .close-btn:hover {
+    color: var(--color-text-heading);
+  }
+
+/* re-scoped from the global layer */
+.modal-overlay--container-details-modal .modal-header h3{
+    margin: 0;
+    font-size: 1.2rem;
+    color: var(--color-text-heading);
+  }
+
+/* re-scoped from the global layer */
+.modal-overlay--container-details-modal .loading-state{
+    text-align: center;
+    padding: 2rem;
+    color: var(--color-text-muted);
+  }
+
+/* re-scoped from the global layer */
+.modal-overlay--container-details-modal .empty-state{
+    text-align: center;
+    color: var(--color-text-muted);
+    padding: 2rem;
+    font-size: 0.95rem;
+  }
+
+/* re-scoped from the global layer */
+.modal-overlay--container-details-modal .authors{ margin: 0; color: var(--color-text-muted); font-size: 0.8rem; }
+
+/* re-scoped from the global layer */
+.modal-overlay--container-details-modal .btn{
+    padding: 0.5rem 1rem;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 0.9rem;
+    transition: all 0.2s;
+  }
+
+/* re-scoped from the global layer */
+.modal-overlay--container-details-modal .btn-primary{
+    background: var(--color-primary);
+    color: var(--color-white);
+  }
+
+/* re-scoped from the global layer */
+.modal-overlay--container-details-modal .btn-secondary{
+    background: var(--color-border);
+    color: var(--color-text);
+  }
+
+/* re-scoped from the global layer */
+.modal-overlay--container-details-modal .btn-ghost{
+    background: transparent;
+    color: var(--color-text-muted);
+    border: 1px solid var(--color-border-strong);
+  }
+
+/* restored lost rule */
+.modal-overlay .btn-ghost:hover {
+    background: var(--color-border); color: var(--color-text);
+  }
+/* restored bem override (pre-consolidation form) */
+.modal-overlay--container-details-modal {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+
+}
+/* restored bem override (pre-consolidation form) */
+.modal-header--container-details-modal {
+  padding: 1rem 1.5rem;
+
+}
+/* restored bem override (pre-consolidation form) */
+.close-btn--container-details-modal {
+  font-size: 1.5rem;
+  padding: 0.25rem 0.5rem;
+  line-height: 1;
+
+}
+/* restored bem override (pre-consolidation form) */
+.close-btn--container-details-modal:hover {
+  color: var(--color-text-heading);
+
+}
+/* restored bem override (pre-consolidation form) */
+.modal-header--container-details-modal h3 {
+  font-size: 1.2rem;
+
+}
+/* restored bem override (pre-consolidation form) */
+.loading-state--container-details-modal {
+  text-align: center;
+  padding: 2rem;
+
+}
+/* restored bem override (pre-consolidation form) */
+.empty-state--container-details-modal {
+  padding: 2rem;
+  font-size: 0.95rem;
+
+}
+/* restored bem override (pre-consolidation form) */
+.book-row--container-details-modal:hover {
+  background: var(--color-primary-dim);
+
+}
+/* restored bem override (pre-consolidation form) */
+.cover-thumb--container-details-modal {
+  flex-shrink: 0;
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+  background: var(--color-bg-inset);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.6rem;
+  color: var(--color-text-muted);
+
+}
+/* restored bem override (pre-consolidation form) */
+.authors--container-details-modal {
+  margin: 0;
+  font-size: 0.8rem;
+
+}
+/* restored bem override (pre-consolidation form) */
+.btn--container-details-modal {
+  padding: 0.5rem 1rem;
+  font-size: 0.9rem;
+  transition: all 0.2s;
+
+}
+/* restored bem override (pre-consolidation form) */
+.btn-primary--container-details-modal {
+  color: var(--color-white);
+
+}
+/* restored bem override (pre-consolidation form) */
+.btn-ghost--container-details-modal {
+  color: var(--color-text-muted);
+  border: 1px solid var(--color-border-strong);
+
+}

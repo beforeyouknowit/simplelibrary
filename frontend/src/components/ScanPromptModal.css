@@ -1,0 +1,126 @@
+/* ScanPromptModal.css — dehydrated from <style> 2026-10-27: single-use styles, per-context modifier overrides, local keyframes. */
+
+.spm-overlay {
+    position: fixed;
+    inset: 0;
+    background: var(--color-overlay);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 2200;
+    padding: 1rem;
+}
+
+.spm-overlay .spm-dialog {
+    background: var(--color-bg-surface);
+    border: 1px solid var(--color-border, rgba(255, 255, 255, 0.1));
+    border-radius: 12px;
+    box-shadow: var(--shadow-lg, 0 20px 60px rgba(0, 0, 0, 0.5));
+    width: 100%;
+    max-width: 420px;
+    padding: 1.25rem 1.5rem 1.5rem;
+}
+
+.spm-overlay .spm-header h3 {
+    margin: 0;
+    font-size: 1.15rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.spm-overlay .spm-close {
+    margin-left: auto;
+    background: transparent;
+    border: none;
+    color: var(--color-text-muted, #9aa4b2);
+    font-size: 1rem;
+    cursor: pointer;
+    padding: 0.25rem 0.5rem;
+    border-radius: 6px;
+}
+
+.spm-overlay .spm-close:hover {
+    background: var(--color-bg-hover);
+    color: var(--color-text, #e6ecf3);
+}
+
+.spm-overlay .spm-book {
+    margin: 0.6rem 0 0;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-width: 0;
+}
+
+.spm-overlay .spm-cover {
+    width: 34px;
+    height: 48px;
+    object-fit: cover;
+    border-radius: 4px;
+    background: var(--color-bg-inset);
+    flex-shrink: 0;
+}
+
+.spm-overlay .spm-title {
+    font-weight: 600;
+    color: var(--color-text, #e6ecf3);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.spm-overlay .spm-authors {
+    color: var(--color-text-muted, #9aa4b2);
+    font-size: 0.85rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.spm-overlay .spm-body {
+    margin: 0.9rem 0 1.1rem;
+    color: var(--color-text-muted, #9aa4b2);
+    font-size: 0.95rem;
+}
+
+.spm-overlay .spm-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.5rem;
+}
+
+.spm-overlay .spm-btn {
+    padding: 0.5rem 0.9rem;
+    border-radius: 8px;
+    border: 1px solid var(--color-border, rgba(255, 255, 255, 0.12));
+    background: transparent;
+    color: var(--color-text, #e6ecf3);
+    font-size: 0.9rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.spm-overlay .spm-btn:hover {
+ background: var(--color-bg-hover);
+}
+
+.spm-overlay .spm-btn.primary {
+    background: var(--color-secondary, #1ab0f8);
+    border-color: var(--color-secondary, #1ab0f8);
+    color: var(--color-black, #0a0d12);
+}
+
+.spm-overlay .spm-btn.primary:hover {
+ filter: brightness(1.1); background: var(--color-secondary, #1ab0f8);
+}
+
+.spm-overlay .spm-btn.secondary {
+ border-color: var(--color-secondary, #1ab0f8); color: var(--color-secondary, #1ab0f8);
+}
+
+.spm-overlay .spm-btn.secondary:hover {
+ background: var(--color-secondary-dim, rgba(26, 176, 248, 0.15));
+}

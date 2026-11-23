@@ -1,0 +1,65 @@
+/* SidebarButton.css — dehydrated from <style> 2026-10-27: single-use styles, per-context modifier overrides, local keyframes. */
+
+.sidebar-btn {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: 95%;
+    height: 60px;
+    padding: 0 12px 0 8px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: transform 0.15s ease, box-shadow 0.2s ease;
+    color: var(--color-white);
+}
+
+.sidebar-btn:hover {
+    transform: scale(1.03);
+    box-shadow: 0 0 16px rgba(255, 255, 255, 0.15);
+}
+
+.sidebar-btn:active {
+    transform: scale(0.98);
+}
+
+.sidebar-btn.active {
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.4),
+                0 0 20px rgba(255, 255, 255, 0.1);
+    border-right: 3px solid var(--color-white);
+}
+
+.sidebar-btn.collapsed {
+    width: 50px;
+    height: 50px;
+    justify-content: center;
+    padding-left: 0;
+    padding-right: 0;
+}
+
+ @media (max-width: 600px) {
+  .sidebar-btn.collapsed {
+        flex: 1 1 0;
+        width: auto;
+        max-width: 44px;
+        height: auto;
+        aspect-ratio: 1;
+  }
+}
+
+.sidebar-btn .btn-label {
+    font-family: 'Inter Display', sans-serif;
+    font-weight: 900;
+    font-size: 20px;
+    color: var(--color-white);
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+    white-space: nowrap;
+    pointer-events: none;
+}
+
+ @media (max-width: 600px) {
+  .sidebar-btn.active {
+        border-right: none !important;
+        border-bottom: 3px solid var(--color-white) !important;
+  }
+}

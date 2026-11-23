@@ -1,0 +1,42 @@
+/* WLEDIdentifyButton.css — the identify button module.
+   The hue ECHO (outline + swatch) is set inline by the component from the
+   random hue each press picks; only the geometry lives here. */
+
+/* The RUNNING state's content (the hue swatch + "Identifying… Ns") is the
+   size floor: reserving it while idle keeps the button's geometry stable
+   across the animation, so the host layout never reflows when a run starts
+   or ends. (Applies to every host — the wizard + the adopt modal.) */
+.wled-identify-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-width: 11rem;
+  white-space: nowrap;
+}
+
+/* The two-band hue swatch: a moving bright/dim band pair of the run's hue,
+   so the UI visibly "plays" along with the physical strip. The gradient
+   itself is inline (it carries the hue); this animates its phase. */
+.wled-identify-btn .identify-swatch {
+  width: 22px;
+  height: 12px;
+  border-radius: 4px;
+  flex-shrink: 0;
+  animation: wled-identify-cycle 1s linear infinite;
+}
+
+@keyframes wled-identify-cycle {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: 20px 0;
+  }
+}
+
+.wled-identify-error {
+  color: var(--color-danger);
+  margin: 0.25rem 0 0;
+  font-size: 0.85rem;
+}

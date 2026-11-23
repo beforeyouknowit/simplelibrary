@@ -1,0 +1,203 @@
+/* ReturnConfirmationModal.css — dehydrated from <style> 2026-10-27: single-use styles, .return-confirmation-modal per-context modifier overrides, .return-confirmation-modal local keyframes. */
+
+.return-confirmation-modal.rcm-overlay {
+    position: fixed;
+    inset: 0;
+    background: var(--color-overlay);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 2000;
+    padding: 1rem;
+}
+
+.return-confirmation-modal .rcm-dialog {
+    background: var(--color-bg-surface);
+    border: 1px solid var(--color-border, rgba(255, 255, 255, 0.1));
+    border-radius: 12px;
+    box-shadow: var(--shadow-lg, 0 20px 60px rgba(0, 0, 0, 0.5));
+    width: 100%;
+    max-width: 440px;
+    padding: 1.25rem 1.5rem 1.5rem;
+}
+
+.return-confirmation-modal .rcm-header h3 {
+    margin: 0;
+    font-size: 1.15rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.return-confirmation-modal .rcm-close {
+    margin-left: auto;
+    background: transparent;
+    border: none;
+    color: var(--color-text-muted, #9aa4b2);
+    font-size: 1rem;
+    cursor: pointer;
+    padding: 0.25rem 0.5rem;
+    border-radius: 6px;
+}
+
+.return-confirmation-modal .rcm-close:hover:not(:disabled) {
+    background: var(--color-bg-hover);
+    color: var(--color-text, #e6ecf3);
+}
+
+.return-confirmation-modal .rcm-close:disabled {
+ opacity: 0.4; cursor: not-allowed;
+}
+
+.return-confirmation-modal .rcm-book {
+    margin: 0.5rem 0 0;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    color: var(--color-text-muted, #9aa4b2);
+    font-size: 0.95rem;
+}
+
+.return-confirmation-modal .rcm-cover {
+    width: 34px;
+    height: 48px;
+    object-fit: cover;
+    border-radius: 4px;
+    background: var(--color-bg-inset);
+    flex-shrink: 0;
+}
+
+.return-confirmation-modal .rcm-title {
+ overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+
+.return-confirmation-modal .rcm-scan {
+    text-align: center;
+    padding: 1.5rem 0 1rem;
+}
+
+.return-confirmation-modal .rcm-scanner-icon {
+ font-size: 3rem; margin-bottom: 0.5rem;
+}
+
+.return-confirmation-modal .rcm-scan-label {
+ margin: 0; font-size: 1.05rem; font-weight: 600; color: var(--color-text, #e6ecf3);
+}
+
+.return-confirmation-modal .rcm-scan-hint {
+ margin: 0.4rem 0 0; font-size: 0.88rem; color: var(--color-text-muted, #9aa4b2);
+}
+
+.return-confirmation-modal .rcm-mismatch {
+    margin: 0.9rem 0 0;
+    padding: 0.55rem 0.8rem;
+    background: var(--color-danger-dim);
+    border: 1px solid var(--color-danger-border);
+    border-radius: 8px;
+    color: var(--color-danger);
+    font-size: 0.88rem;
+    text-align: left;
+}
+
+.return-confirmation-modal .rcm-confirmed {
+    margin: 1rem 0 0;
+    padding: 0.55rem 0.8rem;
+    background: var(--color-success-dim);
+    border: 1px solid var(--color-success-border);
+    border-radius: 8px;
+    color: var(--color-success);
+    font-size: 0.9rem;
+}
+
+.return-confirmation-modal .rcm-error {
+    margin: 0.75rem 0 0;
+    color: var(--color-danger);
+    font-size: 0.9rem;
+}
+
+.return-confirmation-modal .rcm-actions {
+    display: flex;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    margin-top: 1.25rem;
+}
+
+.return-confirmation-modal .rcm-btn {
+    padding: 0.5rem 1rem;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    cursor: pointer;
+    border: 1px solid var(--color-border, rgba(255, 255, 255, 0.12));
+    background: var(--color-bg-inset);
+    color: var(--color-text, #e6ecf3);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    transition: all 0.15s ease;
+}
+
+.return-confirmation-modal .rcm-btn:disabled {
+ opacity: 0.5; cursor: not-allowed;
+}
+
+.return-confirmation-modal .rcm-btn.cancel:hover:not(:disabled) {
+ background: var(--color-bg-hover);
+}
+
+.return-confirmation-modal .rcm-btn.secondary {
+    background: var(--color-warning-dim);
+    border-color: var(--color-warning-border);
+    color: var(--color-warning);
+}
+
+.return-confirmation-modal .rcm-btn.secondary:hover:not(:disabled) {
+ background: var(--color-warning-hover);
+}
+
+.return-confirmation-modal .rcm-btn.primary {
+    background: var(--color-success-strong, #1aac4d);
+    border-color: var(--color-success-strong, #1aac4d);
+    color: var(--color-white);
+    font-weight: 600;
+}
+
+.return-confirmation-modal .rcm-btn.primary:hover:not(:disabled) {
+ filter: brightness(1.1);
+}
+
+.return-confirmation-modal .rcm-hint {
+    margin: 0.9rem 0 0;
+    font-size: 0.8rem;
+    color: var(--color-text-muted, #9aa4b2);
+    text-align: right;
+}
+
+@keyframes rcm-spin {
+ to { transform: rotate(360deg); } 
+}
+/* re-scoped from the global layer */
+.return-confirmation-modal .spinner.small{ width: 12px; height: 12px; }
+
+/* re-scoped from the global layer */
+.return-confirmation-modal .spinner{
+    display: inline-block;
+    border: 2px solid rgba(255, 255, 255, 0.3);
+    border-top-color: var(--color-white);
+    border-radius: 50%;
+    animation: rcm-spin 0.7s linear infinite;
+  }
+/* restored bem override (pre-consolidation form) */
+.spinner--return-confirmation-modal {
+  display: inline-block;
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  border-top-color: var(--color-white);
+  animation: rcm-spin 0.7s linear infinite;
+
+}
+/* restored bem override (pre-consolidation form) */
+.spinner--return-confirmation-modal.inline {
+  width: 14px;
+  height: 14px;
+
+}

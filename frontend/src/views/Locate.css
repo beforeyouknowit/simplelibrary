@@ -1,0 +1,528 @@
+/* Locate.css — dehydrated from <style> 2026-10-27: single-use styles, .locate-page per-context modifier overrides, .locate-page local keyframes. */
+
+.locate-page .locate-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.locate-page .locate-table thead th {
+    text-align: left;
+    padding: 0.75rem 1rem;
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--color-text-muted);
+    border-bottom: 2px solid var(--color-border);
+}
+
+.locate-page .locate-table tbody td {
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--color-border);
+    vertical-align: middle;
+}
+
+.locate-page .no-locate {
+ color: var(--color-text-subtle);
+}
+
+ @media (max-width: 600px) {
+  .locate-page .locate-table {
+        display: block;
+  }
+}
+
+ @media (max-width: 600px) {
+  .locate-page .locate-table thead {
+        display: block;
+  }
+}
+
+ @media (max-width: 600px) {
+  .locate-page .locate-table tbody {
+        display: block;
+  }
+}
+
+ @media (max-width: 600px) {
+  .locate-page .locate-table tr {
+        display: block;
+  }
+}
+
+ @media (max-width: 600px) {
+  .locate-page .locate-table td {
+        display: block;
+  }
+}
+
+ @media (max-width: 600px) {
+  .locate-page .locate-table thead {
+        display: none;
+  }
+}
+
+ @media (max-width: 600px) {
+  .locate-page .locate-table tbody tr {
+        padding: 0.75rem 1rem;
+        border-bottom: 1px solid var(--color-border);
+  }
+}
+
+ @media (max-width: 600px) {
+  .locate-page .locate-table td {
+        padding: 0.25rem 0;
+        border-bottom: none;
+  }
+}
+/* re-scoped from the global layer */
+.locate-page .page-header h2{ margin: 0; }
+
+/* re-scoped from the global layer */
+.locate-page .btn-text-mobile{ display: none; }
+
+/* re-scoped from the global layer */
+.locate-page .description{ color: var(--color-text-muted); margin-bottom: 1.5rem; }
+
+/* re-scoped from the global layer */
+.locate-page .isbn-input{
+    width: 100%;
+    padding: 0.75rem 1rem;
+    font-size: 1.1rem;
+    font-family: var(--font-mono, monospace);
+    /* Form controls do not inherit the body colour in Firefox-family
+       browsers — set it explicitly so the text follows the global theme
+       (light-on-dark / dark-on-light). */
+    color: var(--color-text);
+    background: var(--color-bg-surface);
+    border: 2px solid var(--color-border-strong);
+    border-radius: 8px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+/* restored lost rule */
+.locate-page .isbn-input:focus {
+    border-color: var(--color-accent-locate);
+  }
+
+/* re-scoped from the global layer */
+.locate-page .isbn-input::placeholder{ color: var(--color-text-subtle); }
+
+/* re-scoped from the global layer */
+.locate-page .isbn-input.error{
+    border-color: var(--color-danger);
+  }
+
+/* re-scoped from the global layer */
+.locate-page .isbn-input.success{
+    border-color: var(--color-success);
+  }
+
+/* re-scoped from the global layer */
+.locate-page .input-feedback{
+    margin-top: 0.5rem;
+    font-size: 0.9rem;
+  }
+
+/* re-scoped from the global layer */
+.locate-page .input-feedback.error{ color: var(--color-danger); }
+
+/* re-scoped from the global layer */
+.locate-page .input-feedback.success{ color: var(--color-success); }
+
+/* re-scoped from the global layer */
+.locate-page .location-unknown{
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--color-warning);
+    font-size: 0.85rem;
+  }
+
+/* re-scoped from the global layer */
+.locate-page .warning-icon{
+    width: 16px;
+    height: 16px;
+    fill: currentColor;
+    flex-shrink: 0;
+  }
+
+/* re-scoped from the global layer */
+.locate-page .locate-icon-inline{
+    flex-shrink: 0;
+  }
+
+/* re-scoped from the global layer */
+.locate-page .empty-state{
+    text-align: center;
+    color: var(--color-text-muted);
+    padding: 3rem 1rem;
+    font-style: italic;
+  }
+
+/* re-scoped from the global layer */
+.locate-page .cover-thumb{
+    width: 40px;
+    height: 60px;
+    object-fit: cover;
+    border-radius: 4px;
+  }
+
+/* re-scoped from the global layer */
+.locate-page .cover-placeholder{
+    width: 40px;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--color-bg-inset);
+    border-radius: 4px;
+    color: var(--color-text-muted);
+    font-size: 0.8rem;
+  }
+
+/* re-scoped from the global layer */
+.locate-page .page-header{
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.25rem;
+  }
+
+/* re-scoped from the global layer */
+.locate-page .col-author{ min-width: 150px; color: var(--color-text-muted); }
+
+/* re-scoped from the global layer */
+.locate-page .col-locate{ width: 160px; text-align: center; }
+/* restored bem override (pre-consolidation form) */
+.empty-state--locate {
+  padding: 3rem 1rem;
+  font-style: italic;
+
+}
+/* restored bem override (pre-consolidation form) */
+.cover-thumb--locate {
+  width: 40px;
+  height: 60px;
+  object-fit: cover;
+
+}
+/* restored bem override (pre-consolidation form) */
+.cover-placeholder--locate {
+  width: 40px;
+  height: 60px;
+  display: flex;
+  font-size: 0.8rem;
+
+}
+/* restored bem override (pre-consolidation form) */
+.page-header--locate {
+  margin-bottom: 0.25rem;
+
+}
+/* restored bem override (pre-consolidation form) */
+.col-cover--locate {
+  width: 50px;
+
+}
+/* restored bem override (pre-consolidation form) */
+.col-title--locate {
+  min-width: 200px;
+  font-weight: 600;
+
+}
+/* restored bem override (pre-consolidation form) */
+.col-author--locate {
+  min-width: 150px;
+
+}
+/* restored bem override (pre-consolidation form) */
+.col-location--locate {
+  width: 120px;
+
+}
+/* restored bem override (pre-consolidation form) */
+.col-locate--locate {
+  width: 160px;
+
+}
+/* restored bem override (pre-consolidation form) */
+.locate-btn--locate {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  background: transparent;
+  border: 1px solid var(--color-accent-locate);
+  border-radius: 6px;
+  color: var(--color-accent-locate);
+  cursor: pointer;
+  font-family: 'Inter Display', sans-serif;
+  font-size: 0.85rem;
+  font-weight: 600;
+  transition: all 0.2s ease;
+
+}
+
+/* restored lost rule */
+.locate-page .locate-btn:hover {
+    background: var(--color-accent-locate); color: var(--color-white);
+  }
+/* restored bem override (pre-consolidation form) */
+.locate-btn--locate:hover {
+  background: var(--color-accent-locate);
+  color: var(--color-white);
+
+}
+/* restored bem override (pre-consolidation form) */
+.search-section--locate {
+  margin-bottom: 2rem;
+
+}
+/* restored bem override (pre-consolidation form) */
+.isbn-input--locate:focus {
+  border-color: var(--color-accent-locate);
+
+}
+/* restored bem override (pre-consolidation form) */
+.location-label--locate {
+  display: inline-block;
+  padding: 2px 8px;
+  background: var(--color-success-dim);
+  color: var(--color-success);
+  border-radius: 4px;
+  font-weight: 600;
+  font-size: 1rem;
+
+}
+/* --- Universal search (input + clear + results) --- */
+
+.locate-page .search-section--locate {
+  position: relative;
+}
+
+/* Room for the (X) clear button at the input's right edge */
+.locate-page .locate-search-input {
+  padding-right: 2.5rem;
+}
+
+.locate-page .search-clear-btn {
+  position: absolute;
+  right: 0.6rem;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  background: transparent;
+  border: none;
+  border-radius: 50%;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  transition: color 0.2s, background 0.2s;
+}
+
+.locate-page .search-clear-btn:hover {
+  color: var(--color-text);
+  background: var(--color-bg-inset);
+}
+
+.locate-page .input-feedback.searching {
+  color: var(--color-text-muted);
+}
+
+.locate-page .description .example {
+  font-family: var(--font-mono, monospace);
+  font-size: 0.9em;
+  color: var(--color-text);
+}
+
+.locate-page .results-note {
+  margin-bottom: 0.75rem;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.85rem;
+  color: var(--color-warning);
+  background: var(--color-bg-inset);
+  border-radius: 6px;
+}
+
+.locate-page .locate-table--results .col-matched {
+  min-width: 110px;
+  max-width: 170px;
+}
+
+.locate-page .matched-badge {
+  /* Size to the text (a short label must not fill the cell), wrap to a
+     second line, then clip to two lines — the ellipsis lands at the true
+     clip point, so the chip is never wider than its text and never shows
+     dead space after a “…”. */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  width: fit-content;
+  max-width: 150px;
+  margin: 1px 2px 1px 0;
+  padding: 1px 7px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  line-height: 1.3;
+  /* A fixed radius (the single-line chip's pill radius, clamped to half its
+     height) so a two-line chip keeps the same corners instead of the 999px
+     pill re-rounding to half the taller box. */
+  border-radius: 11px;
+  background: var(--color-bg-inset);
+  border: 1px solid var(--color-border-strong);
+  color: var(--color-text-muted);
+  white-space: normal;
+}
+
+/* Both action buttons share one geometry baseline: [Locate] carries an
+   inline SVG, [Open book] doesn't. A FIXED height (not just a minimum) +
+   centred content keeps the two boxes exactly equal in every browser —
+   min-height alone let a taller icon row tip one button past the other.
+   The icon-set work will supersede this. */
+.locate-page .locate-btn--locate,
+.locate-page .open-book-btn--locate {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 2.25rem;
+  min-width: 7rem;
+  padding: 0 12px;
+  box-sizing: border-box;
+}
+
+/* Clickable cells (the Edit Book modal): every cell except the actions cell
+   — the actions cell stays inert so a mistap beside a button cannot open
+   the modal. */
+.locate-page .locate-table tbody .row-cell-clickable {
+  cursor: pointer;
+}
+
+/* Hover lights the whole row. */
+.locate-page .locate-table tbody tr:hover td {
+  background: var(--color-bg-hover);
+}
+
+/* Sortable column headers — the Books table's convention */
+.locate-page .locate-table thead th.sortable {
+  cursor: pointer;
+  user-select: none;
+}
+
+.locate-page .locate-table thead th.sortable:hover {
+  color: var(--color-text);
+}
+
+.locate-page .locate-table thead th.sort-active {
+  color: var(--color-text);
+}
+
+/* The buttons live in an INNER flex row, not in the <td> itself: flex on
+   the td turns it into a block-level box (content-sized, top-aligned) that
+   no longer stretches to the row height. As a real table cell, the td
+   stretches to the row and vertical-aligns its content, and the flex row
+   centres the two equal-height buttons in it. */
+.locate-page .actions-row--locate {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.locate-page .open-book-btn--locate {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  background: transparent;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 6px;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  font-size: 0.85rem;
+  font-weight: 600;
+  transition: all 0.2s ease;
+}
+
+
+.locate-page .open-book-btn--locate:hover {
+  color: var(--color-text);
+  border-color: var(--color-text-muted);
+}
+
+.locate-page .results-pagination {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.25rem;
+  flex-wrap: wrap;
+  background: var(--color-bg-inset);
+  border-radius: 8px;
+  padding: 0.25rem;
+  width: fit-content;
+  margin: 1rem auto 0;
+}
+
+/* The same toggle-button language as the Books table (root-scoped: the
+   shared layer keys this class off .books-page / .inbox-page only) */
+.locate-page .results-pagination .toggle-btn {
+  border: none;
+  border-radius: 6px;
+  padding: 0.4rem 0.75rem;
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  background: transparent;
+  transition: all 0.2s;
+}
+
+.locate-page .results-pagination .toggle-btn:hover {
+  background: var(--color-bg-hover);
+  color: var(--color-text);
+}
+
+.locate-page .results-pagination .toggle-btn.active {
+  background: var(--color-bg-surface);
+  color: var(--color-secondary);
+  box-shadow: var(--shadow-sm);
+}
+
+.locate-page .results-pagination .toggle-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.locate-page .results-pagination .toggle-btn:disabled:hover {
+  background: transparent;
+  color: var(--color-text-muted);
+}
+
+.locate-page .results-pagination .page-indicator {
+  color: var(--color-text-muted);
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+  padding: 0 0.5rem;
+  white-space: nowrap;
+}
+
+/* restored bem override (media context per pre-dehydration <style>) */
+@media (max-width: 600px) {
+  /* restored bem override (pre-consolidation form) */
+.btn-text-mobile--locate {
+  display: inline;
+
+}
+}
+
+/* restored lost rule */
+@media (max-width: 600px) {
+  .locate-page .btn-text-desktop {
+    display: none;
+  }
+}

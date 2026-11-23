@@ -1,0 +1,117 @@
+/* FitSuggestionPanel.css — dehydrated from <style> 2026-10-27: single-use styles, per-context modifier overrides, local keyframes. */
+
+.fsp {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+}
+
+.fsp .fsp-title {
+    margin: 0;
+    color: var(--color-warning, #d97a35);
+    font-weight: 600;
+    font-size: 0.9rem;
+}
+
+.fsp .fsp-reasons {
+    margin: 0;
+    padding-left: 1.1rem;
+    font-size: 0.85rem;
+    color: var(--color-text, #e6ecf3);
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+}
+
+.fsp .fsp-chips {
+    display: flex;
+    align-items: center;
+    align-content: flex-start;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    justify-content: center;
+}
+
+.fsp .fsp-label {
+    font-size: 0.85rem;
+    color: var(--color-text-muted, #9aa4b2);
+}
+
+.fsp .fsp-chip {
+    background: var(--color-bg-inset);
+    border: 1px solid var(--color-border, rgba(255, 255, 255, 0.12));
+    color: var(--color-text, #e6ecf3);
+    border-radius: 999px;
+    padding: 0.35rem 0.8rem;
+    font-size: 0.85rem;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    transition: all 0.15s ease;
+}
+
+.fsp .fsp-chip:hover:not(:disabled) {
+    border-color: var(--color-secondary, #1ab0f8);
+}
+
+.fsp .fsp-chip.active {
+    background: var(--color-info-dim);
+    border-color: var(--color-info-border);
+    color: var(--color-info-strong, #1a8cec);
+}
+
+.fsp .fsp-chip.tight {
+    border-color: var(--color-warning-border);
+}
+
+.fsp .fsp-chip:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.fsp .fsp-more {
+    border-style: dashed;
+    color: var(--color-text-muted, #9aa4b2);
+}
+
+.fsp .fsp-tight {
+    font-size: 0.68rem;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--color-warning);
+    font-weight: 700;
+}
+
+.fsp .fsp-led-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--color-spine-status-held, #00ff66);
+    box-shadow: 0 0 6px var(--color-spine-status-held, #00ff66);
+    animation: fsp-led-pulse 0.5s steps(2, jump-none) infinite;
+}
+
+.fsp .fsp-led-dot.dim {
+    opacity: 0.45;
+    box-shadow: none;
+    animation: none;
+}
+
+.fsp .fsp-empty {
+    margin: 0;
+    color: var(--color-text-muted, #9aa4b2);
+    font-size: 0.85rem;
+    text-align: center;
+}
+
+@keyframes fsp-led-pulse {
+    0%,
+    100% {
+      filter: brightness(1);
+    }
+    50% {
+      filter: brightness(0.55);
+    }
+  
+}

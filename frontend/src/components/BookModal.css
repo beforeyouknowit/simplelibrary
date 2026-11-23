@@ -1,0 +1,835 @@
+/* BookModal.css — dehydrated from <style> 2026-10-27: single-use styles, .modal-overlay--book-modal per-context modifier overrides, .modal-overlay--book-modal local keyframes. */
+
+.modal-overlay--book-modal .modal {
+    background: var(--color-bg-elevated);
+    color: var(--color-text);
+    border-radius: 12px;
+    width: 90%;
+    max-width: 1000px;
+    max-height: 95vh;
+    overflow-y: auto;
+    box-shadow: var(--shadow-lg);
+    display: flex;
+    flex-direction: column;
+}
+
+.modal-overlay--book-modal .modal-body {
+    padding: 1.5rem;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+}
+
+.modal-overlay--book-modal .delete-confirm-overlay {
+    position: absolute;
+    inset: 0;
+    background: var(--color-overlay);
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 12px;
+}
+
+.modal-overlay--book-modal .delete-confirm-dialog {
+    background: var(--color-bg-elevated);
+    border-radius: 12px;
+    padding: 2rem;
+    max-width: 400px;
+    text-align: center;
+    box-shadow: var(--shadow-lg);
+}
+
+.modal-overlay--book-modal .delete-confirm-dialog h3 {
+    margin: 0 0 1rem;
+    color: var(--color-danger);
+    font-size: 1.2rem;
+}
+
+.modal-overlay--book-modal .delete-confirm-dialog p {
+    margin-bottom: 1.5rem;
+    color: var(--color-text-muted);
+    font-size: 0.9rem;
+    line-height: 1.5;
+}
+
+.modal-overlay--book-modal .delete-confirm-actions {
+    display: flex;
+    gap: 0.75rem;
+    justify-content: center;
+}
+
+.modal-overlay--book-modal .btn-delete-confirm {
+    padding: 0.6rem 1.2rem;
+    background: var(--color-danger);
+    color: var(--color-white);
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 0.9rem;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.modal-overlay--book-modal .btn-delete-confirm:hover:not(:disabled) {
+ background: var(--color-danger-strong);
+}
+
+.modal-overlay--book-modal .btn-delete-confirm:disabled {
+ opacity: 0.5; cursor: not-allowed;
+}
+
+.modal-overlay--book-modal .isbn-section {
+ margin-bottom: 1.5rem;
+}
+
+.modal-overlay--book-modal .isbn-section label {
+    display: block;
+    font-size: 0.85rem;
+    color: var(--color-text-muted);
+    margin-bottom: 0.5rem;
+}
+
+.modal-overlay--book-modal .isbn-section input {
+    width: 100%;
+    padding: 0.75rem 1rem;
+    font-size: 1.1rem;
+    font-family: 'Courier New', monospace;
+    background: var(--color-bg-inset);
+    border: 2px solid var(--color-border-strong);
+    border-radius: 8px;
+    color: var(--color-text);
+    outline: none;
+    transition: border-color 0.2s;
+}
+
+.modal-overlay--book-modal .isbn-section input:focus {
+ border-color: var(--color-secondary);
+}
+
+.modal-overlay--book-modal .isbn-section input:disabled {
+ opacity: 0.6;
+}
+
+.modal-overlay--book-modal .isbn10-hint {
+    margin-top: 0.5rem;
+    color: var(--color-warning);
+    font-size: 0.85rem;
+}
+
+.modal-overlay--book-modal .progress-indicator {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+    color: var(--color-info);
+    font-size: 0.9rem;
+}
+
+.modal-overlay--book-modal .form-layout {
+    display: grid;
+    grid-template-columns: 200px minmax(300px, 1fr);
+    gap: 1.5rem;
+    margin-bottom: 1rem;
+}
+
+.modal-overlay--book-modal .cover-panel {
+    display: grid;
+    grid-template-columns: 1fr;
+    grid-template-rows: auto auto auto auto 1fr auto;
+    gap: 0.5rem;
+    width: 200px;
+    flex-shrink: 0;
+    position: relative;
+}
+
+.modal-overlay--book-modal .barcode-wrapper {
+    grid-row: 1;
+    grid-column: 1;
+    width: 100%;
+    background: var(--color-white);
+    padding-bottom: 8px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 3px;
+}
+
+.modal-overlay--book-modal .barcode-preview {
+    width: 160px;
+    height: 48px;
+}
+
+.modal-overlay--book-modal .barcode-number {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    letter-spacing: 0.5px;
+    color: var(--color-black);
+    line-height: 1;
+}
+
+.modal-overlay--book-modal .cover-skeleton {
+    grid-row: 2;
+    grid-column: 1;
+    width: 100%;
+    height: 180px;
+    background: var(--color-bg-inset);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 2px dashed var(--color-border-strong);
+}
+
+.modal-overlay--book-modal .skeleton-text {
+    color: var(--color-text-muted);
+    font-size: 0.8rem;
+    text-align: center;
+    padding: 1rem;
+}
+
+.modal-overlay--book-modal .skeleton-text.error {
+ color: var(--color-danger);
+}
+
+.modal-overlay--book-modal .skeleton-text.warning {
+ color: var(--color-warning);
+}
+
+.modal-overlay--book-modal .skeleton-text.muted {
+ color: var(--color-text-subtle);
+}
+
+.modal-overlay--book-modal .cover-image {
+    grid-row: 2;
+    grid-column: 1;
+    width: 100%;
+    height: 180px;
+    object-fit: contain;
+    border-radius: 8px;
+    opacity: 0;
+    transition: opacity 0.4s ease-in;
+    align-self: center;
+    justify-self: center;
+}
+
+.modal-overlay--book-modal .cover-image.loaded {
+ opacity: 1;
+}
+
+.modal-overlay--book-modal .progress-overlay {
+    grid-row: 2;
+    grid-column: 1;
+    width: 100%;
+    height: 180px;
+    background: var(--color-overlay);
+    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    padding: 1rem;
+}
+
+.modal-overlay--book-modal .progress-label {
+    color: var(--color-info);
+    font-size: 0.8rem;
+    text-align: center;
+}
+
+.modal-overlay--book-modal .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--color-secondary), var(--color-success));
+    width: var(--width, 0%);
+    transition: width 0.3s ease;
+    border-radius: 2px;
+}
+
+.modal-overlay--book-modal .book-form {
+    grid-column: 2;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.modal-overlay--book-modal .field-hint {
+    font-size: 0.7rem;
+    color: var(--color-text-muted);
+    margin-top: -0.25rem;
+}
+
+.modal-overlay--book-modal .form-row {
+ display: flex; gap: 0.75rem;
+}
+
+.modal-overlay--book-modal .form-group.half {
+ flex: 1;
+}
+
+.modal-overlay--book-modal .form-group.third {
+ flex: 1;
+}
+
+.modal-overlay--book-modal .dimensions-fieldset {
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    padding: 0.75rem;
+    margin: 0;
+}
+
+.modal-overlay--book-modal .dimensions-fieldset legend {
+    font-size: 0.8rem;
+    color: var(--color-text-muted);
+    padding: 0 0.5rem;
+}
+
+.modal-overlay--book-modal .btn-action {
+    width: 100%;
+    min-height: 45px;
+    padding: 0.75rem 1.5rem;
+    border-radius: 6px;
+    font-size: var(--font-size-button);
+    cursor: pointer;
+    transition: all 0.2s;
+    border: 1px solid transparent;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    box-sizing: border-box;
+}
+
+.modal-overlay--book-modal .btn-delete {
+    background: var(--color-danger-dim);
+    color: var(--color-danger);
+    border-color: var(--color-danger-border);
+}
+
+.modal-overlay--book-modal .btn-delete:hover:not(:disabled) {
+ background: var(--color-danger-hover);
+}
+
+.modal-overlay--book-modal .btn-upload {
+    background: var(--color-info-dim);
+    color: var(--color-info);
+    border-color: var(--color-info-border);
+}
+
+.modal-overlay--book-modal .btn-upload:hover:not(:disabled) {
+ background: var(--color-info-hover);
+}
+
+.modal-overlay--book-modal .btn-action-icon {
+    width: 24px;
+    height: 24px;
+    flex-shrink: 0;
+    display: inline-block;
+    background-color: currentColor;
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    -webkit-mask-position: center;
+    mask-position: center;
+    -webkit-mask-size: contain;
+    mask-size: contain;
+}
+
+.modal-overlay--book-modal .icon-upload-cover {
+ -webkit-mask-image: url('/icons/upload-cover-icon.svg'); mask-image: url('/icons/upload-cover-icon.svg');
+}
+
+.modal-overlay--book-modal .icon-delete-cover {
+ -webkit-mask-image: url('/icons/delete-icon.svg'); mask-image: url('/icons/delete-icon.svg');
+}
+
+.modal-overlay--book-modal .icon-missing {
+ -webkit-mask-image: url('/icons/missing-icon.svg'); mask-image: url('/icons/missing-icon.svg');
+}
+
+.modal-overlay--book-modal .icon-check {
+ -webkit-mask-image: url('/icons/check-icon.svg'); mask-image: url('/icons/check-icon.svg');
+}
+
+.modal-overlay--book-modal .icon-delete-book {
+ -webkit-mask-image: url('/icons/delete-book-icon.svg'); mask-image: url('/icons/delete-book-icon.svg');
+}
+
+.modal-overlay--book-modal .icon-save {
+ -webkit-mask-image: url('/icons/save-icon.svg'); mask-image: url('/icons/save-icon.svg');
+}
+
+.modal-overlay--book-modal .icon-cancel {
+ -webkit-mask-image: url('/icons/cancel-icon.svg'); mask-image: url('/icons/cancel-icon.svg');
+}
+
+.modal-overlay--book-modal .btn-locate {
+    background: var(--color-accent-locate-dim);
+    color: var(--color-accent-locate);
+    border-color: var(--color-accent-locate);
+}
+
+.modal-overlay--book-modal .btn-locate:hover:not(:disabled) {
+ background: var(--color-accent-locate-hover);
+}
+
+.modal-overlay--book-modal .btn-action:disabled {
+ opacity: 0.4; cursor: not-allowed;
+}
+
+.modal-overlay--book-modal .cover-spacer {
+    grid-row: 5;
+    min-height: 1rem;
+}
+
+.modal-overlay--book-modal .btn-delete-book {
+    background: var(--color-danger-dim);
+    color: var(--color-danger);
+    border-color: var(--color-danger-border);
+    font-weight: bold;
+}
+
+.modal-overlay--book-modal .btn-delete-book:hover:not(:disabled) {
+ background: var(--color-danger-hover);
+}
+
+.modal-overlay--book-modal .btn-delete-book:disabled {
+ opacity: 0.4; cursor: not-allowed;
+}
+
+.modal-overlay--book-modal .timestamps {
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--color-border);
+    font-size: 0.75rem;
+    color: var(--color-text-muted);
+    display: flex;
+    gap: 1.5rem;
+}
+
+.modal-overlay--book-modal .save-btn {
+    padding: 0.75rem 1.5rem;
+    display: inline-flex;
+    font-size: var(--font-size-button);
+    align-items: center;
+    gap: 0.4rem;
+    background: var(--color-info);
+    color: var(--color-white);
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background 0.2s, opacity 0.2s;
+}
+
+.modal-overlay--book-modal .save-btn:hover:not(:disabled) {
+ background: var(--color-info-strong);
+}
+
+.modal-overlay--book-modal .save-btn:disabled {
+ opacity: 0.5; cursor: not-allowed;
+}
+
+.modal-overlay--book-modal .cancel-btn {
+    padding: 0.75rem 1.5rem;
+    display: inline-flex;
+    font-size: var(--font-size-button);
+    align-items: center;
+    gap: 0.4rem;
+    background: transparent;
+    color: var(--color-text-muted);
+    border: 1px solid var(--color-border-strong);
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.modal-overlay--book-modal .cancel-btn:hover:not(:disabled) {
+ background: var(--color-bg-inset); color: var(--color-text);
+}
+
+.modal-overlay--book-modal .cancel-btn:disabled {
+ opacity: 0.5; cursor: not-allowed;
+}
+
+.modal-overlay--book-modal .btn-missing-toggle {
+    width: 100%;
+    background: var(--color-success-dim);
+    color: var(--color-success);
+    border: 1px solid var(--color-success);
+    border-radius: 6px;
+    padding: 0.55rem;
+    font-size: var(--font-size-button);
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+}
+
+.modal-overlay--book-modal .btn-missing-toggle:hover:not(:disabled) {
+ background: var(--color-success-hover);
+}
+
+.modal-overlay--book-modal .btn-missing-toggle.missing {
+    background: var(--color-warning);
+    color: var(--color-black);
+    border-color: var(--color-warning);
+}
+
+.modal-overlay--book-modal .btn-missing-toggle:disabled {
+ opacity: 0.6; cursor: not-allowed;
+}
+
+.modal-overlay--book-modal .location-row {
+ align-items: flex-start;
+}
+
+.modal-overlay--book-modal .fit-override-toggle {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.85rem;
+    color: var(--color-text-muted);
+    cursor: pointer;
+    padding: 0.35rem 0;
+    white-space: nowrap;
+}
+
+.modal-overlay--book-modal .fit-override-toggle input {
+ accent-color: var(--color-warning);
+}
+
+.modal-overlay--book-modal .fit-failure-dialog {
+ text-align: left;
+}
+
+.modal-overlay--book-modal .fit-failure-dialog h3 {
+ color: var(--color-warning);
+}
+
+.modal-overlay--book-modal .fit-prompt {
+ margin: 0.5rem 0 1rem; color: var(--color-text);
+}
+
+.modal-overlay--book-modal .btn-suggest {
+    background: var(--color-primary);
+    color: var(--color-white);
+    border: none;
+    border-radius: 6px;
+    padding: 0.5rem 0.9rem;
+    font-size: 0.88rem;
+    cursor: pointer;
+}
+
+.modal-overlay--book-modal .btn-suggest:disabled {
+ opacity: 0.5; cursor: not-allowed;
+}
+
+.modal-overlay--book-modal .fit-failure-dialog .btn-override {
+    background: var(--color-warning);
+    color: var(--color-black);
+    border: none;
+    border-radius: 6px;
+    padding: 0.5rem 0.9rem;
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.modal-overlay--book-modal .fit-failure-dialog .btn-override:hover {
+ background: var(--color-warning-strong);
+}
+
+.modal-overlay--book-modal .error-banner {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.75rem 1rem;
+    background: var(--color-danger-dim);
+    border: 1px solid var(--color-danger-border);
+    border-radius: 8px;
+    color: var(--color-danger);
+    font-size: 0.9rem;
+}
+
+.modal-overlay--book-modal .error-banner .error-text {
+    flex: 1;
+}
+
+.modal-overlay--book-modal .error-banner .override-btn {
+    margin-left: auto;
+    background: var(--color-warning);
+    color: var(--color-black);
+    border: none;
+    border-radius: 6px;
+    padding: 0.35rem 0.75rem;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background 0.2s;
+}
+
+.modal-overlay--book-modal .error-banner .override-btn:hover {
+    background: var(--color-warning-strong);
+}
+
+.modal-overlay--book-modal .override-banner {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.75rem 1rem;
+    background: var(--color-warning-dim);
+    border: 1px solid var(--color-warning-border);
+    border-radius: 8px;
+    color: var(--color-warning);
+    font-size: 0.9rem;
+}
+
+.modal-overlay--book-modal .success-banner {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 1rem;
+    background: var(--color-success-dim);
+    border: 1px solid var(--color-success-border);
+    border-radius: 8px;
+    color: var(--color-success);
+    font-size: 1rem;
+    justify-content: center;
+}
+
+ @media (max-width: 640px) {
+  .modal-overlay--book-modal .form-layout {
+        grid-template-columns: 1fr;
+  }
+}
+
+ @media (max-width: 640px) {
+  .modal-overlay--book-modal .book-form {
+        grid-column: 1;
+  }
+}
+
+ @media (max-width: 640px) {
+  .modal-overlay--book-modal .form-row {
+   flex-direction: column;
+  }
+}
+
+ @media (max-width: 640px) {
+  .modal-overlay--book-modal .cover-panel {
+        width: 100%;
+        max-width: 200px;
+        margin: 0 auto;
+  }
+}
+
+ @media (max-width: 640px) {
+  .modal-overlay--book-modal .modal {
+   width: 95%;
+  }
+}
+
+@keyframes spin--book-modal {
+ to { transform: rotate(360deg); } 
+}.modal-overlay--book-modal /* re-scoped from the global layer: single-component rule */
+.modal-header h2 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.modal-overlay--book-modal /* re-scoped from the global layer: single-component rule */
+.btn-cancel:hover:not(:disabled) {
+  background: var(--color-bg-inset);
+  color: var(--color-text);
+}
+
+.modal-overlay--book-modal /* re-scoped from the global layer: single-component rule */
+.form-group input {
+  padding: 0.5rem 0.75rem;
+  background: var(--color-bg-inset);
+  border: 1px solid var(--color-border-strong);
+  border-radius: 6px;
+  color: var(--color-text);
+  font-size: 0.9rem;
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.modal-overlay--book-modal /* re-scoped from the global layer: single-component rule */
+.form-group input:focus {
+  border-color: var(--color-secondary);
+}
+
+.modal-overlay--book-modal /* re-scoped from the global layer: single-component rule */
+.form-group input:disabled {
+  opacity: 0.6;
+}
+
+.modal-overlay--book-modal /* re-scoped from the global layer: single-component rule */
+.spinner.inline.small {
+  width: 12px;
+  height: 12px;
+}
+
+/* re-scoped from the global layer */
+.modal-overlay--book-modal .btn-cancel:disabled{ opacity: 0.5; cursor: not-allowed; }
+
+/* re-scoped from the global layer */
+.modal-overlay--book-modal .hidden-file-input{ display: none; }
+
+/* re-scoped from the global layer */
+.modal-overlay.modal-overlay--book-modal{
+    position: absolute;
+    inset: 0;
+    background: var(--color-overlay);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    backdrop-filter: blur(4px);
+  }
+
+/* re-scoped from the global layer */
+.modal-overlay--book-modal .modal-header{
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1.25rem 1.5rem;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+/* re-scoped from the global layer */
+.modal-overlay--book-modal .close-btn{
+    background: none;
+    border: none;
+    color: var(--color-text-muted);
+    font-size: 1.5rem;
+    cursor: pointer;
+    padding: 0.25rem 0.5rem;
+    line-height: 1;
+  }
+
+/* restored lost rule */
+.modal-overlay .close-btn:hover {
+    color: var(--color-white);
+  }
+
+/* re-scoped from the global layer */
+.modal-overlay--book-modal .progress-bar{
+    width: 100%;
+    height: 4px;
+    background: var(--color-bg-inset);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+/* re-scoped from the global layer */
+.modal-overlay--book-modal .locate-icon-inline{ flex-shrink: 0; }
+
+/* re-scoped from the global layer */
+.modal-overlay--book-modal .form-actions{
+    display: flex;
+    gap: 0.75rem;
+    margin-top: auto;
+  }
+
+/* re-scoped from the global layer */
+.modal-overlay--book-modal .spinner{
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: spin 0.6s linear infinite;
+  }
+/* restored bem override (pre-consolidation form) */
+.modal-overlay--book-modal {
+  position: absolute;
+  inset: 0;
+  backdrop-filter: blur(4px);
+
+}
+/* restored bem override (pre-consolidation form) */
+.modal-header--book-modal {
+  padding: 1.25rem 1.5rem;
+
+}
+/* restored bem override (pre-consolidation form) */
+.close-btn--book-modal {
+  font-size: 1.5rem;
+  padding: 0.25rem 0.5rem;
+  line-height: 1;
+
+}
+/* restored bem override (pre-consolidation form) */
+.close-btn--book-modal:hover {
+  color: var(--color-white);
+
+}
+/* restored bem override (pre-consolidation form) */
+.btn-cancel--book-modal {
+  padding: 0.6rem 1.2rem;
+  background: transparent;
+  color: var(--color-text-muted);
+  border: 1px solid var(--color-border-strong);
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 0.9rem;
+  transition: all 0.2s;
+
+}
+/* restored bem override (pre-consolidation form) */
+.progress-bar--book-modal {
+  width: 100%;
+  height: 4px;
+  border-radius: 2px;
+  overflow: hidden;
+
+}
+/* restored bem override (pre-consolidation form) */
+.form-group--book-modal {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+
+}
+/* restored bem override (pre-consolidation form) */
+.form-group--book-modal label {
+  font-size: 0.8rem;
+  color: var(--color-text-muted);
+
+}
+/* restored bem override (pre-consolidation form) */
+.form-actions--book-modal {
+  gap: 0.75rem;
+  margin-top: auto;
+
+}
+/* restored bem override (pre-consolidation form) */
+.spinner--book-modal {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  animation: spin 0.6s linear infinite;
+
+}
+/* restored bem override (pre-consolidation form) */
+.spinner--book-modal.inline {
+  vertical-align: middle;
+  margin-right: 0.5rem;
+
+}
+
+/* restored lost rule */
+.modal-overlay .form-group label {
+    font-size: 0.8rem; color: var(--color-text-muted);
+  }

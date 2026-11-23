@@ -1,32 +1,88 @@
-# If you prefer the allow list template instead of the deny list, see community template:
-# https://github.com/github/gitignore/blob/main/community/Golang/Go.AllowList.gitignore
-#
-# Binaries for programs and plugins
+# Binaries
+backend/simplelibrary
 *.exe
-*.exe~
 *.dll
 *.so
 *.dylib
 
-# Test binary, built with `go test -c`
+# Test binary
 *.test
 
-# Ignore Make's binary executable
-simple_library
-
-# Output of the go coverage tool, specifically when used with LiteIDE
+# Go coverage output
 *.out
 
-# Dependency directories (remove the comment below to include it)
-# vendor/
-
-# Go workspace file and swapfiles
+# Go workspace files
 go.work
 *.swp
 
-# Project-specific environment variables
-*.env
+# Environment variables (user-specific)
+.env
+!.env.example
 
-# Submodules
-src/WLED
-src/nss-mdns
+# Database files (generated at runtime)
+backend/simplelibrary.db
+*.db
+
+# Development notes
+docs/
+
+# Shelf reference photos (user-uploaded; .gitkeep keeps the folder in git)
+backend/shelf-photos/*
+!backend/shelf-photos/.gitkeep
+
+# Frontend build artifacts
+frontend/dist/
+frontend/node_modules/
+
+# Data directory (persistent storage, not versioned)
+data/
+
+# IDE / Editor
+.vscode/
+.idea/
+*.sublime-*
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Ansible
+ansible/*.retry
+
+# Compiled binaries left in the repo root (legacy builds — regenerate, don't commit)
+/simple-library
+/simplelibrary
+
+# Frontend build output embedded into the Go binary via go:embed webui
+# (regenerate with: cd frontend && npm run build)
+backend/server/webui/*
+!backend/server/webui/.gitkeep
+
+# SQLite WAL / snapshot sidecars (the .db files themselves are covered by *.db)
+*.db-shm
+*.db-wal
+*.db.snapshot
+
+# Agent / tooling work products (screenshots, traces, sketch helper data)
+.playwright-mcp/
+.sketchgit/
+agent-notes/
+
+# UI dev work
+ui-design/
+
+# BDD & Cucumber feature definitions
+features/
+
+# Internal JS and SH scripts
+scripts/
+
+# Under-construction Ansible playbooks
+ansible/
+
+# Under-construction Docker deployments
+Dockerfile
+docker-compose.yaml
+
+# Covers content
+backend/covers*/

@@ -1,0 +1,667 @@
+/* ShelfWizardModal.css — dehydrated from <style> 2026-10-27: single-use styles, .shelf-wizard-modal per-context modifier overrides, .shelf-wizard-modal local keyframes. */
+
+.shelf-wizard-modal .wizard-modal {
+    background: var(--color-bg-elevated);
+    border-radius: 16px;
+    width: 90%;
+    max-width: 700px;
+    max-height: 90vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.shelf-wizard-modal .colour-input-row {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+}
+
+.shelf-wizard-modal .colour-input-row input[type='color'] {
+    width: 44px;
+    height: 32px;
+    padding: 2px;
+    border: 1px solid var(--color-border-strong);
+    border-radius: 6px;
+    background: var(--color-bg-inset);
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.shelf-wizard-modal .colour-input-row .hex-input {
+    flex: 1;
+    text-transform: uppercase;
+}
+
+.shelf-wizard-modal .btn-close {
+    background: none;
+    border: none;
+    font-size: 1.2rem;
+    cursor: pointer;
+    color: var(--color-text-muted);
+}
+
+.shelf-wizard-modal .wizard-progress {
+    display: flex;
+    padding: 1rem 1.5rem;
+    gap: 0.25rem;
+    border-bottom: 1px solid var(--color-border);
+}
+
+.shelf-wizard-modal .progress-step-num {
+    font-size: 0.7rem;
+    color: var(--color-text-muted);
+}
+
+.shelf-wizard-modal .progress-step-label {
+    font-size: 0.7rem;
+    color: var(--color-text-muted);
+}
+
+.shelf-wizard-modal .progress-step-label {
+    max-width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.shelf-wizard-modal .progress-step-bar {
+    width: 100%;
+    height: 4px;
+    background: var(--color-border);
+    border-radius: 2px;
+}
+
+.shelf-wizard-modal .progress-step.active .progress-step-bar {
+    background: var(--color-primary);
+}
+
+.shelf-wizard-modal .progress-step.current .progress-step-bar {
+    background: var(--color-primary-strong);
+}
+
+.shelf-wizard-modal .wizard-step h4 {
+    margin: 0 0 1rem;
+    font-size: 1.2rem;
+}
+
+.shelf-wizard-modal .radio-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.shelf-wizard-modal .radio-option {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.6rem;
+    border: 1px solid var(--color-border-strong);
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.shelf-wizard-modal .radio-option.selected {
+    border-color: var(--color-primary);
+    background: var(--color-primary-dim);
+}
+
+.shelf-wizard-modal .radio-option input[type="radio"] {
+    accent-color: var(--color-primary);
+}
+
+.shelf-wizard-modal .dimension-inputs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1rem;
+}
+
+.shelf-wizard-modal .dimension-inputs.depth-only {
+    grid-template-columns: 1fr;
+}
+
+.shelf-wizard-modal .grid-config {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.shelf-wizard-modal .slider-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+}
+
+.shelf-wizard-modal .slider-row .form-group {
+    margin-bottom: 0;
+}
+
+ @media (max-width: 560px) {
+  .shelf-wizard-modal .slider-row {
+        grid-template-columns: 1fr;
+  }
+}
+
+.shelf-wizard-modal .merge-hint {
+    margin: 0.5rem 0;
+    padding: 0.75rem 1rem;
+    background: var(--color-success-dim);
+    border: 1px solid var(--color-success-border);
+    border-radius: 6px;
+    font-size: 1.1em;
+    color: var(--color-text);
+}
+
+.shelf-wizard-modal .merged-count {
+    margin-top: 0.6rem;
+    text-align: center;
+    font-size: 1.1em;
+}
+
+.shelf-wizard-modal .merged-count .btn-link {
+    font-size: inherit;
+}
+
+.shelf-wizard-modal .grid-preview {
+    display: grid;
+    gap: 2px;
+    background: var(--color-border);
+    padding: 2px;
+    border-radius: 6px;
+    margin-top: 0.75rem;
+}
+
+.shelf-wizard-modal .grid-preview {
+    touch-action: none; 
+    user-select: none;
+}
+
+.shelf-wizard-modal .grid-cell {
+    background: var(--color-bg-surface);
+    padding: 0.5rem;
+    text-align: center;
+    font-size: 0.8rem;
+    font-weight: 500;
+    border-radius: 3px;
+    min-height: 30px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: crosshair;
+    border: none;
+    font-family: inherit;
+    color: var(--color-text);
+    
+    position: relative;
+}
+
+.shelf-wizard-modal .grid-cell-main {
+    font-size: 1.1em;
+    font-weight: 700;
+}
+
+.shelf-wizard-modal .grid-cell-merged {
+    border: 2px solid #bf00bf;
+    font-weight: 700;
+}
+
+.shelf-wizard-modal .grid-cell-merged .grid-cell-sub {
+    font-size: 0.65rem;
+    font-weight: 400;
+    opacity: 0.75;
+}
+
+.shelf-wizard-modal .grid-cell-drag {
+    outline: 2px dashed var(--color-primary);
+    outline-offset: -2px;
+}
+
+.shelf-wizard-modal .btn-link {
+    background: none;
+    border: none;
+    color: var(--color-secondary);
+    font-size: 0.8rem;
+    cursor: pointer;
+    padding: 0;
+    text-decoration: underline;
+}
+
+.shelf-wizard-modal .merge-hint-line {
+    display: block;
+    margin-top: 0.4rem;
+}
+
+.shelf-wizard-modal .wizard-grid-legend {
+    margin-top: 0.5rem;
+}
+
+.shelf-wizard-modal .grid-actions {
+    display: flex;
+    justify-content: center;
+    gap: 0.75rem;
+    margin-top: 0.6rem;
+    flex-wrap: wrap;
+}
+
+.shelf-wizard-modal .grid-action-btn {
+    padding: 0.4rem 0.9rem;
+    font-size: 0.85rem;
+}
+
+.shelf-wizard-modal .per-axis-inputs {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+    gap: 0.5rem;
+}
+
+.shelf-wizard-modal .per-axis-inputs.per-axis-vertical {
+    grid-template-columns: 1fr;
+    gap: 0.6rem;
+}
+
+.shelf-wizard-modal .per-axis-inputs.per-axis-vertical .per-axis-input input {
+    max-width: 260px;
+}
+
+.shelf-wizard-modal .per-axis-input {
+    font-size: 0.8rem;
+    color: var(--color-text-muted);
+}
+
+.shelf-wizard-modal .per-axis-input input {
+    width: 100%;
+    margin-top: 0.25rem;
+    padding: 0.4rem 0.5rem;
+    border: 1px solid var(--color-border-strong);
+    border-radius: 6px;
+    font-size: 0.9rem;
+    box-sizing: border-box;
+}
+
+.shelf-wizard-modal .cell-dims-grid {
+    display: grid;
+    gap: 2px;
+    margin-top: 1rem;
+}
+
+.shelf-wizard-modal .cell-dims {
+    border: 1px solid var(--color-border);
+    border-radius: 4px;
+    padding: 0.35rem 0.4rem;
+    background: var(--color-bg-surface);
+    min-height: 30px;
+}
+
+.shelf-wizard-modal .cell-dims-merged {
+    
+    border: 2px solid #bf00bf;
+}
+
+.shelf-wizard-modal .per-cell-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+}
+
+.shelf-wizard-modal .cell-legend {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.72rem;
+    color: var(--color-text-muted);
+    flex-shrink: 0;
+}
+
+.shelf-wizard-modal .cell-legend-swatch {
+    display: inline-block;
+    
+    width: 35px;
+    height: 25px;
+    border-radius: 4px;
+    border: 2px solid #bf00bf;
+    background: var(--color-bg-surface);
+    flex-shrink: 0;
+}
+
+.shelf-wizard-modal .cell-legend-swatch-disabled {
+    border-color: var(--color-danger);
+}
+
+.shelf-wizard-modal .cell-dims-label {
+    display: block;
+    font-size: 0.7rem;
+    font-weight: 600;
+    margin-bottom: 0.2rem;
+}
+
+.shelf-wizard-modal .cell-dims-inputs {
+    display: flex;
+    gap: 0.3rem;
+}
+
+.shelf-wizard-modal .cell-dims-inputs input {
+    flex: 1;
+    min-width: 0;
+    padding: 0.3rem 0.35rem;
+    border: 1px solid var(--color-border-strong);
+    border-radius: 4px;
+    font-size: 0.8rem;
+}
+
+.shelf-wizard-modal .cell-set-btn {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    line-height: 1.3;
+    text-align: center;
+    padding: 0.3rem 0.4rem;
+    border: 1px solid var(--color-border-strong);
+    border-radius: 4px;
+    background: var(--color-bg-inset);
+    color: var(--color-text);
+    font-size: 0.75rem;
+    cursor: pointer;
+}
+
+.shelf-wizard-modal .cell-set-btn:hover {
+    border-color: var(--color-primary);
+}
+
+.shelf-wizard-modal .cell-modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: var(--color-overlay);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1001;
+}
+
+.shelf-wizard-modal .cell-modal {
+    background: var(--color-bg-elevated);
+    border-radius: 12px;
+    width: min(90%, 420px);
+    padding: 1.25rem 1.5rem;
+}
+
+.shelf-wizard-modal .cell-modal h4 {
+    margin: 0 0 0.5rem;
+    font-size: 1.1rem;
+}
+
+.shelf-wizard-modal .cell-modal-hint {
+    margin: 0 0 1rem;
+    font-size: 0.8rem;
+    color: var(--color-text-muted);
+}
+
+.shelf-wizard-modal .cell-modal-fields {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+}
+
+.shelf-wizard-modal .cell-modal-fields label {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    font-size: 0.85rem;
+    font-weight: 500;
+}
+
+.shelf-wizard-modal .cell-modal-fields input {
+    padding: 0.6rem;
+    border: 1px solid var(--color-border-strong);
+    border-radius: 6px;
+    font-size: 1rem;
+    box-sizing: border-box;
+    
+    width: 100%;
+    max-width: 7rem;
+}
+
+.shelf-wizard-modal .cell-modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.75rem;
+}
+
+.shelf-wizard-modal .photo-upload-area {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+}
+
+.shelf-wizard-modal .upload-placeholder {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 2px;
+    border: 2px dashed var(--color-border-strong);
+    border-radius: 8px;
+    color: var(--color-text-muted);
+}
+
+.shelf-wizard-modal .upload-icon {
+    font-size: 2rem;
+}
+
+.shelf-wizard-modal .file-name {
+    font-size: 0.85rem;
+    color: var(--color-text-muted);
+    margin: 0;
+}
+
+.shelf-wizard-modal .optional-note {
+    font-size: 0.85rem;
+    color: var(--color-text-muted);
+    font-style: italic;
+}
+
+.shelf-wizard-modal .canvas-hint {
+    background: var(--color-bg-inset);
+    padding: 1.25rem;
+    border-radius: 8px;
+    margin-top: 1.5rem;
+}
+
+.shelf-wizard-modal .canvas-hint h5 {
+    margin: 0 0 0.75rem;
+    font-size: 1rem;
+}
+
+.shelf-wizard-modal .canvas-hint p {
+    margin: 0.4rem 0;
+    font-size: 0.9rem;
+    color: var(--color-text-muted);
+}
+/* re-scoped from the global layer */
+.shelf-wizard-modal .hidden-file-input{
+    display: none;
+  }
+
+/* re-scoped from the global layer */
+.shelf-wizard-modal .step-description{
+    margin: 0 0 1.5rem;
+    color: var(--color-text-muted);
+    font-size: 0.9rem;
+  }
+
+/* re-scoped from the global layer */
+.shelf-wizard-modal .btn-success{ background: var(--color-success); color: var(--color-white); }
+
+/* re-scoped from the global layer */
+.shelf-wizard-modal.modal-overlay{
+    position: fixed;
+    inset: 0;
+    background: var(--color-overlay);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    backdrop-filter: blur(4px);
+  }
+
+/* re-scoped from the global layer */
+.shelf-wizard-modal .btn-primary{ background: var(--color-primary); color: var(--color-white); }
+
+/* re-scoped from the global layer */
+.shelf-wizard-modal .btn-secondary{ background: var(--color-border); color: var(--color-text); }
+
+/* re-scoped from the global layer */
+.shelf-wizard-modal .wizard-header h3{
+    margin: 0;
+    font-size: 1.1rem;
+  }
+
+/* re-scoped from the global layer */
+.shelf-wizard-modal .progress-step{
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+  }
+
+/* re-scoped from the global layer */
+.shelf-wizard-modal .wizard-footer{
+    display: flex;
+    justify-content: space-between;
+    padding: 1.25rem 1.5rem;
+    border-top: 1px solid var(--color-border);
+  }
+
+/* re-scoped from the global layer */
+.shelf-wizard-modal .form-group select{
+    width: 100%;
+    padding: 0.6rem;
+    border: 1px solid var(--color-border-strong);
+    border-radius: 6px;
+    font-size: 1rem;
+    box-sizing: border-box;
+  }
+
+/* re-scoped from the global layer */
+.shelf-wizard-modal .photo-preview{
+    max-width: 100%;
+    max-height: 200px;
+    border-radius: 8px;
+    object-fit: contain;
+  }
+/* restored bem override (pre-consolidation form) */
+.modal-overlay--shelf-wizard-modal {
+  position: fixed;
+  inset: 0;
+  backdrop-filter: blur(4px);
+
+}
+/* restored bem override (pre-consolidation form) */
+.form-group--shelf-wizard-modal {
+  margin-bottom: 1.25rem;
+
+}
+/* restored bem override (pre-consolidation form) */
+.form-group--shelf-wizard-modal label {
+  display: block;
+  margin-bottom: 0.4rem;
+  font-weight: 500;
+  font-size: 0.9rem;
+
+}
+/* restored bem override (pre-consolidation form) */
+.btn-primary--shelf-wizard-modal {
+  color: var(--color-white);
+
+}
+/* restored bem override (pre-consolidation form) */
+.form-help--shelf-wizard-modal {
+  margin: 0.3rem 0 0;
+  font-size: 0.8rem;
+  color: var(--color-text-muted);
+
+}
+/* restored bem override (pre-consolidation form) */
+.wizard-header--shelf-wizard-modal {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1.25rem 1.5rem;
+  border-bottom: 1px solid var(--color-border);
+
+}
+/* restored bem override (pre-consolidation form) */
+.wizard-header--shelf-wizard-modal h3 {
+  font-size: 1.1rem;
+
+}
+/* restored bem override (pre-consolidation form) */
+.progress-step--shelf-wizard-modal {
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+
+}
+/* restored bem override (pre-consolidation form) */
+.wizard-content--shelf-wizard-modal {
+  flex: 1;
+  overflow-y: auto;
+  padding: 1.5rem;
+
+}
+/* restored bem override (pre-consolidation form) */
+.wizard-footer--shelf-wizard-modal {
+  padding: 1.25rem 1.5rem;
+
+}
+/* restored bem override (pre-consolidation form) */
+.form-group--shelf-wizard-modal input[type="text"] {
+  padding: 0.6rem;
+  border-radius: 6px;
+  font-size: 1rem;
+  box-sizing: border-box;
+
+}
+/* restored bem override (pre-consolidation form) */
+.form-group--shelf-wizard-modal select {
+  padding: 0.6rem;
+  font-size: 1rem;
+  box-sizing: border-box;
+
+}
+/* restored bem override (pre-consolidation form) */
+.form-group--shelf-wizard-modal input[type="number"] {
+  padding: 0.6rem;
+  font-size: 1rem;
+  box-sizing: border-box;
+
+}
+/* restored bem override (pre-consolidation form) */
+.photo-preview--shelf-wizard-modal {
+  max-width: 100%;
+  max-height: 200px;
+
+}
+
+/* restored lost rule */
+.modal-overlay .form-group label {
+    display: block; margin-bottom: 0.4rem; font-weight: 500; font-size: 0.9rem;
+  }
+
+/* restored lost rule */
+.modal-overlay .form-group input[type="text"] {
+    width: 100%; padding: 0.6rem; border: 1px solid var(--color-border-strong); border-radius: 6px; font-size: 1rem; box-sizing: border-box;
+  }
+
+/* restored lost rule */
+.modal-overlay .form-group input[type="number"] {
+    width: 100%; padding: 0.6rem; border: 1px solid var(--color-border-strong); border-radius: 6px; font-size: 1rem; box-sizing: border-box;
+  }

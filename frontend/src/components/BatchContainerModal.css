@@ -1,0 +1,80 @@
+/* BatchContainerModal.css — the batch actions a container multi-selection
+   unlocks ([Batch ignore] / [Send to Inbox]). The overlay recipe mirrors
+   .decision-overlay (the single-cell ignore decision modal). */
+
+.batch-overlay {
+    position: fixed;
+    inset: 0;
+    background: var(--color-overlay);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 2000;
+    backdrop-filter: blur(2px);
+}
+
+.batch-modal {
+    background: var(--color-bg-elevated);
+    border-radius: 12px;
+    padding: 2rem;
+    max-width: 460px;
+    width: 90%;
+    box-shadow: var(--shadow-lg);
+}
+
+.batch-modal h3 {
+    margin: 0 0 1rem;
+    font-size: 1.2rem;
+}
+
+.batch-modal p {
+    margin: 0 0 1rem;
+    color: var(--color-text-muted);
+    font-size: 0.95rem;
+}
+
+/* The resident list is bounded: a selection can span many cells. */
+.batch-residents {
+    margin: 0 0 1rem;
+    padding-left: 1.25rem;
+    max-height: 12rem;
+    overflow-y: auto;
+    font-size: 0.9rem;
+}
+
+.batch-residents li {
+    margin: 0.2rem 0;
+}
+
+.batch-failures {
+    margin: 0 0 1rem;
+    padding-left: 1.25rem;
+    max-height: 12rem;
+    overflow-y: auto;
+    font-size: 0.85rem;
+    color: var(--color-danger);
+}
+
+.batch-failures li {
+    margin: 0.2rem 0;
+}
+
+.batch-modal select {
+    display: block;
+    margin: 0.25rem 0 1rem;
+    padding: 0.5rem 0.6rem;
+    border: 1px solid var(--color-border-strong);
+    border-radius: 6px;
+    background: var(--color-bg-inset);
+    color: var(--color-text);
+    font-size: 0.9rem;
+    font-family: inherit;
+    width: 100%;
+}
+
+.batch-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    margin-top: 1rem;
+}

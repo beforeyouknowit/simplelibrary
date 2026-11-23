@@ -1,0 +1,282 @@
+/* EditLEDStripModal.css — dehydrated from <style> 2026-10-27: single-use styles, .edit-led-strip-modal per-context modifier overrides, .edit-led-strip-modal local keyframes. */
+
+.edit-led-strip-modal.esm-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.6);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+}
+
+.edit-led-strip-modal .esm-modal {
+    background: var(--color-bg-elevated);
+    border: 1px solid var(--color-border-strong);
+    border-radius: 10px;
+    box-shadow: var(--shadow-lg, 0 12px 40px rgba(0, 0, 0, 0.5));
+    width: min(560px, calc(100vw - 32px));
+    max-height: calc(100vh - 48px);
+    overflow: auto;
+}
+
+.edit-led-strip-modal .esm-body {
+    padding: 14px 18px 18px;
+}
+
+.edit-led-strip-modal .esm-info {
+    margin: 0 0 12px;
+    font-size: 0.85rem;
+    color: var(--color-text-muted);
+}
+
+.edit-led-strip-modal .esm-pixels {
+    color: var(--color-text);
+    font-weight: 600;
+}
+
+.edit-led-strip-modal .esm-invalid {
+    color: var(--color-danger);
+}
+
+.edit-led-strip-modal .esm-of {
+    margin-left: 6px;
+}
+
+.edit-led-strip-modal .esm-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px 14px;
+}
+
+.edit-led-strip-modal .esm-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.edit-led-strip-modal .esm-wide {
+    grid-column: 1 / -1;
+}
+
+.edit-led-strip-modal .esm-offset-hint {
+    margin: -2px 0 0;
+    font-size: 0.75rem;
+    line-height: 1.4;
+    color: var(--color-text-muted);
+}
+
+.edit-led-strip-modal .esm-field label {
+    font-size: 0.8rem;
+    color: var(--color-text-muted);
+}
+
+.edit-led-strip-modal .esm-field input {
+    background: var(--color-bg-inset);
+    border: 1px solid var(--color-border-strong);
+    border-radius: 6px;
+    color: var(--color-text);
+    font-size: 0.9rem;
+    padding: 6px 8px;
+    width: 100%;
+}
+
+.edit-led-strip-modal .esm-field select {
+    background: var(--color-bg-inset);
+    border: 1px solid var(--color-border-strong);
+    border-radius: 6px;
+    color: var(--color-text);
+    font-size: 0.9rem;
+    padding: 6px 8px;
+    width: 100%;
+}
+
+.edit-led-strip-modal .esm-error {
+    margin: 12px 0 0;
+    padding: 8px 10px;
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--color-danger) 15%, transparent);
+    border: 1px solid var(--color-danger);
+    color: var(--color-danger);
+    font-size: 0.85rem;
+}
+
+.edit-led-strip-modal .esm-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 16px;
+}
+
+.edit-led-strip-modal .btn-confirm {
+    border: none;
+    border-radius: 6px;
+    padding: 8px 16px;
+    font-size: 0.9rem;
+    cursor: pointer;
+}
+
+.edit-led-strip-modal .btn-confirm {
+    background: var(--color-success);
+    color: #000;
+    font-weight: 600;
+}
+
+.edit-led-strip-modal .btn-confirm:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* Cancel — a neutral, outlined action button. The shared identify / confirm /
+   delete buttons in this file all use 8px 16px padding and a 6px radius, so
+   the cancel button matches that geometry (plus the flex gap that spaces its
+   glyph from the text). No global .btn-cancel base exists, so the geometry
+   lives here; this single rule covers both the footer button and the delete
+   double-confirm's button. */
+.edit-led-strip-modal .btn-cancel {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 8px 16px;
+    border: 1px solid var(--color-border-strong);
+    border-radius: 6px;
+    font-size: 0.9rem;
+    cursor: pointer;
+    background: var(--color-bg-inset);
+    color: var(--color-text);
+}
+
+/* Delete this mapping — a destructive action, so it reads as a solid danger
+   fill. In the footer row it anchors left (margin-right: auto) while Cancel /
+   Save stay right. */
+.edit-led-strip-modal .btn-delete {
+    border: none;
+    border-radius: 6px;
+    padding: 8px 16px;
+    font-size: 0.9rem;
+    cursor: pointer;
+    background: var(--color-danger);
+    color: #fff;
+    font-weight: 600;
+}
+
+.edit-led-strip-modal .btn-delete:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.edit-led-strip-modal .esm-actions .btn-delete {
+    margin-right: auto;
+}
+
+/* The double-confirm layer: fixed above the edit modal (esm-overlay is
+   z-index 1000) with a small centred warning card. Clicking the backdrop
+   cancels the confirm, not the whole modal. */
+.edit-led-strip-modal.esm-confirm-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.6);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1100;
+}
+
+.edit-led-strip-modal .esm-confirm-dialog {
+    background: var(--color-bg-elevated);
+    border: 1px solid var(--color-border-strong);
+    border-radius: 10px;
+    box-shadow: var(--shadow-lg, 0 12px 40px rgba(0, 0, 0, 0.5));
+    width: min(420px, calc(100vw - 32px));
+    padding: 18px;
+    outline: none;
+}
+
+.edit-led-strip-modal .esm-confirm-dialog h3 {
+    margin: 0 0 8px;
+    font-size: 1.05rem;
+    color: var(--color-text-heading);
+}
+
+.edit-led-strip-modal .esm-confirm-message {
+    margin: 0 0 16px;
+    font-size: 0.9rem;
+    color: var(--color-text-muted);
+}
+
+.edit-led-strip-modal .esm-confirm-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+}
+
+ @media (max-width: 480px) {
+  .edit-led-strip-modal .esm-grid {
+        grid-template-columns: 1fr;
+  }
+}
+/* re-scoped from the global layer */
+.edit-led-strip-modal .modal-header{
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+/* re-scoped from the global layer */
+.edit-led-strip-modal .close-btn{
+    background: none;
+    border: none;
+    font-size: 1rem;
+    line-height: 1;
+    color: var(--color-text-muted);
+    cursor: pointer;
+    padding: 4px;
+  }
+
+/* restored lost rule */
+.esm-overlay .close-btn:hover {
+    color: var(--color-text);
+  }
+
+/* re-scoped from the global layer */
+.edit-led-strip-modal .modal-header h3{
+    margin: 0;
+    font-size: 1.05rem;
+    color: var(--color-text-heading);
+  }
+/* restored bem override (pre-consolidation form) */
+.modal-header--edit-ledstrip-modal {
+  padding: 14px 18px;
+
+}
+/* restored bem override (pre-consolidation form) */
+.close-btn--edit-ledstrip-modal {
+  font-size: 1rem;
+  line-height: 1;
+  padding: 4px;
+
+}
+/* restored bem override (pre-consolidation form) */
+.close-btn--edit-ledstrip-modal:hover {
+  color: var(--color-text);
+
+}
+/* restored bem override (pre-consolidation form) */
+.btn-cancel--edit-ledstrip-modal {
+  background: var(--color-bg-inset);
+  border: 1px solid var(--color-border-strong);
+  color: var(--color-text);
+
+}
+
+/* restored lost rule */
+.esm-overlay .btn-cancel:disabled {
+    opacity: 0.5; cursor: not-allowed;
+  }
+/* restored bem override (pre-consolidation form) */
+.modal-header--edit-ledstrip-modal h3 {
+  font-size: 1.05rem;
+
+}

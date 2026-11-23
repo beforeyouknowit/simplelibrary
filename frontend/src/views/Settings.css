@@ -1,0 +1,278 @@
+/* Settings.css — dehydrated from <style> 2026-10-27: single-use styles, per-context modifier overrides, local keyframes. */
+
+.settings-page h2 {
+    margin-bottom: 1.5rem;
+}
+
+.settings-page .discovered-devices {
+    margin: 1rem 0;
+}
+
+.settings-page .toggle-track {
+    display: inline-block;
+    width: 44px;
+    height: 24px;
+    background: var(--color-border-strong);
+    border-radius: 12px;
+    position: relative;
+    transition: background 0.2s;
+    flex-shrink: 0;
+}
+
+.settings-page .toggle-track::after {
+    content: '';
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 20px;
+    height: 20px;
+    background: var(--color-white);
+    border-radius: 50%;
+    transition: transform 0.2s;
+    box-shadow: var(--shadow-sm);
+}
+
+.settings-page .toggle-label input[type="checkbox"]:checked + .toggle-track {
+    background: var(--color-primary);
+}
+
+.settings-page .toggle-label input[type="checkbox"]:checked + .toggle-track::after {
+    transform: translateX(20px);
+}
+
+.settings-page .toggle-text {
+    font-size: 0.9rem;
+    color: var(--color-text);
+    flex-shrink: 0;
+    margin-left: 0.75rem;
+    position: relative;
+    z-index: 2;
+}
+
+.settings-page .form-help-danger {
+    font-size: 0.85rem;
+    color: var(--color-danger);
+    margin-bottom: 0.75rem;
+    font-weight: 500;
+}
+
+.settings-page .destroy-section {
+    margin-top: 1.5rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--color-danger-border);
+}
+
+.settings-page .danger-zone {
+    border: 1px solid var(--color-warning-border);
+}
+
+@keyframes spin--settings {
+    to { transform: rotate(360deg); }
+  
+}.settings-page /* re-scoped from the global layer: single-component rule */
+.toggle-label input[type="checkbox"] {
+  display: none;
+}
+
+.settings-page /* re-scoped from the global layer: single-component rule */
+.btn-danger:hover {
+  background: var(--color-danger);
+  color: var(--color-white);
+}
+
+/* re-scoped from the global layer: single-component rule */
+ @media (max-width: 600px) {
+  .settings-page .settings-section {
+    padding: 1rem;
+  }
+}
+
+/* re-scoped from the global layer */
+.settings-page .settings-section{
+    background: var(--color-bg-surface);
+    border-radius: 12px;
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+    box-shadow: var(--shadow-sm);
+  }
+
+/* re-scoped from the global layer */
+.settings-page .section-header{
+    margin-bottom: 1.25rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+/* re-scoped from the global layer */
+.settings-page .section-header h3{
+    margin: 0 0 0.625rem 0;
+    font-size: 1.15rem;
+  }
+
+/* re-scoped from the global layer */
+.settings-page .section-description{
+    font-size: 0.85rem;
+    color: var(--color-text-muted);
+  }
+
+/* re-scoped from the global layer */
+.settings-page .info-group{
+    background: var(--color-bg-inset);
+    border-radius: 8px;
+    padding: 1rem;
+  }
+
+/* re-scoped from the global layer */
+.settings-page .info-row{
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.5rem 0;
+  }
+
+/* re-scoped from the global layer */
+.settings-page .info-row + .info-row{
+    border-top: 1px solid var(--color-border);
+  }
+
+/* re-scoped from the global layer */
+.settings-page .info-label{
+    font-size: 0.9rem;
+    color: var(--color-text-muted);
+  }
+
+/* re-scoped from the global layer */
+.settings-page .info-value{
+    font-size: 0.9rem;
+    color: var(--color-text);
+    font-weight: 500;
+  }
+
+/* re-scoped from the global layer */
+.settings-page .badge{
+    display: inline-block;
+    padding: 0.2rem 0.6rem;
+    border-radius: 4px;
+    font-size: 0.8rem;
+    background: var(--color-info-dim);
+    color: var(--color-info);
+  }
+
+/* re-scoped from the global layer */
+.settings-page .badge-connected{
+    background: var(--color-success-dim);
+    color: var(--color-success);
+  }
+
+/* re-scoped from the global layer */
+.settings-page .badge-disconnected{
+    background: var(--color-warning-dim);
+    color: var(--color-warning);
+  }
+
+/* re-scoped from the global layer */
+.settings-page .info-note{
+    font-size: 0.8rem;
+    color: var(--color-text-muted);
+    margin-top: 1rem;
+    font-style: italic;
+  }
+
+/* re-scoped from the global layer */
+.settings-page .btn-warning:hover{
+    background: var(--color-warning-hover);
+  }
+
+/* re-scoped from the global layer */
+.settings-page .spinner{
+    width: 40px;
+    height: 40px;
+    border: 3px solid var(--color-border);
+    border-top-color: var(--color-primary);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    margin-bottom: 1rem;
+  }
+
+/* re-scoped from the global layer */
+.settings-page .loading-state{
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 3rem;
+    color: var(--color-text-muted);
+  }
+
+/* re-scoped from the global layer */
+.settings-page .btn-danger{
+    background: var(--color-danger-dim);
+    color: var(--color-danger);
+    border: 1px solid var(--color-danger-border);
+    font-weight: 600;
+  }
+/* restored bem override (pre-consolidation form) */
+.toggle-label--settings {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  cursor: pointer;
+  padding-bottom: 0.5rem;
+
+}
+/* restored bem override (pre-consolidation form) */
+.form-group--settings {
+  margin-bottom: 1.25rem;
+
+}
+/* restored bem override (pre-consolidation form) */
+.form-group--settings label {
+  display: block;
+  font-size: 0.9rem;
+  color: var(--color-text-muted);
+  margin-bottom: 0.4rem;
+  font-weight: 500;
+
+}
+/* restored bem override (pre-consolidation form) */
+.spinner--settings {
+  width: 40px;
+  height: 40px;
+  border: 3px solid var(--color-border);
+  border-top-color: var(--color-primary);
+  animation: spin 0.8s linear infinite;
+  margin-bottom: 1rem;
+
+}
+/* restored bem override (pre-consolidation form) */
+.loading-state--settings {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 3rem;
+
+}
+/* restored bem override (pre-consolidation form) */
+.btn-warning--settings {
+  background: var(--color-warning-dim);
+  color: var(--color-warning);
+  border: 1px solid var(--color-warning-border);
+
+}
+/* restored bem override (pre-consolidation form) */
+.form-help--settings {
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
+  margin-bottom: 0.75rem;
+
+}
+/* restored bem override (pre-consolidation form) */
+.btn-danger--settings {
+  border: 1px solid var(--color-danger-border);
+  font-weight: 600;
+
+}
+
+/* restored lost rule */
+.settings-page .form-group label {
+    display: block; font-size: 0.9rem; color: var(--color-text-muted); margin-bottom: 0.4rem; font-weight: 500;
+  }

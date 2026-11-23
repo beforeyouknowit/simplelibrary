@@ -1,0 +1,985 @@
+/* 
+ * SimpleLibrary - Global layout styles
+ * All colour tokens live in colour-schemes.css (dark + light palettes).
+ * Responsive Design for Embedded & Desktop Targets
+ */
+
+/* =============================================================
+   Inter Display Font Faces (extracted from TTC for browser compat)
+   TTF format works in all modern browsers including Firefox/Waterfox
+   ============================================================= */
+
+@font-face {
+  font-family: 'Inter Display';
+  src: url('/fonts/InterDisplay-Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Inter Display';
+  src: url('/fonts/InterDisplay-Italic.ttf') format('truetype');
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Inter Display';
+  src: url('/fonts/InterDisplay-Medium.ttf') format('truetype');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Inter Display';
+  src: url('/fonts/InterDisplay-MediumItalic.ttf') format('truetype');
+  font-weight: 500;
+  font-style: italic;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Inter Display';
+  src: url('/fonts/InterDisplay-SemiBold.ttf') format('truetype');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Inter Display';
+  src: url('/fonts/InterDisplay-Bold.ttf') format('truetype');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Inter Display';
+  src: url('/fonts/InterDisplay-BoldItalic.ttf') format('truetype');
+  font-weight: 700;
+  font-style: italic;
+  font-display: swap;
+}
+
+/* Typography, spacing, radii — colour tokens are defined in colour-schemes.css */
+:root {
+  /* Typography */
+  --font-primary: 'Inter Display', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono:    'Ubuntu Mono', 'Fira Code', monospace;
+  --font-size-button: 0.9rem;   /* the one size for every button in the app */
+
+  /* Spacing Tokens */
+  --space-xs:  8px;
+  --space-sm:  16px;
+  --space-md:  24px;
+  --space-lg:  40px;
+  --space-xl:  80px;
+
+  /* Radii */
+  --radius-sm:   4px;
+  --radius-md:   8px;
+  --radius-lg:   12px;
+  --radius-xl:   20px;
+  --radius-full: 9999px;
+
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: var(--font-primary);
+  background-color: var(--color-bg);
+  background-image: 
+    radial-gradient(ellipse 55% 45% at 12% 88%, var(--color-bg-glow-a) 0%, transparent 65%),
+    radial-gradient(ellipse 50% 40% at 88% 12%, var(--color-bg-glow-b) 0%, transparent 65%);
+  color: var(--color-text);
+  line-height: 1.6;
+}
+
+h2 {
+  color: var(--color-text-heading);
+}
+
+/* Section headings that carry a MaskedIcon: the glyph and the label share one
+   row, vertically centred against each other, 16px apart. */
+.icon-heading {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+/* =============================================================
+   Base Button
+   The shared .btn base. Components keep only the properties that
+   differ from this base (e.g. a smaller padding, or an outline
+   border/background) in their scoped styles; colour variants
+   (.btn-primary, .btn-ghost, ...) are component-specific.
+   ============================================================= */
+
+.btn {
+  /* Form controls do not inherit `color` — without an explicit value a
+     neutral button renders in the browser's default (black) text, which is
+     unreadable on the dark theme's surface fills. Coloured variants
+     (.btn-primary, .btn-secondary, ...) override this with their palette. */
+  color: var(--color-text);
+  padding: 0.6rem 1.2rem;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: var(--font-size-button);
+  transition: all 0.2s ease;
+}
+
+.btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Plain "blue" action buttons (info palette) — the Import/Export panels,
+   the Settings demo-data buttons, and friends. Note: a few modals define
+   their own NEUTRAL .btn-secondary locally (border/text fill); those scoped
+   rules take precedence over this global one and are intentionally left
+   alone (a future de-hydration pass will reconcile the variants). */
+.btn-secondary {
+  background: var(--color-info-dim);
+  color: var(--color-info);
+  border: 1px solid var(--color-info-border);
+}
+
+.btn-secondary:hover:not(:disabled) {
+  background: var(--color-info-hover);
+}
+
+/* Danger-Tinted: the red variant of the same pattern (dim background /
+   palette text / palette border, hover → hover tint). For the destructive
+   first stage of two-step flows — e.g. the Edit Shelf sidebar's
+   [ Delete Shelf ] (the solid .btn-danger below is reserved for the final,
+   no-undo confirmation). */
+.btn-danger-tinted {
+  background: var(--color-danger-dim);
+  color: var(--color-danger);
+  border: 1px solid var(--color-danger-border);
+}
+
+.btn-danger-tinted:hover:not(:disabled) {
+  background: var(--color-danger-hover);
+}
+
+/* Solid green confirm buttons (--color-success) and solid red destructive-
+   confirm / warning buttons (--color-danger): the "yes, do it" and "this is
+   destructive" fills, sitting on white text. Contexts may override with
+   their own palette values (the shelf wizard, the EditLEDStrip modal, the
+   Settings danger zone); without these bases an unstyled .btn-success /
+   .btn-danger fell through to the browser's default button fill. The tinted
+   variant above is the softer first stage of a two-step destructive flow;
+   the solid .btn-danger is the final, no-undo confirmation. */
+.btn-success {
+  background: var(--color-success);
+  color: var(--color-white);
+}
+
+.btn-success:hover:not(:disabled) {
+  background: var(--color-success-strong);
+}
+
+.btn-danger {
+  background: var(--color-danger);
+  color: var(--color-white);
+}
+
+.btn-danger:hover:not(:disabled) {
+  background: var(--color-danger-strong);
+}
+
+/* Solid green action buttons (--color-primary / --color-success are the same
+   bright green in the dark theme) sit on top of white text, which is hard to
+   read on some displays — a soft black shadow behind the text restores the
+   contrast without changing the button's appearance in normal conditions. */
+button.btn-primary,
+button.btn-success,
+button.btn-danger {
+  text-shadow: 2px 3px 4px rgba(0, 0, 0, 0.5);
+}
+
+/* =============================================================
+   New Shelf wizard — disabled (reserved) compartments
+   One shared .cell-disabled class for BOTH the step-4 interactive
+   grid (.grid-cell) and the step-5 per-cell table (.cell-dims): an
+   inset danger-red outline (it never shifts the layout, and never
+   fights the merged-cell purple border), a 50%-brightness label, and
+   (on the grid cells) a centred 75%-opacity X. The corner checkbox
+   that toggles the state is styled here too, so both tables share
+   exactly one visual language for "reserved".
+   ============================================================= */
+
+.cell-disabled {
+  position: relative;
+  outline: 2px solid var(--color-danger);
+  outline-offset: -2px;
+}
+
+.cell-disabled .grid-cell-main,
+.cell-disabled .grid-cell-sub,
+.cell-disabled .cell-dims-label {
+  filter: brightness(0.5);
+}
+
+/* The centred X overlay on a disabled grid unit. */
+.cell-x {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  color: var(--color-danger);
+  opacity: 0.75;
+  width: 28px;
+  height: 28px;
+}
+
+/* The per-unit disable checkbox in the upper-left corner of each cell
+   / span. */
+.cell-disable-toggle {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  cursor: pointer;
+  accent-color: var(--color-danger);
+}
+
+/* =============================================================
+   Svelte Layout Root Styles
+   ============================================================= */
+
+.app-layout {
+  display: flex;
+  height: 100vh;
+}
+
+.sidebar {
+  width: 260px;
+  background: var(--color-bg-surface);
+  color: var(--color-text);
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-md);
+  border-right: 1px solid var(--color-border);
+  transition: width 0.3s ease;
+}
+
+.logo .title {
+  font-size: 1.4rem;
+  font-weight: 700;
+  margin-bottom: 2rem;
+  color: var(--color-white);
+  letter-spacing: -0.03em;
+}
+
+.nav-links {
+  list-style: none;
+  padding: 0;
+  flex: 1;
+}
+
+.nav-links li {
+  margin-bottom: var(--space-xs);
+}
+
+.nav-links button {
+  background: none;
+  border: none;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  font-size: 1rem;
+  padding: 0.75rem 1rem;
+  width: 100%;
+  text-align: left;
+  border-radius: var(--radius-md);
+  transition: all 0.2s ease;
+}
+
+.nav-links li.active button,
+.nav-links button:hover {
+  color: var(--color-white);
+  background: var(--color-primary-dim);
+}
+
+.nav-links li.active button {
+  color: var(--color-primary);
+  background: var(--color-primary-dim);
+  font-weight: 600;
+}
+
+.connection-status {
+  font-size: 0.8rem;
+  padding-top: var(--space-sm);
+  border-top: 1px solid var(--color-border);
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  color: var(--color-text-muted);
+}
+
+.status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.status-dot.connected { background: var(--color-success); box-shadow: 0 0 8px var(--color-success); }
+.status-dot.disconnected { background: var(--color-danger); box-shadow: 0 0 8px var(--color-danger); }
+
+.app-layout .content {
+  flex: 1;
+  padding: var(--space-lg);
+  overflow-y: auto;
+}
+
+/* =============================================================
+   RESPONSIVE BREAKPOINTS
+   ============================================================= */
+
+/* 1. Smartphone Portrait (< 600px) */
+@media (max-width: 600px) {
+  .app-layout {
+    flex-direction: column;
+  }
+
+  .sidebar {
+    width: 100%;
+    height: auto;
+    padding: var(--space-sm);
+    border-right: none;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .logo .title { margin-bottom: 1rem; }
+
+  .nav-links {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: var(--space-xs);
+  }
+
+  .nav-links li { margin-bottom: 0; }
+
+  .nav-links button {
+    font-size: 0.8rem;
+    padding: 0.5rem;
+    text-align: center;
+  }
+
+  .content { padding: var(--space-sm); }
+}
+
+/* 2. Smartphone Landscape (601px - 767px)
+   The old 601-1024 "7" touchscreen" bucket is split here so phones and
+   tablets can be tuned independently. */
+@media (min-width: 601px) and (max-width: 767px) {
+  .sidebar {
+    width: 200px;
+  }
+
+  .content {
+    padding: var(--space-md);
+  }
+
+  /* Optimize for touch targets (increased padding/size) */
+  .nav-links button {
+    padding: 0.85rem 1rem;
+  }
+
+  /* Adjust content grids for the smaller landscape viewport */
+  .stats-grid {
+    grid-template-columns: repeat(3, 1fr) !important;
+  }
+}
+
+/* 3. Tablet Portrait (768px - 1023px) */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .sidebar {
+    width: 220px;
+  }
+
+  .content {
+    padding: var(--space-md);
+  }
+
+  /* Optimize for touch targets (increased padding/size) */
+  .nav-links button {
+    padding: 0.85rem 1rem;
+  }
+
+  /* Adjust content grids for the smaller portrait viewport */
+  .stats-grid {
+    grid-template-columns: repeat(3, 1fr) !important;
+  }
+}
+
+/* 4. Tablet Landscape (1024px - 1279px) */
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .sidebar {
+    width: 240px;
+  }
+
+  .content {
+    padding: var(--space-lg);
+  }
+}
+
+/* 5. Laptop (1280px - 1440px) */
+@media (min-width: 1280px) and (max-width: 1440px) {
+  .sidebar {
+    width: 260px;
+  }
+
+  .content {
+    padding: var(--space-lg);
+  }
+}
+
+/* 6. Desktop Primary (1441px and up) */
+@media (min-width: 1441px) {
+  .sidebar {
+    width: 280px;
+  }
+
+  .content {
+    padding: calc(var(--space-lg) * 1.5);
+  }
+}
+
+/* =============================================================
+   CONSOLIDATED DESIGN-SYSTEM STYLES — dehydrated from the per-
+   component <style> blocks on 2026-10-27. Single source of truth
+   for every class used by 2+ components. Per-context overrides
+   live in each component's own .css file as modifier classes.
+   ============================================================= */.esm-overlay.edit-led-strip-modal .btn-cancel:disabled, .modal-overlay.modal-overlay--book-modal .btn-cancel:disabled{
+  opacity: 0.5;
+  cursor: not-allowed;
+}.modal-overlay.modal-overlay--shelf-wizard-modal.shelf-wizard-modal .modal-overlay.modal-overlay--book-modal .hidden-file-input, .modal-overlay.modal-overlay--container-details-modal .modal-overlay.modal-overlay--book-modal .hidden-file-input, .modal-overlay.modal-overlay--book-modal .modal-overlay.modal-overlay--book-modal .hidden-file-input, .modal-overlay.modal-overlay--shelf-wizard-modal.shelf-wizard-modal .shelf-sidebar .hidden-file-input, .modal-overlay.modal-overlay--container-details-modal .shelf-sidebar .hidden-file-input, .modal-overlay.modal-overlay--book-modal .shelf-sidebar .hidden-file-input, .modal-overlay.modal-overlay--shelf-wizard-modal.shelf-wizard-modal .modal-overlay.modal-overlay--shelf-wizard-modal.shelf-wizard-modal .hidden-file-input, .modal-overlay.modal-overlay--container-details-modal .modal-overlay.modal-overlay--shelf-wizard-modal.shelf-wizard-modal .hidden-file-input, .modal-overlay.modal-overlay--book-modal .modal-overlay.modal-overlay--shelf-wizard-modal.shelf-wizard-modal .hidden-file-input{
+  display: none;
+}.checkout-page .book-info, .modal-overlay.modal-overlay--container-details-modal .book-info{
+  flex: 1;
+  min-width: 0;
+}.settings-section.settings-section--cover-cache-panel .settings-section.settings-section--cover-cache-panel, .settings-page .settings-section.settings-section--cover-cache-panel, .settings-section.settings-section--library-settings-panel .settings-section.settings-section--cover-cache-panel, .settings-section.import-export-panel .settings-section.settings-section--cover-cache-panel, .settings-section.settings-section--wled-settings-panel .settings-section.settings-section--cover-cache-panel, .settings-section.settings-section--cover-cache-panel .settings-section.import-export-panel, .settings-page .settings-section.import-export-panel, .settings-section.settings-section--library-settings-panel .settings-section.import-export-panel, .settings-section.import-export-panel .settings-section.import-export-panel, .settings-section.settings-section--wled-settings-panel .settings-section.import-export-panel, .settings-section.settings-section--cover-cache-panel .settings-section.settings-section--library-settings-panel, .settings-page .settings-section.settings-section--library-settings-panel, .settings-section.settings-section--library-settings-panel .settings-section.settings-section--library-settings-panel, .settings-section.import-export-panel .settings-section.settings-section--library-settings-panel, .settings-section.settings-section--wled-settings-panel .settings-section.settings-section--library-settings-panel, .settings-section.settings-section--cover-cache-panel .settings-page .settings-section, .settings-page .settings-page .settings-section, .settings-section.settings-section--library-settings-panel .settings-page .settings-section, .settings-section.import-export-panel .settings-page .settings-section, .settings-section.settings-section--wled-settings-panel .settings-page .settings-section, .settings-section.settings-section--cover-cache-panel .settings-section.settings-section--wled-settings-panel, .settings-page .settings-section.settings-section--wled-settings-panel, .settings-section.settings-section--library-settings-panel .settings-section.settings-section--wled-settings-panel, .settings-section.import-export-panel .settings-section.settings-section--wled-settings-panel, .settings-section.settings-section--wled-settings-panel .settings-section.settings-section--wled-settings-panel{
+  background: var(--color-bg-surface);
+  border-radius: 12px;
+  padding: 1.5rem;
+  margin-bottom: 1.5rem;
+  box-shadow: var(--shadow-sm);
+}.settings-section.settings-section--cover-cache-panel .settings-section.settings-section--cover-cache-panel .section-header, .settings-page .settings-section.settings-section--cover-cache-panel .section-header, .settings-section.settings-section--library-settings-panel .settings-section.settings-section--cover-cache-panel .section-header, .settings-section.import-export-panel .settings-section.settings-section--cover-cache-panel .section-header, .settings-section.settings-section--wled-settings-panel .settings-section.settings-section--cover-cache-panel .section-header, .settings-section.settings-section--cover-cache-panel .settings-section.import-export-panel .section-header, .settings-page .settings-section.import-export-panel .section-header, .settings-section.settings-section--library-settings-panel .settings-section.import-export-panel .section-header, .settings-section.import-export-panel .settings-section.import-export-panel .section-header, .settings-section.settings-section--wled-settings-panel .settings-section.import-export-panel .section-header, .settings-section.settings-section--cover-cache-panel .settings-section.settings-section--library-settings-panel .section-header, .settings-page .settings-section.settings-section--library-settings-panel .section-header, .settings-section.settings-section--library-settings-panel .settings-section.settings-section--library-settings-panel .section-header, .settings-section.import-export-panel .settings-section.settings-section--library-settings-panel .section-header, .settings-section.settings-section--wled-settings-panel .settings-section.settings-section--library-settings-panel .section-header, .settings-section.settings-section--cover-cache-panel .settings-page .section-header, .settings-page .settings-page .section-header, .settings-section.settings-section--library-settings-panel .settings-page .section-header, .settings-section.import-export-panel .settings-page .section-header, .settings-section.settings-section--wled-settings-panel .settings-page .section-header, .settings-section.settings-section--cover-cache-panel .settings-section.settings-section--wled-settings-panel .section-header, .settings-page .settings-section.settings-section--wled-settings-panel .section-header, .settings-section.settings-section--library-settings-panel .settings-section.settings-section--wled-settings-panel .section-header, .settings-section.import-export-panel .settings-section.settings-section--wled-settings-panel .section-header, .settings-section.settings-section--wled-settings-panel .settings-section.settings-section--wled-settings-panel .section-header{
+  margin-bottom: 1.25rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--color-border);
+}.settings-section.settings-section--cover-cache-panel .section-header h3, .settings-page .section-header h3, .settings-section.settings-section--library-settings-panel .section-header h3, .settings-section.import-export-panel .section-header h3, .settings-section.settings-section--wled-settings-panel .section-header h3{
+  margin: 0 0 0.625rem 0;
+  font-size: 1.15rem;
+}.settings-section.settings-section--cover-cache-panel .settings-section.settings-section--cover-cache-panel .section-description, .settings-page .settings-section.settings-section--cover-cache-panel .section-description, .settings-section.settings-section--library-settings-panel .settings-section.settings-section--cover-cache-panel .section-description, .settings-section.import-export-panel .settings-section.settings-section--cover-cache-panel .section-description, .settings-section.settings-section--wled-settings-panel .settings-section.settings-section--cover-cache-panel .section-description, .settings-section.settings-section--cover-cache-panel .settings-section.import-export-panel .section-description, .settings-page .settings-section.import-export-panel .section-description, .settings-section.settings-section--library-settings-panel .settings-section.import-export-panel .section-description, .settings-section.import-export-panel .settings-section.import-export-panel .section-description, .settings-section.settings-section--wled-settings-panel .settings-section.import-export-panel .section-description, .settings-section.settings-section--cover-cache-panel .settings-section.settings-section--library-settings-panel .section-description, .settings-page .settings-section.settings-section--library-settings-panel .section-description, .settings-section.settings-section--library-settings-panel .settings-section.settings-section--library-settings-panel .section-description, .settings-section.import-export-panel .settings-section.settings-section--library-settings-panel .section-description, .settings-section.settings-section--wled-settings-panel .settings-section.settings-section--library-settings-panel .section-description, .settings-section.settings-section--cover-cache-panel .settings-page .section-description, .settings-page .settings-page .section-description, .settings-section.settings-section--library-settings-panel .settings-page .section-description, .settings-section.import-export-panel .settings-page .section-description, .settings-section.settings-section--wled-settings-panel .settings-page .section-description, .settings-section.settings-section--cover-cache-panel .settings-section.settings-section--wled-settings-panel .section-description, .settings-page .settings-section.settings-section--wled-settings-panel .section-description, .settings-section.settings-section--library-settings-panel .settings-section.settings-section--wled-settings-panel .section-description, .settings-section.import-export-panel .settings-section.settings-section--wled-settings-panel .section-description, .settings-section.settings-section--wled-settings-panel .settings-section.settings-section--wled-settings-panel .section-description{
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
+}.settings-section.settings-section--cover-cache-panel .settings-section.settings-section--cover-cache-panel .info-group, .settings-page .settings-section.settings-section--cover-cache-panel .info-group, .settings-section.settings-section--library-settings-panel .settings-section.settings-section--cover-cache-panel .info-group, .settings-section.import-export-panel .settings-section.settings-section--cover-cache-panel .info-group, .settings-section.settings-section--wled-settings-panel .settings-section.settings-section--cover-cache-panel .info-group, .settings-section.settings-section--cover-cache-panel .settings-page .info-group, .settings-page .settings-page .info-group, .settings-section.settings-section--library-settings-panel .settings-page .info-group, .settings-section.import-export-panel .settings-page .info-group, .settings-section.settings-section--wled-settings-panel .settings-page .info-group{
+  background: var(--color-bg-inset);
+  border-radius: 8px;
+  padding: 1rem;
+}.settings-section.settings-section--cover-cache-panel .settings-section.settings-section--cover-cache-panel .info-row, .settings-page .settings-section.settings-section--cover-cache-panel .info-row, .settings-section.settings-section--library-settings-panel .settings-section.settings-section--cover-cache-panel .info-row, .settings-section.import-export-panel .settings-section.settings-section--cover-cache-panel .info-row, .settings-section.settings-section--wled-settings-panel .settings-section.settings-section--cover-cache-panel .info-row, .settings-section.settings-section--cover-cache-panel .settings-page .info-row, .settings-page .settings-page .info-row, .settings-section.settings-section--library-settings-panel .settings-page .info-row, .settings-section.import-export-panel .settings-page .info-row, .settings-section.settings-section--wled-settings-panel .settings-page .info-row{
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.5rem 0;
+}.settings-section.settings-section--cover-cache-panel .info-row + .info-row, .settings-page .info-row + .info-row{
+  border-top: 1px solid var(--color-border);
+}.settings-section.settings-section--cover-cache-panel .settings-section.settings-section--cover-cache-panel .info-label, .settings-page .settings-section.settings-section--cover-cache-panel .info-label, .settings-section.settings-section--library-settings-panel .settings-section.settings-section--cover-cache-panel .info-label, .settings-section.import-export-panel .settings-section.settings-section--cover-cache-panel .info-label, .settings-section.settings-section--wled-settings-panel .settings-section.settings-section--cover-cache-panel .info-label, .settings-section.settings-section--cover-cache-panel .settings-page .info-label, .settings-page .settings-page .info-label, .settings-section.settings-section--library-settings-panel .settings-page .info-label, .settings-section.import-export-panel .settings-page .info-label, .settings-section.settings-section--wled-settings-panel .settings-page .info-label{
+  font-size: 0.9rem;
+  color: var(--color-text-muted);
+}.settings-section.settings-section--cover-cache-panel .settings-section.settings-section--cover-cache-panel .info-value, .settings-page .settings-section.settings-section--cover-cache-panel .info-value, .settings-section.settings-section--library-settings-panel .settings-section.settings-section--cover-cache-panel .info-value, .settings-section.import-export-panel .settings-section.settings-section--cover-cache-panel .info-value, .settings-section.settings-section--wled-settings-panel .settings-section.settings-section--cover-cache-panel .info-value, .settings-section.settings-section--cover-cache-panel .settings-page .info-value, .settings-page .settings-page .info-value, .settings-section.settings-section--library-settings-panel .settings-page .info-value, .settings-section.import-export-panel .settings-page .info-value, .settings-section.settings-section--wled-settings-panel .settings-page .info-value{
+  font-size: 0.9rem;
+  color: var(--color-text);
+  font-weight: 500;
+}.settings-section.settings-section--cover-cache-panel .settings-section.settings-section--cover-cache-panel .badge, .settings-page .settings-section.settings-section--cover-cache-panel .badge, .settings-section.settings-section--library-settings-panel .settings-section.settings-section--cover-cache-panel .badge, .settings-section.import-export-panel .settings-section.settings-section--cover-cache-panel .badge, .settings-section.settings-section--wled-settings-panel .settings-section.settings-section--cover-cache-panel .badge, .settings-section.settings-section--cover-cache-panel .settings-page .badge, .settings-page .settings-page .badge, .settings-section.settings-section--library-settings-panel .settings-page .badge, .settings-section.import-export-panel .settings-page .badge, .settings-section.settings-section--wled-settings-panel .settings-page .badge{
+  display: inline-block;
+  padding: 0.2rem 0.6rem;
+  border-radius: 4px;
+  font-size: 0.8rem;
+  background: var(--color-info-dim);
+  color: var(--color-info);
+}.settings-section.settings-section--cover-cache-panel .settings-section.settings-section--cover-cache-panel .badge-connected, .settings-page .settings-section.settings-section--cover-cache-panel .badge-connected, .settings-section.settings-section--library-settings-panel .settings-section.settings-section--cover-cache-panel .badge-connected, .settings-section.import-export-panel .settings-section.settings-section--cover-cache-panel .badge-connected, .settings-section.settings-section--wled-settings-panel .settings-section.settings-section--cover-cache-panel .badge-connected, .settings-section.settings-section--cover-cache-panel .settings-page .badge-connected, .settings-page .settings-page .badge-connected, .settings-section.settings-section--library-settings-panel .settings-page .badge-connected, .settings-section.import-export-panel .settings-page .badge-connected, .settings-section.settings-section--wled-settings-panel .settings-page .badge-connected{
+  background: var(--color-success-dim);
+  color: var(--color-success);
+}.settings-section.settings-section--cover-cache-panel .settings-section.settings-section--cover-cache-panel .badge-disconnected, .settings-page .settings-section.settings-section--cover-cache-panel .badge-disconnected, .settings-section.settings-section--library-settings-panel .settings-section.settings-section--cover-cache-panel .badge-disconnected, .settings-section.import-export-panel .settings-section.settings-section--cover-cache-panel .badge-disconnected, .settings-section.settings-section--wled-settings-panel .settings-section.settings-section--cover-cache-panel .badge-disconnected, .settings-section.settings-section--cover-cache-panel .settings-page .badge-disconnected, .settings-page .settings-page .badge-disconnected, .settings-section.settings-section--library-settings-panel .settings-page .badge-disconnected, .settings-section.import-export-panel .settings-page .badge-disconnected, .settings-section.settings-section--wled-settings-panel .settings-page .badge-disconnected{
+  background: var(--color-warning-dim);
+  color: var(--color-warning);
+}.settings-section.settings-section--cover-cache-panel .settings-section.settings-section--cover-cache-panel .info-note, .settings-page .settings-section.settings-section--cover-cache-panel .info-note, .settings-section.settings-section--library-settings-panel .settings-section.settings-section--cover-cache-panel .info-note, .settings-section.import-export-panel .settings-section.settings-section--cover-cache-panel .info-note, .settings-section.settings-section--wled-settings-panel .settings-section.settings-section--cover-cache-panel .info-note, .settings-section.settings-section--cover-cache-panel .settings-page .info-note, .settings-page .settings-page .info-note, .settings-section.settings-section--library-settings-panel .settings-page .info-note, .settings-section.import-export-panel .settings-page .info-note, .settings-section.settings-section--wled-settings-panel .settings-page .info-note, .settings-section.settings-section--cover-cache-panel .settings-section.settings-section--wled-settings-panel .info-note, .settings-page .settings-section.settings-section--wled-settings-panel .info-note, .settings-section.settings-section--library-settings-panel .settings-section.settings-section--wled-settings-panel .info-note, .settings-section.import-export-panel .settings-section.settings-section--wled-settings-panel .info-note, .settings-section.settings-section--wled-settings-panel .settings-section.settings-section--wled-settings-panel .info-note{
+  font-size: 0.8rem;
+  color: var(--color-text-muted);
+  margin-top: 1rem;
+  font-style: italic;
+}.settings-section.settings-section--cover-cache-panel .btn-warning:hover, .settings-page .btn-warning:hover, .canvas-toolbar.shelves-canvas .btn-warning:hover{
+  background: var(--color-warning-hover);
+}.wizard-container .wizard-container .step-description, .wizard-container .modal-overlay.modal-overlay--shelf-wizard-modal.shelf-wizard-modal .step-description{
+  margin: 0 0 1.5rem;
+  color: var(--color-text-muted);
+  font-size: 0.9rem;
+}.wizard-container .wizard-container .btn-success, .wizard-container .modal-overlay.modal-overlay--shelf-wizard-modal.shelf-wizard-modal .btn-success{
+  background: var(--color-success);
+  color: var(--color-white);
+}.settings-page .form-group input[type="text"]:focus, .wizard-page .form-group input[type="text"]:focus, .modal-overlay.modal-overlay--shelf-wizard-modal.shelf-wizard-modal .form-group input[type="text"]:focus, .modal-overlay.modal-overlay--book-modal .form-group input[type="text"]:focus, .settings-section.settings-section--library-settings-panel .form-group input[type="text"]:focus, .settings-section.settings-section--wled-settings-panel .form-group input[type="text"]:focus{
+  outline: none;
+  border-color: var(--color-secondary);
+}.settings-page .form-group select:focus, .wizard-page .form-group select:focus, .modal-overlay.modal-overlay--shelf-wizard-modal.shelf-wizard-modal .form-group select:focus, .modal-overlay.modal-overlay--book-modal .form-group select:focus, .settings-section.settings-section--library-settings-panel .form-group select:focus, .settings-section.settings-section--wled-settings-panel .form-group select:focus{
+  outline: none;
+  border-color: var(--color-secondary);
+}.settings-section.settings-section--cover-cache-panel .settings-section.settings-section--library-settings-panel .save-confirmation, .settings-page .settings-section.settings-section--library-settings-panel .save-confirmation, .settings-section.settings-section--library-settings-panel .settings-section.settings-section--library-settings-panel .save-confirmation, .settings-section.import-export-panel .settings-section.settings-section--library-settings-panel .save-confirmation, .settings-section.settings-section--wled-settings-panel .settings-section.settings-section--library-settings-panel .save-confirmation, .settings-section.settings-section--cover-cache-panel .settings-section.settings-section--wled-settings-panel .save-confirmation, .settings-page .settings-section.settings-section--wled-settings-panel .save-confirmation, .settings-section.settings-section--library-settings-panel .settings-section.settings-section--wled-settings-panel .save-confirmation, .settings-section.import-export-panel .settings-section.settings-section--wled-settings-panel .save-confirmation, .settings-section.settings-section--wled-settings-panel .settings-section.settings-section--wled-settings-panel .save-confirmation{
+  color: var(--color-success);
+  font-size: 0.9rem;
+  font-weight: 500;
+}.settings-page .spinner.small, .shelves-page .spinner.small, .books-page .spinner.small, .rcm-overlay.return-confirmation-modal .spinner.small, .lsm-overlay.location-suggestion-modal .spinner.small, .modal-overlay.modal-overlay--book-modal .spinner.small{
+  width: 12px;
+  height: 12px;
+}.books-page .page-header h2, .shelves-page .page-header h2, .locate-page .page-header h2, .inbox-page .page-header h2, .checkout-page .page-header h2, .checkin-page .page-header h2{
+  margin: 0;
+}.inbox-page .toggle-btn:hover, .books-page .toggle-btn:hover{
+  background: var(--color-bg-hover);
+  color: var(--color-text);
+}.inbox-page .toggle-btn.active, .books-page .toggle-btn.active{
+  background: var(--color-bg-surface);
+  color: var(--color-secondary);
+  box-shadow: var(--shadow-sm);
+}.inbox-page .toggle-btn:disabled, .books-page .toggle-btn:disabled{
+  opacity: 0.45;
+  cursor: not-allowed;
+}.inbox-page .toggle-btn:disabled:hover, .books-page .toggle-btn:disabled:hover{
+  background: transparent;
+  color: var(--color-text-muted);
+}.books-page .all-count, .inbox-page .all-count{
+  color: var(--color-text-muted);
+  font-size: 0.9rem;
+  padding: 0 0.6rem;
+  white-space: nowrap;
+}.books-page .list-pagination, .inbox-page .list-pagination{
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.25rem;
+  background: var(--color-bg-inset);
+  border-radius: 8px;
+  padding: 0.25rem;
+  width: fit-content;
+  margin: 1rem auto 0;
+}.books-page .page-indicator, .inbox-page .page-indicator{
+  color: var(--color-text-muted);
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+  padding: 0 0.5rem;
+}
+
+/* shared by 2 components (identical copies deduped) */
+
+.btn:hover {
+  opacity: 0.9;
+  transform: translateY(-1px);
+}.books-page .multi-select-toggle, .checkin-page .multi-select-toggle, .inbox-page .multi-select-toggle{
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: pointer;
+  font-size: 0.9rem;
+  color: var(--color-text-subtle);
+}.checkin-page .multi-select-toggle input[type='checkbox'], .inbox-page .multi-select-toggle input[type='checkbox'], .books-page .multi-select-toggle input[type='checkbox']{
+  width: 16px;
+  height: 16px;
+  accent-color: var(--color-secondary);
+  cursor: pointer;
+}.books-page .selection-count, .checkin-page .selection-count, .inbox-page .selection-count{
+  font-size: 0.85rem;
+  color: var(--color-secondary);
+  font-weight: 600;
+}.checkin-page .book-row.selected, .modal-overlay.modal-overlay--container-details-modal .book-row.selected, .inbox-page .book-row.selected, .books-page .book-row.selected{
+  background: var(--color-secondary-dim);
+}.books-page .col-checkbox, .checkin-page .col-checkbox, .inbox-page .col-checkbox{
+  width: calc(48px * var(--visible, 0));
+  min-width: calc(48px * var(--visible, 0));
+  max-width: calc(48px * var(--visible, 0));
+  padding-left: calc(1rem * var(--visible, 0));
+  overflow: hidden;
+  transition: width 0.3s ease, min-width 0.3s ease, max-width 0.3s ease, padding-left 0.3s ease;
+  white-space: nowrap;
+}.checkin-page .col-checkbox input[type='checkbox'], .inbox-page .col-checkbox input[type='checkbox'], .books-page .col-checkbox input[type='checkbox']{
+  width: 16px;
+  height: 16px;
+  accent-color: var(--color-secondary);
+  cursor: pointer;
+}.books-page .col-header-text, .checkin-page .col-header-text, .inbox-page .col-header-text{
+  opacity: var(--visible, 0);
+  transition: opacity 0.2s;
+}.books-page .btn-text-mobile, .inbox-page .btn-text-mobile, .locate-page .btn-text-mobile{
+  display: none;
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+/* shared by 1 components (identical copies deduped) */
+
+ @media (max-width: 600px) {.books-page .col-checkbox{
+    display: table-cell !important;
+    width: auto;
+    min-width: auto;
+    max-width: none;
+  }
+}
+
+
+
+
+/* shared by 1 components (identical copies deduped) */
+
+ @media (max-width: 600px) {.books-page .col-cover{
+    width: 60px;
+  }
+}
+
+
+
+/* shared by 1 components (identical copies deduped) */
+
+ @media (max-width: 600px) {.books-page .locate-btn, .checkout-page .locate-btn{
+    font-size: 0.75rem;
+    padding: 0.35rem 0.6rem;
+  }
+}
+
+/* shared by 1 components (identical copies deduped) */
+
+ @media (max-width: 600px) {.checkin-page .book-row.selected, .modal-overlay.modal-overlay--container-details-modal .book-row.selected, .inbox-page .book-row.selected, .books-page .book-row.selected{
+    background: var(--color-secondary-dim);
+  }
+}.checkin-page .description, .checkout-page .description, .inbox-page .description, .locate-page .description{
+  color: var(--color-text-muted);
+  margin-bottom: 1.5rem;
+}.checkin-page .isbn-input, .checkout-page .isbn-input, .locate-page .isbn-input{
+  width: 100%;
+  padding: 0.75rem 1rem;
+  font-size: 1.1rem;
+  font-family: var(--font-mono, monospace);
+  color: var(--color-text);
+  background: var(--color-bg-surface);
+  border: 2px solid var(--color-border-strong);
+  border-radius: 8px;
+  outline: none;
+  transition: border-color 0.2s;
+}.checkin-page .isbn-input::placeholder, .locate-page .isbn-input::placeholder, .checkout-page .isbn-input::placeholder{
+  color: var(--color-text-subtle);
+}.checkin-page .isbn-input.error, .locate-page .isbn-input.error, .checkout-page .isbn-input.error{
+  border-color: var(--color-danger);
+}.checkin-page .isbn-input.success, .locate-page .isbn-input.success, .checkout-page .isbn-input.success{
+  border-color: var(--color-success);
+}.checkin-page .input-feedback, .checkout-page .input-feedback, .locate-page .input-feedback{
+  margin-top: 0.5rem;
+  font-size: 0.9rem;
+}.checkin-page .input-feedback.error, .locate-page .input-feedback.error, .checkout-page .input-feedback.error{
+  color: var(--color-danger);
+}.checkin-page .input-feedback.success, .locate-page .input-feedback.success, .checkout-page .input-feedback.success{
+  color: var(--color-success);
+}.checkin-page .queue-count, .checkout-page .queue-count{
+  color: var(--color-text-muted);
+  font-size: 0.9rem;
+}
+
+/* shared by 2 components (identical copies deduped) */
+
+ @media (max-width: 640px) {.checkin-page .col-author, .inbox-page .col-author{
+    display: none;
+  }
+}
+
+/* shared by 2 components (identical copies deduped) */
+
+ @media (max-width: 640px) {.checkin-page .col-checkbox, .inbox-page .col-checkbox{
+    display: table-cell !important;
+    width: auto;
+    min-width: auto;
+    max-width: none;
+  }
+}.checkout-page .location-unknown, .locate-page .location-unknown{
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--color-warning);
+  font-size: 0.85rem;
+}.checkout-page .warning-icon, .locate-page .warning-icon{
+  width: 16px;
+  height: 16px;
+  fill: currentColor;
+  flex-shrink: 0;
+}
+
+
+/* shared by 1 components (identical copies deduped) */
+
+ @media (max-width: 640px) {.inbox-page .btn-text-desktop{
+    display: none;
+  }
+}
+
+/* shared by 1 components (identical copies deduped) */
+
+ @media (max-width: 640px) {.inbox-page .btn-text-mobile{
+    display: inline;
+  }
+}
+
+/* shared by 1 components (identical copies deduped) */
+
+ @media (max-width: 640px) {.inbox-page .page-size-group{
+    margin-left: 0;
+    flex: 1 1 100%;
+  }
+}.sidebar .nav-buttons, .wizard-page .nav-buttons{
+display: flex;
+}
+
+/* shared base — per-context overrides in the components' .css files */
+
+.status-dot {
+width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+/* shared base — per-context overrides in the components' .css files */
+
+.status-dot.connected {
+background: var(--color-success); box-shadow: 0 0 8px var(--color-success);
+}
+
+/* shared base — per-context overrides in the components' .css files */
+
+.status-dot.disconnected {
+background: var(--color-danger); box-shadow: 0 0 8px var(--color-danger);
+}.modal-overlay.modal-overlay--shelf-wizard-modal.shelf-wizard-modal .modal-overlay.modal-overlay--book-modal, .modal-overlay.modal-overlay--container-details-modal .modal-overlay.modal-overlay--book-modal, .modal-overlay.modal-overlay--book-modal .modal-overlay.modal-overlay--book-modal, .modal-overlay.modal-overlay--shelf-wizard-modal.shelf-wizard-modal .modal-overlay.modal-overlay--container-details-modal, .modal-overlay.modal-overlay--container-details-modal .modal-overlay.modal-overlay--container-details-modal, .modal-overlay.modal-overlay--book-modal .modal-overlay.modal-overlay--container-details-modal, .modal-overlay.modal-overlay--shelf-wizard-modal.shelf-wizard-modal .modal-overlay.modal-overlay--shelf-wizard-modal.shelf-wizard-modal, .modal-overlay.modal-overlay--container-details-modal .modal-overlay.modal-overlay--shelf-wizard-modal.shelf-wizard-modal, .modal-overlay.modal-overlay--book-modal .modal-overlay.modal-overlay--shelf-wizard-modal.shelf-wizard-modal{
+z-index: 1000;
+  background: var(--color-overlay);
+  align-items: center;
+  justify-content: center;
+  display: flex;
+}.modal-overlay.modal-overlay--shelf-wizard-modal.shelf-wizard-modal .modal-overlay.modal-overlay--book-modal .modal-header, .modal-overlay.modal-overlay--container-details-modal .modal-overlay.modal-overlay--book-modal .modal-header, .modal-overlay.modal-overlay--book-modal .modal-overlay.modal-overlay--book-modal .modal-header, .modal-overlay.modal-overlay--shelf-wizard-modal.shelf-wizard-modal .modal-overlay.modal-overlay--container-details-modal .modal-header, .modal-overlay.modal-overlay--container-details-modal .modal-overlay.modal-overlay--container-details-modal .modal-header, .modal-overlay.modal-overlay--book-modal .modal-overlay.modal-overlay--container-details-modal .modal-header, .modal-overlay.modal-overlay--shelf-wizard-modal.shelf-wizard-modal .esm-overlay.edit-led-strip-modal .modal-header, .modal-overlay.modal-overlay--container-details-modal .esm-overlay.edit-led-strip-modal .modal-header, .modal-overlay.modal-overlay--book-modal .esm-overlay.edit-led-strip-modal .modal-header{
+justify-content: space-between;
+  border-bottom: 1px solid var(--color-border);
+  display: flex;
+  align-items: center;
+}.modal-overlay.modal-overlay--shelf-wizard-modal.shelf-wizard-modal .modal-overlay.modal-overlay--book-modal .close-btn, .modal-overlay.modal-overlay--container-details-modal .modal-overlay.modal-overlay--book-modal .close-btn, .modal-overlay.modal-overlay--book-modal .modal-overlay.modal-overlay--book-modal .close-btn, .modal-overlay.modal-overlay--shelf-wizard-modal.shelf-wizard-modal .modal-overlay.modal-overlay--container-details-modal .close-btn, .modal-overlay.modal-overlay--container-details-modal .modal-overlay.modal-overlay--container-details-modal .close-btn, .modal-overlay.modal-overlay--book-modal .modal-overlay.modal-overlay--container-details-modal .close-btn, .modal-overlay.modal-overlay--shelf-wizard-modal.shelf-wizard-modal .esm-overlay.edit-led-strip-modal .close-btn, .modal-overlay.modal-overlay--container-details-modal .esm-overlay.edit-led-strip-modal .close-btn, .modal-overlay.modal-overlay--book-modal .esm-overlay.edit-led-strip-modal .close-btn, .modal-overlay.modal-overlay--shelf-wizard-modal.shelf-wizard-modal .wizard-container .close-btn, .modal-overlay.modal-overlay--container-details-modal .wizard-container .close-btn, .modal-overlay.modal-overlay--book-modal .wizard-container .close-btn{
+color: var(--color-text-muted);
+  cursor: pointer;
+  background: none;
+  border: none;
+}.modal-overlay.modal-overlay--shelf-wizard-modal.shelf-wizard-modal .modal-overlay.modal-overlay--book-modal .progress-bar, .modal-overlay.modal-overlay--container-details-modal .modal-overlay.modal-overlay--book-modal .progress-bar, .modal-overlay.modal-overlay--book-modal .modal-overlay.modal-overlay--book-modal .progress-bar, .modal-overlay.modal-overlay--shelf-wizard-modal.shelf-wizard-modal .wizard-container .progress-bar, .modal-overlay.modal-overlay--container-details-modal .wizard-container .progress-bar, .modal-overlay.modal-overlay--book-modal .wizard-container .progress-bar{
+background: var(--color-bg-inset);
+}.modal-overlay.modal-overlay--shelf-wizard-modal.shelf-wizard-modal .modal-overlay.modal-overlay--book-modal .locate-icon-inline, .modal-overlay.modal-overlay--container-details-modal .modal-overlay.modal-overlay--book-modal .locate-icon-inline, .modal-overlay.modal-overlay--book-modal .modal-overlay.modal-overlay--book-modal .locate-icon-inline, .modal-overlay.modal-overlay--shelf-wizard-modal.shelf-wizard-modal .books-page .locate-icon-inline, .modal-overlay.modal-overlay--container-details-modal .books-page .locate-icon-inline, .modal-overlay.modal-overlay--book-modal .books-page .locate-icon-inline, .modal-overlay.modal-overlay--shelf-wizard-modal.shelf-wizard-modal .checkout-page .locate-icon-inline, .modal-overlay.modal-overlay--container-details-modal .checkout-page .locate-icon-inline, .modal-overlay.modal-overlay--book-modal .checkout-page .locate-icon-inline, .modal-overlay.modal-overlay--shelf-wizard-modal.shelf-wizard-modal .locate-page .locate-icon-inline, .modal-overlay.modal-overlay--container-details-modal .locate-page .locate-icon-inline, .modal-overlay.modal-overlay--book-modal .locate-page .locate-icon-inline{
+flex-shrink: 0;
+}.modal-overlay.modal-overlay--shelf-wizard-modal.shelf-wizard-modal .modal-overlay.modal-overlay--book-modal .form-actions, .modal-overlay.modal-overlay--container-details-modal .modal-overlay.modal-overlay--book-modal .form-actions, .modal-overlay.modal-overlay--book-modal .modal-overlay.modal-overlay--book-modal .form-actions, .modal-overlay.modal-overlay--shelf-wizard-modal.shelf-wizard-modal .settings-section.settings-section--cover-cache-panel .form-actions, .modal-overlay.modal-overlay--container-details-modal .settings-section.settings-section--cover-cache-panel .form-actions, .modal-overlay.modal-overlay--book-modal .settings-section.settings-section--cover-cache-panel .form-actions, .modal-overlay.modal-overlay--shelf-wizard-modal.shelf-wizard-modal .settings-section.settings-section--library-settings-panel .form-actions, .modal-overlay.modal-overlay--container-details-modal .settings-section.settings-section--library-settings-panel .form-actions, .modal-overlay.modal-overlay--book-modal .settings-section.settings-section--library-settings-panel .form-actions, .modal-overlay.modal-overlay--shelf-wizard-modal.shelf-wizard-modal .settings-section.settings-section--wled-settings-panel .form-actions, .modal-overlay.modal-overlay--container-details-modal .settings-section.settings-section--wled-settings-panel .form-actions, .modal-overlay.modal-overlay--book-modal .settings-section.settings-section--wled-settings-panel .form-actions{
+display: flex;
+}.modal-overlay.modal-overlay--shelf-wizard-modal.shelf-wizard-modal .modal-overlay.modal-overlay--book-modal .spinner, .modal-overlay.modal-overlay--container-details-modal .modal-overlay.modal-overlay--book-modal .spinner, .modal-overlay.modal-overlay--book-modal .modal-overlay.modal-overlay--book-modal .spinner, .modal-overlay.modal-overlay--shelf-wizard-modal.shelf-wizard-modal .books-page .spinner, .modal-overlay.modal-overlay--container-details-modal .books-page .spinner, .modal-overlay.modal-overlay--book-modal .books-page .spinner, .modal-overlay.modal-overlay--shelf-wizard-modal.shelf-wizard-modal .lsm-overlay.location-suggestion-modal .spinner, .modal-overlay.modal-overlay--container-details-modal .lsm-overlay.location-suggestion-modal .spinner, .modal-overlay.modal-overlay--book-modal .lsm-overlay.location-suggestion-modal .spinner, .modal-overlay.modal-overlay--shelf-wizard-modal.shelf-wizard-modal .rcm-overlay.return-confirmation-modal .spinner, .modal-overlay.modal-overlay--container-details-modal .rcm-overlay.return-confirmation-modal .spinner, .modal-overlay.modal-overlay--book-modal .rcm-overlay.return-confirmation-modal .spinner, .modal-overlay.modal-overlay--shelf-wizard-modal.shelf-wizard-modal .settings-page .spinner, .modal-overlay.modal-overlay--container-details-modal .settings-page .spinner, .modal-overlay.modal-overlay--book-modal .settings-page .spinner, .modal-overlay.modal-overlay--shelf-wizard-modal.shelf-wizard-modal .shelves-page .spinner, .modal-overlay.modal-overlay--container-details-modal .shelves-page .spinner, .modal-overlay.modal-overlay--book-modal .shelves-page .spinner{
+border-radius: 50%;
+}.modal-overlay.modal-overlay--container-details-modal .modal-header h3, .esm-overlay.edit-led-strip-modal .modal-header h3, .modal-overlay.modal-overlay--book-modal .modal-header h3{
+margin: 0;
+  color: var(--color-text-heading);
+}.modal-overlay.modal-overlay--shelf-wizard-modal.shelf-wizard-modal .modal-overlay.modal-overlay--container-details-modal .loading-state, .modal-overlay.modal-overlay--container-details-modal .modal-overlay.modal-overlay--container-details-modal .loading-state, .modal-overlay.modal-overlay--book-modal .modal-overlay.modal-overlay--container-details-modal .loading-state, .modal-overlay.modal-overlay--shelf-wizard-modal.shelf-wizard-modal .wizard-container .loading-state, .modal-overlay.modal-overlay--container-details-modal .wizard-container .loading-state, .modal-overlay.modal-overlay--book-modal .wizard-container .loading-state, .modal-overlay.modal-overlay--shelf-wizard-modal.shelf-wizard-modal .settings-page .loading-state, .modal-overlay.modal-overlay--container-details-modal .settings-page .loading-state, .modal-overlay.modal-overlay--book-modal .settings-page .loading-state, .modal-overlay.modal-overlay--shelf-wizard-modal.shelf-wizard-modal .shelves-page .loading-state, .modal-overlay.modal-overlay--container-details-modal .shelves-page .loading-state, .modal-overlay.modal-overlay--book-modal .shelves-page .loading-state{
+color: var(--color-text-muted);
+}.books-page .empty-state, .checkin-page .empty-state, .checkout-page .empty-state, .modal-overlay.modal-overlay--container-details-modal .empty-state, .devices-panel .empty-state, .inbox-page .empty-state, .wizard-container .empty-state, .locate-page .empty-state{
+color: var(--color-text-muted);
+  text-align: center;
+}.books-page .cover-thumb, .checkin-page .cover-thumb, .modal-overlay.modal-overlay--container-details-modal .cover-thumb, .inbox-page .cover-thumb, .locate-page .cover-thumb{
+border-radius: 4px;
+}.books-page .cover-placeholder, .checkin-page .cover-placeholder, .checkout-page .cover-placeholder, .modal-overlay.modal-overlay--container-details-modal .cover-placeholder, .inbox-page .cover-placeholder, .locate-page .cover-placeholder{
+border-radius: 4px;
+  color: var(--color-text-muted);
+  background: var(--color-bg-inset);
+  align-items: center;
+  justify-content: center;
+}.checkout-page .authors, .modal-overlay.modal-overlay--container-details-modal .authors{
+color: var(--color-text-muted);
+}
+
+.books-page .btn-primary, .modal-overlay.modal-overlay--container-details-modal .btn-primary, .dashboard.dashboard-page .btn-primary, .wizard-container .btn-primary, .settings-section.settings-section--library-settings-panel .btn-primary, .wizard-page .btn-primary, .shelf-sidebar .btn-primary, .modal-overlay.modal-overlay--shelf-wizard-modal.shelf-wizard-modal .btn-primary, .shelves-page .btn-primary, .canvas-toolbar.shelves-canvas .btn-primary, .settings-section.settings-section--wled-settings-panel .btn-primary{
+background: var(--color-primary);
+}
+
+.books-page .btn-ghost, .modal-overlay.modal-overlay--container-details-modal .btn-ghost{
+background: transparent;
+}
+
+.devices-panel .devices-panel .controller-card, .devices-panel .wizard-container .controller-card{
+justify-content: space-between;
+  display: flex;
+  align-items: center;
+}.wizard-page .wizard-header h3, .wizard-container .wizard-header h3, .modal-overlay.modal-overlay--shelf-wizard-modal.shelf-wizard-modal .wizard-header h3{
+margin: 0;
+}.wizard-container .wizard-container .progress-step, .wizard-container .modal-overlay.modal-overlay--shelf-wizard-modal.shelf-wizard-modal .progress-step{
+flex: 1;
+  display: flex;
+  align-items: center;
+}.wizard-container .wizard-container .canvas-container, .wizard-container .canvas-toolbar.shelves-canvas .canvas-container{
+border-radius: 8px;
+  border: 1px solid var(--color-border);
+  background: var(--color-bg-inset);
+}.wizard-container .wizard-container .wizard-footer, .wizard-container .modal-overlay.modal-overlay--shelf-wizard-modal.shelf-wizard-modal .wizard-footer{
+border-top: 1px solid var(--color-border);
+  justify-content: space-between;
+  display: flex;
+}
+
+.settings-page .form-group input[type="text"], .wizard-page .form-group input[type="text"], .modal-overlay.modal-overlay--shelf-wizard-modal.shelf-wizard-modal .form-group input[type="text"], .modal-overlay.modal-overlay--book-modal .form-group input[type="text"], .settings-section.settings-section--library-settings-panel .form-group input[type="text"], .settings-section.settings-section--wled-settings-panel .form-group input[type="text"]{
+width: 100%;
+  border: 1px solid var(--color-border-strong);
+}.settings-page .form-group select, .wizard-page .form-group select, .modal-overlay.modal-overlay--shelf-wizard-modal.shelf-wizard-modal .form-group select, .modal-overlay.modal-overlay--book-modal .form-group select, .settings-section.settings-section--library-settings-panel .form-group select, .settings-section.settings-section--wled-settings-panel .form-group select{
+border-radius: 6px;
+  width: 100%;
+  border: 1px solid var(--color-border-strong);
+}.settings-page .form-group input[type="number"], .wizard-page .form-group input[type="number"], .modal-overlay.modal-overlay--shelf-wizard-modal.shelf-wizard-modal .form-group input[type="number"], .modal-overlay.modal-overlay--book-modal .form-group input[type="number"], .settings-section.settings-section--library-settings-panel .form-group input[type="number"], .settings-section.settings-section--wled-settings-panel .form-group input[type="number"]{
+border-radius: 6px;
+  width: 100%;
+  border: 1px solid var(--color-border-strong);
+}.shelf-sidebar .shelf-sidebar .photo-preview, .shelf-sidebar .modal-overlay.modal-overlay--shelf-wizard-modal.shelf-wizard-modal .photo-preview{
+object-fit: contain;
+  border-radius: 8px;
+}.settings-page .settings-page .btn-danger, .settings-page .shelf-sidebar .btn-danger{
+color: var(--color-danger);
+  background: var(--color-danger-dim);
+}.books-page .page-header, .checkin-page .page-header, .checkout-page .page-header, .inbox-page .page-header, .locate-page .page-header, .shelves-page .page-header{
+justify-content: space-between;
+  display: flex;
+  align-items: center;
+}.books-page .toggle-btn, .inbox-page .toggle-btn{
+border-radius: 6px;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  background: transparent;
+  transition: all 0.2s;
+  border: none;
+}.books-page .page-size-group, .inbox-page .page-size-group{
+border-radius: 8px;
+  padding: 0.25rem;
+  gap: 0.25rem;
+  background: var(--color-bg-inset);
+  display: flex;
+  align-items: center;
+}.inbox-page .page-size-group .toggle-btn, .books-page .page-size-group .toggle-btn{
+font-variant-numeric: tabular-nums;
+}.inbox-page .list-pagination .toggle-btn, .books-page .list-pagination .toggle-btn{
+padding: 0.4rem 0.75rem;
+}.books-page .list-toolbar, .checkin-page .list-toolbar, .inbox-page .list-toolbar{
+gap: 1rem;
+  margin-bottom: 0.75rem;
+  display: flex;
+  align-items: center;
+}.inbox-page .dim-subheader th, .books-page .dim-subheader th{
+text-transform: none;
+  padding: 0.4rem 1rem;
+  font-size: 0.75rem;
+  background: var(--color-bg-inset);
+  border-bottom: 1px solid var(--color-border);
+}.books-page .col-author, .checkin-page .col-author, .inbox-page .col-author, .locate-page .col-author{
+color: var(--color-text-muted);
+}.books-page .col-dim, .inbox-page .col-dim{
+color: var(--color-text-muted);
+}.books-page .col-locate, .locate-page .col-locate{
+text-align: center;
+}.books-page .edit-icon-inline, .inbox-page .edit-icon-inline{
+fill: currentColor;
+  flex-shrink: 0;
+}.checkin-page .remove-btn, .checkout-page .remove-btn{
+color: var(--color-text-muted);
+  font-size: 1rem;
+  cursor: pointer;
+}.checkin-page .remove-btn:hover, .checkout-page .remove-btn:hover{
+color: var(--color-danger);
+}
+
+/* shared base — per-context overrides in the components' .css files */
+
+/* App.svelte — completes the shared `.sidebar` definition */
+
+.sidebar {
+  min-width: 260px;
+  padding: 16px 12px;
+  gap: 8px;
+  transition: width 0.25s ease, min-width 0.25s ease;
+  overflow: hidden;
+}
+
+/* App.svelte — completes the shared `.connection-status` definition */
+
+.connection-status {
+  font-size: 0.75rem;
+  margin-top: auto;
+}
+
+/* App.svelte — completes the shared `.content` definition */
+
+ @media (max-width: 600px) {
+  .content {
+    padding: 4px;
+  }
+}
+
+/* App.svelte — completes the shared `.sidebar` definition */
+
+ @media (max-width: 600px) {
+  .sidebar {
+    width: 100% !important;
+    min-width: 100% !important;
+  }
+}
+
+/* App.svelte — completes the shared `.sidebar` definition */
+
+ @media (max-width: 600px) {
+  .sidebar {
+    display: grid !important;
+    grid-template-columns: auto 1fr auto;
+    grid-template-rows: auto auto auto;
+    gap: 4px;
+    padding: 8px;
+  }
+}
+
+/* shared keyframes (deduped from: BookModal.svelte, Books.svelte, Settings.svelte, Shelves.svelte) */
+
+@keyframes spin {
+ to { transform: rotate(360deg); } 
+}
+
+
+/* NOTE: 202 per-context modifier rules for the classes above live in the
+   components' own .css files (app.css loads first, so the modifiers win on ties). */
+
+
+@keyframes spin {
+ to { transform: rotate(360deg); } 
+}

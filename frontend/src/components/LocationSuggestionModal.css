@@ -1,0 +1,233 @@
+/* LocationSuggestionModal.css — dehydrated from <style> 2026-10-27: single-use styles, .location-suggestion-modal per-context modifier overrides, .location-suggestion-modal local keyframes. */
+
+.location-suggestion-modal.lsm-overlay {
+    position: fixed;
+    inset: 0;
+    background: var(--color-overlay);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 2000;
+    padding: 1rem;
+}
+
+.location-suggestion-modal .lsm-dialog {
+    background: var(--color-bg-surface);
+    border: 1px solid var(--color-border, rgba(255, 255, 255, 0.1));
+    border-radius: 12px;
+    box-shadow: var(--shadow-lg, 0 20px 60px rgba(0, 0, 0, 0.5));
+    width: 100%;
+    max-width: 460px;
+    padding: 1.25rem 1.5rem 1.5rem;
+}
+
+.location-suggestion-modal .lsm-header h3 {
+    margin: 0;
+    font-size: 1.15rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.location-suggestion-modal .lsm-close {
+    margin-left: auto;
+    background: transparent;
+    border: none;
+    color: var(--color-text-muted, #9aa4b2);
+    font-size: 1rem;
+    cursor: pointer;
+    padding: 0.25rem 0.5rem;
+    border-radius: 6px;
+}
+
+.location-suggestion-modal .lsm-close:hover:not(:disabled) {
+    background: var(--color-bg-hover);
+    color: var(--color-text, #e6ecf3);
+}
+
+.location-suggestion-modal .lsm-close:disabled {
+ opacity: 0.4; cursor: not-allowed;
+}
+
+.location-suggestion-modal .lsm-book {
+    margin: 0.5rem 0 0;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    color: var(--color-text-muted, #9aa4b2);
+    font-size: 0.95rem;
+}
+
+.location-suggestion-modal .lsm-cover {
+    width: 34px;
+    height: 48px;
+    object-fit: cover;
+    border-radius: 4px;
+    background: var(--color-bg-inset);
+    flex-shrink: 0;
+}
+
+.location-suggestion-modal .lsm-title {
+ overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+
+.location-suggestion-modal .lsm-label {
+    display: block;
+    margin: 1rem 0 0.3rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--color-text-muted, #9aa4b2);
+}
+
+.location-suggestion-modal .lsm-input {
+    width: 100%;
+    box-sizing: border-box;
+    background: var(--color-bg-inset);
+    border: 1px solid var(--color-border, rgba(255, 255, 255, 0.12));
+    border-radius: 8px;
+    color: var(--color-text, #e6ecf3);
+    font-size: 1rem;
+    padding: 0.55rem 0.75rem;
+}
+
+.location-suggestion-modal .lsm-input:focus {
+ outline: 2px solid var(--color-secondary, #1ab0f8); outline-offset: 0;
+}
+
+.location-suggestion-modal .lsm-input:disabled {
+ opacity: 0.6;
+}
+
+.location-suggestion-modal .lsm-waiting {
+ margin: 1rem 0 0; color: var(--color-text-muted, #9aa4b2); font-size: 0.9rem;
+}
+
+.location-suggestion-modal .lsm-former {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin-top: 0.5rem;
+}
+
+.location-suggestion-modal .lsm-former-label {
+    font-size: 0.8rem;
+    color: var(--color-text-muted, #9aa4b2);
+}
+
+.location-suggestion-modal .lsm-former-chip {
+    background: var(--color-bg-inset);
+    border: 1px dashed var(--color-border, rgba(255, 255, 255, 0.12));
+    color: var(--color-text, #e6ecf3);
+    border-radius: 999px;
+    padding: 0.3rem 0.8rem;
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.location-suggestion-modal .lsm-former-chip:hover:not(:disabled) {
+    border-style: solid;
+    border-color: var(--color-secondary, #1ab0f8);
+}
+
+.location-suggestion-modal .lsm-former-chip:disabled {
+ opacity: 0.5; cursor: not-allowed;
+}
+
+.location-suggestion-modal .lsm-override {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 0.9rem;
+    font-size: 0.9rem;
+    color: var(--color-text, #e6ecf3);
+    cursor: pointer;
+}
+
+.location-suggestion-modal .lsm-override input {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--color-warning-strong, #d97a35);
+    cursor: pointer;
+}
+
+.location-suggestion-modal .lsm-override input:disabled {
+ opacity: 0.5;
+}
+
+.location-suggestion-modal .lsm-error {
+    margin: 0.9rem 0 0;
+    color: var(--color-danger);
+    font-size: 0.9rem;
+}
+
+.location-suggestion-modal .lsm-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.6rem;
+    margin-top: 1.25rem;
+}
+
+.location-suggestion-modal .lsm-btn {
+    padding: 0.5rem 1rem;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    cursor: pointer;
+    border: 1px solid var(--color-border, rgba(255, 255, 255, 0.12));
+    background: var(--color-bg-inset);
+    color: var(--color-text, #e6ecf3);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    transition: all 0.15s ease;
+}
+
+.location-suggestion-modal .lsm-btn:disabled {
+ opacity: 0.5; cursor: not-allowed;
+}
+
+.location-suggestion-modal .lsm-btn.cancel:hover:not(:disabled) {
+ background: var(--color-bg-hover);
+}
+
+.location-suggestion-modal .lsm-btn.primary {
+    background: var(--color-secondary, #1ab0f8);
+    border-color: var(--color-secondary, #1ab0f8);
+    color: var(--color-white);
+    font-weight: 600;
+}
+
+.location-suggestion-modal .lsm-btn.primary:hover:not(:disabled) {
+ filter: brightness(1.1);
+}
+
+@keyframes lsm-spin {
+ to { transform: rotate(360deg); } 
+}
+/* re-scoped from the global layer */
+.location-suggestion-modal .spinner.small{ width: 12px; height: 12px; }
+
+/* re-scoped from the global layer */
+.location-suggestion-modal .spinner{
+    display: inline-block;
+    border: 2px solid rgba(255, 255, 255, 0.3);
+    border-top-color: var(--color-white);
+    border-radius: 50%;
+    animation: lsm-spin 0.7s linear infinite;
+  }
+/* restored bem override (pre-consolidation form) */
+.spinner--location-suggestion-modal {
+  display: inline-block;
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  border-top-color: var(--color-white);
+  animation: lsm-spin 0.7s linear infinite;
+
+}
+/* restored bem override (pre-consolidation form) */
+.spinner--location-suggestion-modal.inline {
+  width: 14px;
+  height: 14px;
+
+}

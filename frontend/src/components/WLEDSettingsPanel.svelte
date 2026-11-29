@@ -4,12 +4,13 @@
   import MaskedIcon from './icons/MaskedIcon.svelte';
 
   // Props from parent (read-only)
-  let { wledBrightness: wledBrightnessProp = 128, colorLocate: colorLocateProp = '#FFD500', colorReturn: colorReturnProp = '#00FF66', highlightDuration: highlightDurationProp = 10, colorMissing: colorMissingProp = '#BF0000', colorOverride: colorOverrideProp = '#BF5000' } = $props();
+  let { wledBrightness: wledBrightnessProp = 128, colorLocate: colorLocateProp = '#FFD500', colorReturn: colorReturnProp = '#00FF66', colourSuggestedReturn: colourSuggestedReturnProp = '#00FF66', highlightDuration: highlightDurationProp = 10, colorMissing: colorMissingProp = '#BF0000', colorOverride: colorOverrideProp = '#BF5000' } = $props();
 
   // Local state for form inputs (bind:value needs writable state)
   let brightness = $state(wledBrightnessProp);
   let locateColor = $state(colorLocateProp);
   let returnColor = $state(colorReturnProp);
+  let suggestedReturnColor = $state(colourSuggestedReturnProp);
   let duration = $state(highlightDurationProp);
   let missingColor = $state(colorMissingProp);
   let overrideColor = $state(colorOverrideProp);
@@ -19,6 +20,7 @@
     brightness = wledBrightnessProp;
     locateColor = colorLocateProp;
     returnColor = colorReturnProp;
+    suggestedReturnColor = colourSuggestedReturnProp;
     duration = highlightDurationProp;
     missingColor = colorMissingProp;
     overrideColor = colorOverrideProp;
@@ -42,6 +44,7 @@
           brightness: brightness,
           color_locate: locateColor,
           color_return: returnColor,
+          colour_suggested_return: suggestedReturnColor,
           highlight_duration: duration,
           color_missing: missingColor,
           color_override: overrideColor,
@@ -94,6 +97,14 @@
     <div class="color-input-group">
       <input id="color-return" type="color" bind:value={returnColor} />
       <input type="text" bind:value={returnColor} class="color-text" />
+    </div>
+  </div>
+
+  <div class="form-group form-group--wledsettings-panel">
+    <label for="colour-suggested-return">Suggestion Highlight Color</label>
+    <div class="color-input-group">
+      <input id="colour-suggested-return" type="color" bind:value={suggestedReturnColor} />
+      <input type="text" bind:value={suggestedReturnColor} class="color-text" />
     </div>
   </div>
 

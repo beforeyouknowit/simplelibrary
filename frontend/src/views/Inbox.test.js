@@ -189,8 +189,9 @@ describe('Inbox (awaiting-attention staging area)', () => {
     });
 
     // The held "highlight available" light: the home container's
-    // strip pulses on click, and the confirmation releases it again.
-    await waitFor(() => expect(startHeldHighlights).toHaveBeenCalledWith(['c-9']));
+    // strip pulses on click (the "return" kind — ticket 74), and the
+    // confirmation releases it again.
+    await waitFor(() => expect(startHeldHighlights).toHaveBeenCalledWith(['c-9'], 'return'));
     await waitFor(() => expect(releaseHeldHighlights).toHaveBeenCalledWith(['c-9']));
 
     // Once the confirmation round-trips, the refreshed list drops the book.
@@ -208,7 +209,7 @@ describe('Inbox (awaiting-attention staging area)', () => {
       return b;
     });
     await fireEvent.click(btn);
-    await waitFor(() => expect(startHeldHighlights).toHaveBeenCalledWith(['c-9']));
+    await waitFor(() => expect(startHeldHighlights).toHaveBeenCalledWith(['c-9'], 'return'));
     unmount();
     await new Promise((r) => setTimeout(r, 50));
     // A zero-arg release (release-ALL) would snuff the SUGGESTION lights the

@@ -527,7 +527,7 @@
             </th>
             <th class="col-dimensions" colspan="3">Dimensions</th>
             <th class="col-location col-location--books" class:sort-active={isSortActive('location')} onclick={() => handleSort('location')}>Location {getSortArrow('location')}</th>
-            <th class="col-edit">Edit Details</th>
+            <th class="col-edit">Details</th>
             <th class="col-locate col-locate--books">Locate</th>
           </tr>
           <!-- Sub-header for dimensions -->
@@ -573,8 +573,8 @@
               <td class="col-edit">
                 <button class="btn btn--books btn-ghost btn-ghost--books edit-btn" onclick={() => openEdit(book)}>
                   <svg class="edit-icon-inline edit-icon-inline--books" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M22.853 15.14l-2-2c-.2-.2-.52-.2-.71 0l-8 8c-.1.09-.15.22-.15.35v2c0 .27.22.5.5.5h2c.13 0 .26-.06.35-.15l5.99-5.997c0-.01 0-.01 0-.01 0-.01 0-.01 0-.01l1.99-2c.19-.2.19-.52 0-.71Zm-8.56 7.85h-1.3v-1.3l5.5-5.5 1.29 1.29 -5.5 5.5Zm6.2-6.21l-1.3-1.3 1.29-1.3 1.29 1.29 -1.3 1.29Zm-10 4.2h-7c-.827 0-1.5-.68-1.5-1.5V4.46c.42.31.93.51 1.5.51h13.5v9c0 .27.22.5.5.5 .27 0 .5-.23.5-.5v-9.5c0-.02-.01-.04-.01-.05 -.01-.01-.01-.02-.01-.03 -.02-.08-.05-.15-.09-.21 -.01-.01-.01-.03-.02-.03 -.01-.01-.39-.51-.39-1.69 0-1.175.37-1.675.37-1.675 .12-.15.15-.356.07-.534 -.09-.18-.26-.3-.46-.3h-14c-1.38 0-2.5 1.121-2.5 2.5v17c0 1.37 1.12 2.5 2.5 2.5h7c.27 0 .5-.23.5-.5 0-.28-.23-.5-.5-.5Zm-7-20h13.209c-.09.26-.14.611-.18 1 -.02-.01-.03-.01-.04-.01h-13c-.28 0-.5.22-.5.5 0 .27.22.5.5.5h13c.01 0 .02-.01.03-.01 .03.39.09.74.17 1H3.47c-.827 0-1.5-.673-1.5-1.5s.673-1.5 1.5-1.5Z"/></svg>
-                  <span class="btn-text-desktop btn-text-desktop--books">Edit Details</span>
-                  <span class="btn-text-mobile btn-text-mobile--books">Edit</span>
+                  <span class="btn-text-desktop btn-text-desktop--books">Book Details</span>
+                  <span class="btn-text-mobile btn-text-mobile--books">Details</span>
                 </button>
               </td>
               <td class="col-locate col-locate--books">

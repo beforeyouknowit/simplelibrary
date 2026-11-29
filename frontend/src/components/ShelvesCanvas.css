@@ -78,6 +78,13 @@
     vertical-align: middle;
 }
 
+.shelves-canvas .zoom-slider {
+    width: 120px;
+    accent-color: var(--color-primary);
+    margin: 0 0.15rem 0 0.3rem;
+    cursor: pointer;
+}
+
 .shelves-canvas .zoom-input {
     width: 60px;
     padding: 0.3rem 0.4rem;

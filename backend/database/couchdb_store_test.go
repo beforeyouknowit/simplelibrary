@@ -875,6 +875,60 @@ func TestCouchDBStore_ShelfTabOrderRoundTrip(t *testing.T) {
 	}
 }
 
+// The couchdb_config singleton mirrors the SQLite contract: a freshly
+// bootstrapped store reports (nil, nil) until the wizard saves a choice, and
+// every field round-trips through a save (the singleton stays at id = 1).
+func TestCouchDBStore_CouchDBConfig(t *testing.T) {
+	store := newCouchDBTestStore(t)
+	ctx := context.Background()
+
+	got, err := store.GetCouchDBConfig(ctx)
+	if err != nil {
+		t.Fatalf("GetCouchDBConfig (absent) failed: %v", err)
+	}
+	if got != nil {
+		t.Fatalf("GetCouchDBConfig (absent) = %+v, want nil (never seeded)", got)
+	}
+
+	if err := store.SaveCouchDBConfig(ctx, &models.CouchDBConfig{
+		Type: "couchdb", Host: "10.0.0.5", Port: 5985, User: "admin", Password: "secret",
+	}); err != nil {
+		t.Fatalf("SaveCouchDBConfig failed: %v", err)
+	}
+	got, err = store.GetCouchDBConfig(ctx)
+	if err != nil {
+		t.Fatalf("GetCouchDBConfig after save failed: %v", err)
+	}
+	if got == nil {
+		t.Fatal("row vanished after save")
+	}
+	if got.ID != 1 {
+		t.Errorf("ID = %d, want 1 (singleton)", got.ID)
+	}
+	if got.Type != "couchdb" || got.Host != "10.0.0.5" || got.Port != 5985 ||
+		got.User != "admin" || got.Password != "secret" {
+		t.Errorf("round-trip mismatch: %+v", got)
+	}
+
+	// Switch-back: type sqlite with the credentials nulled.
+	got.Type = "sqlite"
+	got.Host, got.Port, got.User, got.Password = "", 0, "", ""
+	if err := store.SaveCouchDBConfig(ctx, got); err != nil {
+		t.Fatalf("SaveCouchDBConfig (switch-back) failed: %v", err)
+	}
+	again, err := store.GetCouchDBConfig(ctx)
+	if err != nil {
+		t.Fatalf("GetCouchDBConfig after switch-back failed: %v", err)
+	}
+	if again == nil {
+		t.Fatal("row vanished after switch-back save")
+	}
+	if again.ID != 1 || again.Type != "sqlite" || again.Host != "" ||
+		again.Port != 0 || again.User != "" || again.Password != "" {
+		t.Errorf("switch-back mismatch: %+v", again)
+	}
+}
+
 // bookTitleOrEmpty is a tiny formatting helper for failure messages.
 func bookTitleOrEmpty(books []models.Book) string {
 	if len(books) == 0 {

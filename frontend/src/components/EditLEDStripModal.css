@@ -66,6 +66,17 @@
     color: var(--color-text-muted);
 }
 
+.edit-led-strip-modal .esm-pitch-hint {
+    margin: 2px 0 0;
+    font-size: 0.7rem;
+    line-height: 1.4;
+    color: var(--color-text-muted);
+}
+
+.edit-led-strip-modal .esm-field input[readonly] {
+    opacity: 0.85;
+}
+
 .edit-led-strip-modal .esm-field label {
     font-size: 0.8rem;
     color: var(--color-text-muted);

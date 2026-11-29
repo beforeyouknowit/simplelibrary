@@ -30,7 +30,7 @@ go test -count=1 ./...
 gofmt -l .                   # must print nothing
 ```
 
-**Baseline (last verified 2026-11-23):** frontend **51 test files / 1294 tests**
+**Baseline (last verified 2026-11-29):** frontend **52 test files / 1338 tests**
 passing + production build; Go build / vet / gofmt clean + full suite passing
 (the `database` CouchDB tests self-skip when no dev container is running).
 
@@ -186,9 +186,9 @@ call the api function, then assert
 
 ---
 
-## 3. The frontend suite (snapshot — 2026-11-23)
+## 3. The frontend suite (snapshot — 2026-11-29)
 
-**51 files / 1294 tests, all green:** 9 views + 25 components + 16 lib +
+**52 files / 1338 tests, all green:** 9 views + 25 components + 17 lib +
 `App.test.js`. The one-line scopes below are a map, not a contract — read the
 file for current truth.
 
@@ -198,12 +198,12 @@ file for current truth.
 | --- | --- |
 | `Dashboard.test.js` | stats cards render from the mount fetch; card + quick-action navigation; a failed stats fetch keeps the store values (module-level store — reset it first); scanner / modal stubbed. |
 | `Books.test.js` | list pagination + localStorage persistence; live search-as-you-type (300 ms debounce + stale-response guard); the scan-routing contract (the app-level prompt is owned by `App.svelte`); mocks `window.matchMedia` (jsdom lacks it). |
-| `Inbox.test.js` | the awaiting-attention table (missing / needs-shelving / located rows + their action buttons); the multi-select toolbar; child modals stubbed. |
+| `Inbox.test.js` | the awaiting-attention table (missing / needs-shelving / located rows + their action buttons); the multi-select toolbar; the return held-light (`"return"` kind); child modals stubbed. |
 | `CheckIn.test.js` | the staging queue (rows, de-dupe, ✕, Select All); sequential **Return N** with the 409 fit-block → homeless fallback; auto-navigation only when the queue empties + the setting is on; ISBN validation. |
 | `CheckOut.test.js` | the check-out flow: selection, confirm, API call. |
-| `Locate.test.js` | the universal search: ISBN validation, live search, results table + matched badges, pagination, the last-10 `locateQueue` upsert; **the LED is never auto-triggered** ([Locate] is an explicit click). |
+| `Locate.test.js` | the universal search: ISBN validation, live search, results table + matched badges, pagination, the last-10 `locateQueue` upsert; the Recently-located idle list (renders in idle / hides during search / [Clear] / row-click → Book Details / [Locate] re-fires the LED); **the LED is never auto-triggered** ([Locate] is an explicit click). |
 | `Settings.test.js` | loading → sections; the mDNS toggle persists via `updateMDNSSettings`; Re-run Setup; Destroy & Reset honours a cancelled second confirm; the settings panels stubbed. |
-| `SetupWizard.test.js` | the step-by-step wizard via raw `fetch` (the global mock): each `Next` POSTs its step payload and advances; a failed POST alerts and stays; Back navigates back; the database step reflects the running engine. |
+| `SetupWizard.test.js` | the step-by-step wizard via raw `fetch` (the global mock): the database step's refined contract — pre-fill from `/api/settings` (badge / path box / masked password), the D6 inline validation gates, the `/api/database/verify` check (success / failure blocks Next, a stale ok re-probes on form change), the one-shot `/api/database/config` save (both branches) — then the details / finalization `Next` POSTs, a failed save alerts and stays, Back navigates. |
 | `Shelves.test.js` | data loads on mount (one tab per shelf); empty state; tab selection; + Add Shelf; a pending cross-view wizard intent; the ShelfTabs delete flow; canvas / wizard / devices components stubbed. |
 
 ### Components (25 — `src/components/`)
@@ -225,9 +225,9 @@ file for current truth.
 | `ReturnConfirmationModal.test.js` | the “It's back” flow: scan → confirm, mismatch, Return-to / Decide-later / Store resolutions. |
 | `IgnoreDecisionModal.test.js` | the container ignore decision (Move / Defer-to-Inbox / Cancel + the result summary). |
 | `BatchContainerModal.test.js` | the multi-container batch actions (batch move books / send to inbox). |
-| `FitSuggestionPanel.test.js` | the shared fit-suggestion chips (3 + “+N more” + tight flag) behind the store / edit flows. |
+| `FitSuggestionPanel.test.js` | the shared fit-suggestion chips (3 + “+N more” + tight flag) behind the store / edit flows; the held lights fire with the `"suggestion"` kind (ticket 74). |
 | `WLEDControllerModal.test.js` | the adopt & configure modal: the output cards / tiles, era classification, [Refresh], identify, save / abandon. |
-| `WLEDSettingsPanel.test.js` | the WLED settings form (colours, discovery) + save. |
+| `WLEDSettingsPanel.test.js` | the WLED settings form (colours incl. the Suggestion Highlight picker, discovery) + save. |
 | `WLEDIdentifyButton.test.js` | the identify button: countdown vs **countless** modes, the 30-min backstop. |
 | `DevicesPanel.test.js` | the WLED controller list: discovery (incl. the ghost scanning state), connect, per-controller actions. |
 | `LibrarySettingsPanel.test.js` | the library settings form (name, dimensions, display options) + save / cancel. |
@@ -245,7 +245,7 @@ file for current truth.
 | `canvas-store.test.js` | the canvas coordinate store: the mm ↔ px scaling math. |
 | `focus-trap.test.js` | the shared modal focus trap: focusable discovery, boundary wrap, escape pull-back, cleanup restore, nested traps. |
 | `location-format.test.js` | the shared location-label helper: `formatLocationInput` + `isValidLocationLabel`. |
-| `spine-colour.test.js` | spine colourimetry: hex/HSB conversion, per-scheme adjustment, the status-band geometry, the WLED-colour resolution. |
+| `spine-colour.test.js` | spine colourimetry: hex/HSB conversion, per-scheme adjustment, the status-band geometry, the WLED-colour resolution (incl. the held suggestion/return split, ticket 74). |
 | `theme.test.js` | theme resolution (saved choice → OS → dark) + apply / persist. |
 | `search-match.test.js` | the shared search-match helper (the client badge layer re-derives which fields hit). |
 | `ledStripTypes.test.js` | the client-side per-type LED defaults (the JS twin of the Go `wled` type table). |
@@ -291,15 +291,15 @@ export APP_ENV=development
 | `go test -count=1 -race ./wled/` | race detector — run it on the packages you touched |
 | `gofmt -l .` | the format gate — must print nothing |
 
-### 4.3 The packages (55 test files)
+### 4.3 The packages (57 test files)
 
 | Package | Files | Covers |
 | --- | --- | --- |
 | `.` (root) | 2 | boot / app-mode fail-fast; the dev gate |
 | `config` | 2 | env parsing + the `APP_ENV` aliases / fail-fast; the dev gate |
-| `database` | 5 | the SQLite store (schema + append-only migrations + CRUD), the shared search predicate, the CouchDB store (⚠️ §4.4), the bounded-retry resilience wrapper, the dev gate |
+| `database` | 6 | the SQLite store (schema + append-only migrations + CRUD), the shared search predicate, the CouchDB store (⚠️ §4.4), the boot merge of the persisted database-backend choice, the bounded-retry resilience wrapper, the dev gate |
 | `services` | 12 | the book service (incl. scan routing), shelf service (incl. duplicate), container service, fit service (overflow + shrink), CSV service, cover cache, OpenLibrary client, demo data, the backup / restore pipeline, the dev gate |
-| `server` | 24 | HTTP handlers per domain: books, shelves (+ duplicate), containers, circulation (inbox / scan / check-in / check-out), LED (mappings incl. density + ratio, adopt, drift, delete), WLED status, settings, setup, import/export, backup, stats, overflow — + ISBN validation, the websocket broadcast, the dev gate |
+| `server` | 25 | HTTP handlers per domain: books, shelves (+ duplicate), containers, circulation (inbox / scan / check-in / check-out), LED (mappings incl. density + ratio, adopt, drift, delete), WLED status, settings, the setup wizard's database step (verify probe + one-shot config save), setup, import/export, backup, stats, overflow — + ISBN validation, the websocket broadcast, the dev gate |
 | `wled` | 7 | the device client, the manager + status, output parsing (incl. era classification), the LED type table, the physical:virtual ratios, identify, the dev gate |
 | `mdns` | 2 | discovery register / resolve; the dev gate |
 | `internal/tz` | 1 | the tzdata freshness rollover (BC PCT) |
@@ -444,7 +444,7 @@ handler contract test that posts the literal JSON shape the frontend sends
 ## 10. Verifying before you commit
 
 ```bash
-cd frontend && npm run test && npm run build   # 51 files / 1294 tests + the embed
+cd frontend && npm run test && npm run build   # 52 files / 1338 tests + the embed
 cd ../backend
 export APP_ENV=development
 go build ./... && go vet ./... && go test -count=1 ./... && gofmt -l .

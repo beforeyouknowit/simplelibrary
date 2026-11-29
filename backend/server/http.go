@@ -115,6 +115,9 @@ func NewHTTPServer(cfg *simplelib.Config, store database.Store, wledMgr *wled.Ma
 		if dbWS.HighlightColorReturn != "" {
 			cfg.WLED.HighlightColorReturn = dbWS.HighlightColorReturn
 		}
+		if dbWS.HighlightColourSuggestedReturn != "" {
+			cfg.WLED.HighlightColourSuggestedReturn = dbWS.HighlightColourSuggestedReturn
+		}
 		if dbWS.HighlightDuration > 0 {
 			cfg.WLED.HighlightDuration = dbWS.HighlightDuration
 		}
@@ -180,6 +183,9 @@ func (s *HTTPServer) registerRoutes() {
 	s.mux.HandleFunc("/api/backup/restore", s.handleRestoreBackup)
 	s.mux.HandleFunc("/api/backup/restore/commit", s.handleCommitRestore)
 	s.mux.HandleFunc("/api/setup", s.handleSetup)
+	// Setup wizard's database step: the live connection check + the one-shot save
+	s.mux.HandleFunc("/api/database/verify", s.handleVerifyDatabase)
+	s.mux.HandleFunc("/api/database/config", s.handleSaveDatabaseConfig)
 	// More specific /api/books/* routes must be registered before the general /api/books
 	s.mux.HandleFunc("/api/books/ol-search", s.handleOpenLibrarySearch)
 	s.mux.HandleFunc("/api/books/search", s.handleSearchBooks)

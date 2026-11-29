@@ -53,6 +53,7 @@ type DatabaseConfig struct {
 	Type    string // "sqlite" or "couchdb"
 	SQLite  SQLiteConfig
 	CouchDB CouchDBConfig
+	Charset string // Character set for host/user names, surfaced to the setup wizard (env DB_CHARSET)
 }
 
 // SQLiteConfig holds SQLite-specific settings.
@@ -74,12 +75,13 @@ type CouchDBConfig struct {
 // (wled_settings) is the source of truth once configured from the Settings
 // page — the server merges persisted values over these defaults at startup.
 type WLEDConfig struct {
-	HighlightColorLocate string // Hex color for locate animation (also drives canvas highlights + locating status rect)
-	HighlightColorReturn string // Hex color for return animation
-	HighlightDuration    int    // Duration in seconds before auto-off
-	GlobalBrightness     int    // 0-255 brightness value
-	StatusColorMissing   string // Hex for the spine status indicator: missing book
-	StatusColorOverride  string // Hex for the spine status indicator: size fit override
+	HighlightColorLocate           string // Hex color for locate animation (also drives canvas highlights + locating status rect)
+	HighlightColorReturn           string // Hex color for return animation
+	HighlightColourSuggestedReturn string // Hex color for the fit-suggestion held light
+	HighlightDuration              int    // Duration in seconds before auto-off
+	GlobalBrightness               int    // 0-255 brightness value
+	StatusColorMissing             string // Hex for the spine status indicator: missing book
+	StatusColorOverride            string // Hex for the spine status indicator: size fit override
 }
 
 // mDNSConfig holds mDNS discovery settings.
@@ -177,14 +179,16 @@ func NewConfig() (*Config, error) {
 				Password: envOr("COUCHDB_PASS", ""),
 				NodeName: envOr("COUCHDB_NODENAME", ""),
 			},
+			Charset: envOr("DB_CHARSET", "utf-8"),
 		},
 		WLED: WLEDConfig{
-			HighlightColorLocate: envOr("WLED_HIGHLIGHT_COLOR_LOCATE", models.DefaultWLEDColorLocate),
-			HighlightColorReturn: envOr("WLED_HIGHLIGHT_COLOR_RETURN", models.DefaultWLEDColorReturn),
-			HighlightDuration:    highlightDuration,
-			GlobalBrightness:     wledBrightness,
-			StatusColorMissing:   envOr("WLED_STATUS_COLOR_MISSING", models.DefaultWLEDStatusMissing),
-			StatusColorOverride:  envOr("WLED_STATUS_COLOR_OVERRIDE", models.DefaultWLEDStatusOverride),
+			HighlightColorLocate:           envOr("WLED_HIGHLIGHT_COLOR_LOCATE", models.DefaultWLEDColorLocate),
+			HighlightColorReturn:           envOr("WLED_HIGHLIGHT_COLOR_RETURN", models.DefaultWLEDColorReturn),
+			HighlightColourSuggestedReturn: envOr("WLED_HIGHLIGHT_COLOUR_SUGGESTED_RETURN", models.DefaultWLEDColourSuggestedReturn),
+			HighlightDuration:              highlightDuration,
+			GlobalBrightness:               wledBrightness,
+			StatusColorMissing:             envOr("WLED_STATUS_COLOR_MISSING", models.DefaultWLEDStatusMissing),
+			StatusColorOverride:            envOr("WLED_STATUS_COLOR_OVERRIDE", models.DefaultWLEDStatusOverride),
 		},
 		MDNS: mDNSConfig{
 			Enabled:          envBool("MDNS_ENABLED", true),

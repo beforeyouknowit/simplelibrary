@@ -10,7 +10,7 @@
   import './EditLEDStripModal.css';
   import MaskedIcon from './icons/MaskedIcon.svelte';
   import { trapFocus } from '../lib/focus-trap.js';
-  import { dockedStripOrigin, isEdgePosition } from '../lib/led-geometry.js';
+  import { dockedStripOrigin, isEdgePosition, stripBodyMM, stripPitchMM } from '../lib/led-geometry.js';
 
   let {
     mapping = null, // the LEDMapping object being edited
@@ -57,7 +57,6 @@
   // are parsed + validated on save.
   let pixelStart = $state('');
   let pixelEnd = $state('');
-  let pixelPitch = $state('');
   let stripWidth = $state('');
   let stripHeight = $state('');
   let stripLength = $state('');
@@ -74,19 +73,30 @@
   let error = $state('');
   let deleting = $state(false);
   let confirmOpen = $state(false);
-  // Whether the length field holds the USER'S own figure (vs the estimator's
-  // output). A user-confirmed length is the source of truth for the strip's
-  // scale — the density derivation (below) must not overwrite it.
-  let lengthManual = $state(false);
-  // Which draft field the user last edited — the derivation effects below
-  // follow the user's intent rather than a fixed priority: a length or count
-  // edit flexes the PITCH; a pitch edit flexes the length (the estimator);
-  // a density edit flexes the pitch only when no length is user-confirmed.
-  let lastTouched = $state(null); // null | 'length' | 'pitch' | 'count' | 'density'
-  // The (pixel span : pitch) fingerprint at seed time. The length re-estimator
-  // skips its first run after opening (the seed sets the initial value) and
-  // only re-estimates when the user changes the count or the pitch.
-  let lengthBaseline = $state(null);
+
+  // --- The one model (lib/led-geometry.js, ticket 70 D1/D4) ---
+  // The pitch is a READ-ONLY derivation, never an independent input: the
+  // draft's px/m implies 1000 ÷ px/m and wins; the stored pitch is consulted
+  // only when the draft has no px/m; the 10 mm drawing default is the last
+  // resort. It follows the user's edits with no arbitration machinery — a
+  // derivation can't disagree with its inputs.
+  const pitchMM = $derived(
+    stripPitchMM({
+      px_per_m: parseNum(pxPerM) ?? 0,
+      pixel_pitch_mm: mapping?.pixel_pitch_mm ?? 0,
+    })
+  );
+  const pitchDisplay = $derived(r2(pitchMM));
+  const pitchSource = $derived(
+    (parseNum(pxPerM) ?? 0) > 0
+      ? `derived from ${pxPerM} px/m`
+      : (mapping?.pixel_pitch_mm > 0 ? 'stored value' : '10 mm drawing default')
+  );
+  // A blank length field shows what the model derives (range × pitch) as its
+  // placeholder; a blank save re-derives it (D4: "blank = re-derive").
+  const lengthPlaceholder = $derived(
+    stripLength === '' ? (estimateLength(pixelStart, pixelEnd, pitchMM) ?? '') : ''
+  );
 
   // Re-seed the draft from the mapping whenever the modal opens.
   $effect(() => {
@@ -95,30 +105,14 @@
     pixelEnd = String(mapping.pixel_end ?? 0);
     stripWidth = numStr(mapping.strip_width_mm);
     stripHeight = numStr(mapping.strip_height_mm);
-    // Seed the pitch with the same precedence chain the derivation effects
-    // apply on edits, so the modal opens fully consistent (a stored length
-    // over the span → the spec density → the stored pitch → blank):
-    //   a confirmed strip_length_mm wins (it is the scale's source of truth);
-    //   else a confirmed px/m implies the pitch (1000 ÷ px/m);
-    //   else the stored pitch; else blank (the 10 mm default shows in the
-    //   drawing only, not as a fake user figure).
-    const seedS = mapping.pixel_start ?? 0;
-    const seedE = mapping.pixel_end ?? 0;
-    const seedSpan = Math.max(0, seedE - seedS + 1);
-    let seedPitch = null;
-    if (mapping.strip_length_mm > 0 && seedSpan > 0) seedPitch = r2(mapping.strip_length_mm / seedSpan);
-    else if (mapping.px_per_m > 0) seedPitch = r2(1000 / mapping.px_per_m);
-    else if (mapping.pixel_pitch_mm > 0) seedPitch = mapping.pixel_pitch_mm;
-    pixelPitch = seedPitch != null ? String(seedPitch) : '';
-    // A stored length is a user-confirmed figure (the wizard/modal saved it).
-    lengthManual = mapping.strip_length_mm > 0;
-    // Prefer the stored length; otherwise estimate from the span × the
-    // EFFECTIVE pitch (the chain above, not the raw stored pitch — a stale
-    // stored pitch must not contradict the confirmed density).
-    stripLength = mapping.strip_length_mm > 0
-      ? numStr(mapping.strip_length_mm)
-      : (estimateLength(seedS, seedE, seedPitch ?? 0) ?? '');
-    lastTouched = null;
+    // Pitch needs no seed: it is a read-only derivation (the $derived above)
+    // of the draft's px/m + the stored pitch, so it is consistent by
+    // construction on every open (a stale stored pitch self-heals on read,
+    // D5 — the drawing and the display both derive from the confirmed density).
+    // A stored length is a user-confirmed figure (the wizard/modal saved it);
+    // a missing length seeds BLANK — the placeholder shows what the model
+    // derives, and a blank save re-derives (D4).
+    stripLength = mapping.strip_length_mm > 0 ? numStr(mapping.strip_length_mm) : '';
     // Position + layout first: the offset conversion below is anchored to
     // the position. It computes from the MAPPING's values (pure uiViewFor) —
     // the draft mirrors them at seed time, and reading the draft here would
@@ -129,9 +123,13 @@
       sx: mapping.mount_offset_x ?? 0,
       sy: mapping.mount_offset_y ?? 0,
       pos: mapping.position || 'custom',
-      start: mapping.pixel_start ?? 0,
-      end: mapping.pixel_end ?? 0,
-      pitch: mapping.pixel_pitch_mm ?? null,
+      m: {
+        pixel_start: mapping.pixel_start ?? 0,
+        pixel_end: mapping.pixel_end ?? 0,
+        px_per_m: mapping.px_per_m ?? 0,
+        pixel_pitch_mm: mapping.pixel_pitch_mm ?? 0,
+        strip_length_mm: mapping.strip_length_mm ?? 0,
+      },
       width: mapping.strip_width_mm ?? null,
       cW: container?.width || 300,
       cH: container?.height || 200,
@@ -141,77 +139,16 @@
     // A stored 0 means "unknown" — show blank, not a misleading 0.
     ledsPerM = mapping.leds_per_m > 0 ? String(mapping.leds_per_m) : '';
     pxPerM = mapping.px_per_m > 0 ? String(mapping.px_per_m) : '';
-    lengthBaseline = null; // re-arm the length estimator for this open
     saving = false;
     deleting = false;
     confirmOpen = false;
     error = '';
   });
 
-  // The pitch follows a confirmed length: length ÷ span is the physical pitch
-  // (mm per virtual pixel), so the drawing, the offset preview and the saved
-  // pitch all scale together (a 280 mm strip over 40 px → 7 mm pitch).
-  // Fires after a length edit, a count edit (only when the length is
-  // user-confirmed — otherwise the length is the estimator's output and the
-  // PITCH is the source of truth), and once on open (syncing a stored length
-  // with a stale stored pitch). Declared BEFORE the length re-estimator below
-  // on purpose: it sets the pitch first, so the estimator then re-derives the
-  // SAME length (length ÷ span × span) and its value-equality guard skips.
-  $effect(() => {
-    if (!open || !mapping) return;
-    // User edits only (on open the seed above already applied the chain).
-    if (lastTouched === 'length' || (lastTouched === 'count' && lengthManual)) {
-      const s = parseInt(pixelStart, 10);
-      const e = parseInt(pixelEnd, 10);
-      const len = parseNum(stripLength);
-      if (Number.isNaN(s) || Number.isNaN(e) || s > e) return;
-      const span = e - s + 1;
-      if (!(len > 0) || span <= 0) return;
-      const implied = r2(len / span);
-      if (parseNum(pixelPitch) !== implied) pixelPitch = String(implied);
-    }
-  });
-
-  // The pitch also follows the confirmed SPEC density (1000 ÷ px/m = mm per
-  // virtual pixel) — when the user edits the density (or on open), UNLESS a
-  // user-confirmed length pins the scale (the length is then the source of
-  // truth and the density only drives the canvas' dot count). Declared
-  // BEFORE the length re-estimator for the same ordering reason as above.
-  $effect(() => {
-    if (!open || !mapping) return;
-    // User edits only (on open the seed above already applied the chain).
-    if (lengthManual || lastTouched !== 'density') return;
-    const px = parseNum(pxPerM);
-    if (!px || px <= 0) return;
-    const implied = r2(1000 / px);
-    if (parseNum(pixelPitch) !== implied) pixelPitch = String(implied);
-  });
-
-  // Re-estimate the strip length from the pixel span × pitch whenever the
-  // count or the pitch changes (LAST in the derivation chain, so the pitch
-  // derivations above have already settled the pitch for this flush).
-  // The first run after opening is skipped (the seed set the initial value,
-  // preferring a stored length); a length the user types directly survives a
-  // count change only when it is user-confirmed (the pitch flexes instead —
-  // the derivations above keep length ÷ span consistent).
-  $effect(() => {
-    if (!open || !mapping) return;
-    const s = parseInt(pixelStart, 10);
-    const e = parseInt(pixelEnd, 10);
-    const p = parseNum(pixelPitch);
-    const fingerprint = `${s}:${e}:${p ?? ''}`;
-    if (lengthBaseline === null) {
-      lengthBaseline = fingerprint;
-      return; // the seed effect just set stripLength; don't double-estimate
-    }
-    if (fingerprint === lengthBaseline) return;
-    lengthBaseline = fingerprint;
-    const est = estimateLength(s, e, p);
-    // Rewrite only when the estimate actually CHANGES the value — the pitch
-    // derivation round-trips through the estimator, and the formatting
-    // ("250.5" → "250.50") would otherwise churn the user's text.
-    if (est !== null && parseNum(est) !== parseNum(stripLength)) stripLength = est;
-  });
+  // (The old lastTouched/lengthBaseline derivation effects lived here. The
+  // one model deleted them: the pitch is the $derived above — a derivation,
+  // not a draft — and a blank length re-derives on save, so no arbitration
+  // or re-estimation machinery is needed.)
 
   // --- Position ↔ orientation constraint ---
   // A strip docked to a vertical edge (left/right) runs vertically; on a
@@ -288,22 +225,33 @@
   }
 
   // The strip body dimensions in mm, exactly as the canvas draws them
-  // (length = pixel span × pitch, thickness = strip width), oriented by the
+  // (the one model's body length, thickness = strip width), oriented by the
   // position's family (edge positions force their family via validLayouts).
+  // The draft's numeric view in the shape the geometry module expects
+  // (blank fields = 0; the module's precedence chain handles unset values).
   // Reads the DRAFT state — call from handlers only, never from a $effect
   // (a state read inside an effect registers a dependency — the seed effect
   // computes from the mapping's values instead, or it would re-run on every
   // keystroke and re-seed over the user's input).
+  function draftMapping() {
+    return {
+      pixel_start: parseInt(pixelStart, 10) || 0,
+      pixel_end: parseInt(pixelEnd, 10) || 0,
+      px_per_m: parseNum(pxPerM) ?? 0,
+      pixel_pitch_mm: mapping?.pixel_pitch_mm ?? 0,
+      strip_length_mm: parseNum(stripLength) ?? 0,
+    };
+  }
+
   function stripSizeMM() {
-    const s = parseInt(pixelStart, 10);
-    const e = parseInt(pixelEnd, 10);
-    const count = !Number.isNaN(s) && !Number.isNaN(e) && e >= s ? e - s + 1 : 0;
-    const p = parseNum(pixelPitch) ?? mapping?.pixel_pitch_mm ?? 10;
-    const length = count > 0 ? count * (p || 10) : 0;
+    // The strip body follows the one model (lib/led-geometry.js): a
+    // confirmed length wins, else the range × the derived pitch — the same
+    // geometry the canvas draws, so the offset anchors agree with it.
+    const body = stripBodyMM(draftMapping());
     const thickness = parseNum(stripWidth) ?? mapping?.strip_width_mm ?? 12;
     return position === 'left' || position === 'right'
-      ? { w: thickness, h: length }
-      : { w: length, h: thickness };
+      ? { w: thickness, h: body }
+      : { w: body, h: thickness };
   }
 
   // The docked home origin (mm from the container's top-left) — the shared
@@ -316,21 +264,19 @@
 
   // stored (top-left) → the fields' edge-anchored view, computed from an
   // explicit source — PURE over its arguments (it reads no component state),
-  // so it is safe to call from inside the seed $effect.
+  // so it is safe to call from inside the seed $effect. `m` is the
+  // (mapping- or draft-shaped) object the body rule runs on via the one
+  // model in lib/led-geometry.js.
   function uiViewFor(v) {
-    const { sx, sy, pos, start, end, pitch, width, cW, cH } = v;
+    const { sx, sy, pos, m, width, cW, cH } = v;
     if (!isEdgePosition(pos)) return { x: r2(sx), y: r2(sy) };
     // (0,0) is the docked sentinel: the strip is centred + flush, so the
     // mounting offsets are 0/0 (not "centred minus half the strip").
     if (sx === 0 && sy === 0) return { x: 0, y: 0 };
-    const s = parseInt(start, 10);
-    const e = parseInt(end, 10);
-    const count = !Number.isNaN(s) && !Number.isNaN(e) && e >= s ? e - s + 1 : 0;
-    const p = parseNum(pitch) ?? 10;
-    const length = count > 0 ? count * (p || 10) : 0;
+    const body = stripBodyMM(m);
     const thickness = parseNum(width) ?? 12;
-    const sw = pos === 'left' || pos === 'right' ? thickness : length;
-    const sh = pos === 'left' || pos === 'right' ? length : thickness;
+    const sw = pos === 'left' || pos === 'right' ? thickness : body;
+    const sh = pos === 'left' || pos === 'right' ? body : thickness;
     const d = dockedStripOrigin(pos, cW, cH, sw, sh);
     const a = EDGE_AXES[pos];
     return { x: r2(a.x * (sx - d.x)), y: r2(a.y * (sy - d.y)) };
@@ -344,9 +290,7 @@
       sx: mapping?.mount_offset_x ?? 0,
       sy: mapping?.mount_offset_y ?? 0,
       pos: position,
-      start: pixelStart,
-      end: pixelEnd,
-      pitch: parseNum(pixelPitch) ?? mapping?.pixel_pitch_mm ?? 10,
+      m: draftMapping(),
       width: parseNum(stripWidth) ?? mapping?.strip_width_mm ?? 12,
       cW: container?.width || 300,
       cH: container?.height || 200,
@@ -420,7 +364,6 @@
       return `Sorry, the Pixel End must be below ${max} — this controller has ${max} pixels.`;
     }
     for (const [label, raw] of [
-      ['Pixel Pitch', pixelPitch],
       ['Strip Width', stripWidth],
       ['Strip Thickness', stripHeight],
       ['Strip Length', stripLength],
@@ -477,14 +420,21 @@
       if (uiX !== null) mountOffsetX = r2(uiX);
       if (uiY !== null) mountOffsetY = r2(uiY);
     }
+    // The pitch is the one model's read-only derivation — sending it (a)
+    // never fabricates a user figure and (b) self-heals a stale stored pitch
+    // on save, the same way the wizard completes (D3).
+    const savedPitch = r2(pitchMM);
+    // A blank length re-derives from the range × the derived pitch (D4);
+    // validate() above guarantees the span is valid when we get here.
+    const derivedLength = span > 0 ? r2(span * pitchMM) : 0;
     const updated = {
       ...mapping,
       pixel_start: parseInt(pixelStart, 10),
       pixel_end: parseInt(pixelEnd, 10),
-      pixel_pitch_mm: parseNum(pixelPitch) ?? mapping.pixel_pitch_mm ?? 0,
+      pixel_pitch_mm: savedPitch,
       strip_width_mm: parseNum(stripWidth) ?? mapping.strip_width_mm ?? 0,
       strip_height_mm: parseNum(stripHeight) ?? mapping.strip_height_mm ?? 0,
-      strip_length_mm: parseNum(stripLength) ?? mapping.strip_length_mm ?? 0,
+      strip_length_mm: parseNum(stripLength) ?? (derivedLength > 0 ? derivedLength : (mapping.strip_length_mm ?? 0)),
       // 0 = the user left it blank; the server's update guard keeps the
       // stored density in that case (the Edit modal never wipes it).
       leds_per_m: parseNum(ledsPerM) ?? 0,
@@ -605,15 +555,16 @@
         <div class="esm-grid">
           <div class="esm-field">
             <label for="esm-pixel-start">Pixel Start</label>
-            <input id="esm-pixel-start" type="number" min="0" step="1" bind:value={pixelStart} oninput={() => { lastTouched = 'count'; }} disabled={saving} />
+            <input id="esm-pixel-start" type="number" min="0" step="1" bind:value={pixelStart} disabled={saving} />
           </div>
           <div class="esm-field">
             <label for="esm-pixel-end">Pixel End</label>
-            <input id="esm-pixel-end" type="number" min="0" step="1" bind:value={pixelEnd} oninput={() => { lastTouched = 'count'; }} disabled={saving} />
+            <input id="esm-pixel-end" type="number" min="0" step="1" bind:value={pixelEnd} disabled={saving} />
           </div>
           <div class="esm-field">
             <label for="esm-pitch">Pixel Pitch (mm)</label>
-            <input id="esm-pitch" type="number" min="0" step="0.1" placeholder="10" bind:value={pixelPitch} oninput={() => { lastTouched = 'pitch'; }} disabled={saving} />
+            <input id="esm-pitch" type="number" min="0" step="0.1" readonly value={String(pitchDisplay)} disabled={saving} />
+            <p class="esm-pitch-hint" id="esm-pitch-hint">read-only — {pitchSource}</p>
           </div>
           <div class="esm-field">
             <label for="esm-width">Strip Width (mm)</label>
@@ -625,15 +576,18 @@
           </div>
           <div class="esm-field">
             <label for="esm-length">Strip Length (mm)</label>
-            <input id="esm-length" type="number" min="0" step="0.1" placeholder="28.0" bind:value={stripLength} oninput={() => { lengthManual = stripLength !== ''; lastTouched = 'length'; }} disabled={saving} />
+            <input id="esm-length" type="number" min="0" step="0.1" placeholder={lengthPlaceholder} bind:value={stripLength} disabled={saving} />
+            {#if stripLength === '' && lengthPlaceholder}
+              <p class="esm-pitch-hint">blank — saves {lengthPlaceholder} mm (range × pitch)</p>
+            {/if}
           </div>
           <div class="esm-field">
             <label for="esm-leds-per-m">LED count per meter (packaging)</label>
-            <input id="esm-leds-per-m" type="number" min="0" step="1" placeholder="60" bind:value={ledsPerM} oninput={() => { lastTouched = 'density'; }} disabled={saving} />
+            <input id="esm-leds-per-m" type="number" min="0" step="1" placeholder="60" bind:value={ledsPerM} disabled={saving} />
           </div>
           <div class="esm-field">
             <label for="esm-px-per-m">Pixels per meter (spec)</label>
-            <input id="esm-px-per-m" type="number" min="0" step="1" placeholder="20" bind:value={pxPerM} oninput={() => { lastTouched = 'density'; }} disabled={saving} />
+            <input id="esm-px-per-m" type="number" min="0" step="1" placeholder="20" bind:value={pxPerM} disabled={saving} />
           </div>
           <div class="esm-field">
             <label for="esm-offset-x">Offset X (mm)</label>

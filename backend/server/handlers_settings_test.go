@@ -363,3 +363,118 @@ func TestLibrarySettings_SpineDisplay(t *testing.T) {
 		t.Errorf("after omitting the field = %v (status %d), want %q (unchanged)", got, status, models.SpineDisplayAll)
 	}
 }
+
+// TestSettingsEndpoint_DatabaseObject covers the setup wizard's pre-fill
+// object: the live backend badge value, the resolved SQLite path (only when
+// the live backend is sqlite), the host/port/user pre-fill (persisted
+// choice when it points at couchdb, else the environment), the presence-only
+// password mask, and the server charset.
+func TestSettingsEndpoint_DatabaseObject(t *testing.T) {
+	store := newTestStore(t)
+
+	cfg := &simplelib.Config{
+		AppEnv: simplelib.AppEnvDevelopment,
+		Database: simplelib.DatabaseConfig{
+			Type:   "sqlite",
+			SQLite: simplelib.SQLiteConfig{Path: "/var/lib/simplelibrary/simplelibrary.db"},
+			CouchDB: simplelib.CouchDBConfig{
+				Host:     "10.0.0.5",
+				Port:     5984,
+				User:     "envuser",
+				Password: "envpass",
+			},
+			Charset: "utf-8",
+		},
+	}
+	srv := server.NewHTTPServer(cfg, store, nil, nil)
+	ts := httptest.NewServer(srv.Mux())
+	defer ts.Close()
+	ctx := context.Background()
+
+	getDatabase := func() map[string]any {
+		resp, err := http.Get(ts.URL + "/api/settings")
+		if err != nil {
+			t.Fatalf("GET /api/settings: %v", err)
+		}
+		defer resp.Body.Close()
+		if resp.StatusCode != http.StatusOK {
+			t.Fatalf("GET /api/settings status = %d, want 200", resp.StatusCode)
+		}
+		var out struct {
+			Data map[string]any `json:"data"`
+		}
+		if err := json.NewDecoder(resp.Body).Decode(&out); err != nil {
+			t.Fatalf("decode settings: %v", err)
+		}
+		db, ok := out.Data["database"].(map[string]any)
+		if !ok {
+			t.Fatalf("settings.data.database missing or wrong type: %v", out.Data["database"])
+		}
+		return db
+	}
+
+	// No stored choice: the environment pre-fills; the live backend is the
+	// badge; the password is masked, never cleartext.
+	db := getDatabase()
+	if db["type"] != "sqlite" {
+		t.Errorf("type = %v, want sqlite (live backend)", db["type"])
+	}
+	if db["path"] != "/var/lib/simplelibrary/simplelibrary.db" {
+		t.Errorf("path = %v, want the resolved SQLite path", db["path"])
+	}
+	if db["host"] != "10.0.0.5" || db["port"] != float64(5984) || db["user"] != "envuser" {
+		t.Errorf("env pre-fill = host %v / port %v / user %v, want 10.0.0.5 / 5984 / envuser", db["host"], db["port"], db["user"])
+	}
+	if db["pass"] != "••••••" || db["pass_set"] != true {
+		t.Errorf("masked pass = %v / pass_set %v, want •••••• / true", db["pass"], db["pass_set"])
+	}
+	if db["charset"] != "utf-8" {
+		t.Errorf("charset = %v, want utf-8", db["charset"])
+	}
+
+	// A stored couchdb choice wins the pre-fill (DB wins over env); the live
+	// backend is still sqlite, so the path stays.
+	if err := store.SaveCouchDBConfig(ctx, &models.CouchDBConfig{
+		Type: "couchdb", Host: "db.example", Port: 1234, User: "wizuser", Password: "wizpass",
+	}); err != nil {
+		t.Fatalf("SaveCouchDBConfig: %v", err)
+	}
+	db = getDatabase()
+	if db["type"] != "sqlite" {
+		t.Errorf("type = %v, want sqlite (the live backend doesn't change at runtime)", db["type"])
+	}
+	if db["host"] != "db.example" || db["port"] != float64(1234) || db["user"] != "wizuser" {
+		t.Errorf("stored pre-fill = host %v / port %v / user %v, want the row's values", db["host"], db["port"], db["user"])
+	}
+	if db["pass"] != "••••••" || db["pass_set"] != true {
+		t.Errorf("masked pass = %v / pass_set %v, want •••••• / true", db["pass"], db["pass_set"])
+	}
+
+	// The switch-back row (type sqlite) drops out of the pre-fill: the
+	// environment values return (its password still masks).
+	if err := store.SaveCouchDBConfig(ctx, &models.CouchDBConfig{Type: "sqlite"}); err != nil {
+		t.Fatalf("SaveCouchDBConfig (switch-back): %v", err)
+	}
+	db = getDatabase()
+	if db["host"] != "10.0.0.5" || db["user"] != "envuser" {
+		t.Errorf("env pre-fill after switch-back = host %v / user %v, want the env values", db["host"], db["user"])
+	}
+	if db["pass"] != "••••••" || db["pass_set"] != true {
+		t.Errorf("pass = %v / pass_set %v, want •••••• / true (the env's password)", db["pass"], db["pass_set"])
+	}
+
+	// A stored couchdb row with an empty password pre-fills an unmasked
+	// (empty) field — the wizard will then ask for one.
+	if err := store.SaveCouchDBConfig(ctx, &models.CouchDBConfig{
+		Type: "couchdb", Host: "db2.example", Port: 9999, User: "wizuser2",
+	}); err != nil {
+		t.Fatalf("SaveCouchDBConfig (blank pass): %v", err)
+	}
+	db = getDatabase()
+	if db["host"] != "db2.example" || db["port"] != float64(9999) || db["user"] != "wizuser2" {
+		t.Errorf("pre-fill = host %v / port %v / user %v, want the row's values", db["host"], db["port"], db["user"])
+	}
+	if db["pass"] != "" || db["pass_set"] != false {
+		t.Errorf("pass = %v / pass_set %v, want empty / false (no stored password)", db["pass"], db["pass_set"])
+	}
+}

@@ -1,0 +1,304 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1420 1000" width="1420" height="1000" role="img" aria-labelledby="ttl dsc">
+  <title id="ttl">SimpleLibrary database entity-relationship model</title>
+  <desc id="dsc">A conceptual ER diagram of the ten SimpleLibrary entities (SQLite tables / CouchDB databases), grouped into four colour-coded domain tiers and joined by one-to-many relationships.</desc>
+
+  <style>
+    text { font-family: -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif; }
+    .mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+    .title    { font-size: 23px; font-weight: 700; fill: #16202E; }
+    .subtitle { font-size: 13px; fill: #5B6573; }
+    .legend   { font-size: 12.5px; font-weight: 500; fill: #334155; }
+    .ename    { font-size: 15px; font-weight: 700; fill: #FFFFFF; }
+    .tname    { font-size: 10.5px; font-weight: 500; fill: rgba(255,255,255,0.88); }
+    .f        { font-size: 12px; fill: #1F2937; }
+    .f-pk     { font-size: 12px; font-weight: 700; fill: #111827; }
+    .r        { font-size: 11px; fill: #64748B; text-anchor: end; }
+    .rel      { font-size: 11.5px; font-weight: 600; fill: #475569; text-anchor: middle;
+                paint-order: stroke; stroke: #F6F8FA; stroke-width: 4px; }
+    .relside  { font-size: 11.5px; font-weight: 600; fill: #475569; text-anchor: end;
+                paint-order: stroke; stroke: #F6F8FA; stroke-width: 4px; }
+    .card     { font-size: 11.5px; font-weight: 700; fill: #475569;
+                paint-order: stroke; stroke: #F6F8FA; stroke-width: 4px; }
+    .cardend  { font-size: 11.5px; font-weight: 700; fill: #475569; text-anchor: end;
+                paint-order: stroke; stroke: #F6F8FA; stroke-width: 4px; }
+    .region   { font-size: 12px; font-weight: 700; fill: #6D28D9; }
+    .foot     { font-size: 11px; fill: #64748B; }
+    .link     { stroke: #64748B; stroke-width: 1.6; fill: none; }
+  </style>
+
+  <!-- background -->
+  <rect x="0" y="0" width="1420" height="1000" fill="#F6F8FA"/>
+
+  <!-- title -->
+  <text class="title" x="60" y="52">SimpleLibrary — Database Entity–Relationship Model</text>
+  <text class="subtitle" x="60" y="78">SQLite tables (CouchDB keeps the same ten databases)   ·   colour = domain tier   ·   crow’s foot = one-to-many</text>
+
+  <!-- legend -->
+  <g>
+    <rect x="60" y="100" width="16" height="16" rx="4" fill="#2563EB"/>
+    <text class="legend" x="84" y="113">Content — Book · Shelf · Container</text>
+    <rect x="300" y="100" width="16" height="16" rx="4" fill="#0E7C6B"/>
+    <text class="legend" x="324" y="113">Circulation — Book Transaction</text>
+    <rect x="560" y="100" width="16" height="16" rx="4" fill="#C2410C"/>
+    <text class="legend" x="584" y="113">LED hardware — Controller · Mapping</text>
+    <rect x="880" y="100" width="16" height="16" rx="4" fill="#6D28D9"/>
+    <text class="legend" x="904" y="113">System — standalone · singletons</text>
+  </g>
+
+  <!-- ============ CONNECTORS (drawn first so boxes sit on top) ============ -->
+
+  <!-- C1 Shelf -> Container (vertical) -->
+  <g>
+    <line class="link" x1="890" y1="355" x2="890" y2="399"/>
+    <line class="link" x1="877" y1="355" x2="903" y2="355"/>
+    <line class="link" x1="890" y1="399" x2="877" y2="415"/>
+    <line class="link" x1="890" y1="399" x2="890" y2="415"/>
+    <line class="link" x1="890" y1="399" x2="903" y2="415"/>
+    <text class="cardend" x="862" y="350">1</text>
+    <text class="card" x="906" y="410">N</text>
+    <text class="relside" x="872" y="384">grid of cells</text>
+  </g>
+
+  <!-- C3 LEDController -> LEDMapping (horizontal) -->
+  <g>
+    <line class="link" x1="310" y1="525" x2="404" y2="525"/>
+    <line class="link" x1="310" y1="512" x2="310" y2="538"/>
+    <line class="link" x1="404" y1="525" x2="420" y2="512"/>
+    <line class="link" x1="404" y1="525" x2="420" y2="525"/>
+    <line class="link" x1="404" y1="525" x2="420" y2="538"/>
+    <text class="cardend" x="300" y="516">1</text>
+    <text class="card" x="424" y="516">N</text>
+    <text class="rel" x="365" y="547">drives</text>
+  </g>
+
+  <!-- C2 Container -> LEDMapping (horizontal) -->
+  <g>
+    <line class="link" x1="676" y1="525" x2="770" y2="525"/>
+    <line class="link" x1="770" y1="512" x2="770" y2="538"/>
+    <line class="link" x1="676" y1="525" x2="660" y2="512"/>
+    <line class="link" x1="676" y1="525" x2="660" y2="525"/>
+    <line class="link" x1="676" y1="525" x2="660" y2="538"/>
+    <text class="cardend" x="652" y="516">N</text>
+    <text class="card" x="774" y="516">1</text>
+    <text class="rel" x="716" y="547">mapped · ≤ 8</text>
+  </g>
+
+  <!-- C4 Container -> Book (horizontal) -->
+  <g>
+    <line class="link" x1="1010" y1="525" x2="1104" y2="525"/>
+    <line class="link" x1="1010" y1="512" x2="1010" y2="538"/>
+    <line class="link" x1="1104" y1="525" x2="1120" y2="512"/>
+    <line class="link" x1="1104" y1="525" x2="1120" y2="525"/>
+    <line class="link" x1="1104" y1="525" x2="1120" y2="538"/>
+    <text class="cardend" x="1002" y="516">1</text>
+    <text class="card" x="1124" y="516">N</text>
+    <text class="rel" x="1065" y="547">holds</text>
+  </g>
+
+  <!-- C5 Book -> BookTransaction (vertical) -->
+  <g>
+    <line class="link" x1="1240" y1="630" x2="1240" y2="719"/>
+    <line class="link" x1="1227" y1="630" x2="1253" y2="630"/>
+    <line class="link" x1="1240" y1="719" x2="1227" y2="735"/>
+    <line class="link" x1="1240" y1="719" x2="1240" y2="735"/>
+    <line class="link" x1="1240" y1="719" x2="1253" y2="735"/>
+    <text class="cardend" x="1228" y="624">1</text>
+    <text class="cardend" x="1228" y="729">N</text>
+    <text class="relside" x="1228" y="688">history</text>
+  </g>
+
+  <!-- C6 Container self-reference (span) -->
+  <g>
+    <path class="link" d="M770,482 L714,482 L714,448 L754,448"/>
+    <line class="link" x1="770" y1="473" x2="770" y2="489"/>
+    <line class="link" x1="754" y1="448" x2="770" y2="435"/>
+    <line class="link" x1="754" y1="448" x2="770" y2="448"/>
+    <line class="link" x1="754" y1="448" x2="770" y2="461"/>
+    <text class="rel" x="726" y="431">span</text>
+  </g>
+
+  <!-- ============ SYSTEM REGION (standalone / singleton) ============ -->
+  <rect x="50" y="692" width="1030" height="244" rx="12" fill="#F4EFFB" stroke="#C9B6E8" stroke-width="1" stroke-dasharray="4 4"/>
+  <text class="region" x="68" y="714">System &amp; config — no foreign keys (standalone records + singleton config rows)</text>
+
+  <!-- ============ ENTITIES ============ -->
+
+  <!-- ===== Shelf (Content / blue) ===== -->
+  <g>
+    <rect x="770" y="150" width="240" height="205" rx="9" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.5"/>
+    <path d="M770,159 Q770,150 779,150 L1001,150 Q1010,150 1010,159 L1010,186 L770,186 Z" fill="#2563EB"/>
+    <text class="ename" x="786" y="173">Shelf</text>
+    <text class="tname" x="1002" y="173" text-anchor="end">shelves</text>
+    <rect x="781" y="199" width="6" height="6" rx="1.5" fill="#2563EB"/>
+    <text class="f-pk mono" x="794" y="208">shelf_uuid</text>
+    <text class="r" x="1002" y="208">PK</text>
+    <text class="f mono" x="794" y="232">letter</text>
+    <text class="r" x="1002" y="232">A–Z</text>
+    <text class="f mono" x="794" y="256">description</text>
+    <text class="r" x="1002" y="256">label</text>
+    <text class="f mono" x="794" y="280">grid_rows × grid_columns</text>
+    <text class="r" x="1002" y="280">grid</text>
+    <text class="f mono" x="794" y="304">tab_order</text>
+    <text class="r" x="1002" y="304">tab sequence</text>
+  </g>
+
+  <!-- ===== LED Controller (LED / orange) ===== -->
+  <g>
+    <rect x="70" y="420" width="240" height="210" rx="9" fill="#FFFFFF" stroke="#C2410C" stroke-width="1.5"/>
+    <path d="M70,429 Q70,420 79,420 L301,420 Q310,420 310,429 L310,456 L70,456 Z" fill="#C2410C"/>
+    <text class="ename" x="86" y="443">LED Controller</text>
+    <text class="tname" x="302" y="443" text-anchor="end">led_controllers</text>
+    <rect x="81" y="469" width="6" height="6" rx="1.5" fill="#C2410C"/>
+    <text class="f-pk mono" x="94" y="478">controller_uuid</text>
+    <text class="r" x="302" y="478">PK</text>
+    <text class="f mono" x="94" y="502">name</text>
+    <text class="f mono" x="94" y="526">controller_type</text>
+    <text class="r" x="302" y="526">wled / manual</text>
+    <text class="f mono" x="94" y="550">connected</text>
+    <text class="r" x="302" y="550">bool</text>
+    <text class="f mono" x="94" y="574">pixel_count</text>
+    <text class="r" x="302" y="574">count</text>
+    <text class="f mono" x="94" y="598">confirmed_outputs</text>
+    <text class="r" x="302" y="598">JSON</text>
+  </g>
+
+  <!-- ===== LED Mapping (LED / orange) ===== -->
+  <g>
+    <rect x="420" y="420" width="240" height="210" rx="9" fill="#FFFFFF" stroke="#C2410C" stroke-width="1.5"/>
+    <path d="M420,429 Q420,420 429,420 L651,420 Q660,420 660,429 L660,456 L420,456 Z" fill="#C2410C"/>
+    <text class="ename" x="436" y="443">LED Mapping</text>
+    <text class="tname" x="652" y="443" text-anchor="end">led_mappings</text>
+    <rect x="431" y="469" width="6" height="6" rx="1.5" fill="#C2410C"/>
+    <text class="f-pk mono" x="444" y="478">mapping_uuid</text>
+    <text class="r" x="652" y="478">PK</text>
+    <text class="f mono" x="444" y="502">belongs_to_container</text>
+    <text class="r" x="652" y="502" fill="#2563EB">→ Container</text>
+    <text class="f mono" x="444" y="526">controller_uuid</text>
+    <text class="r" x="652" y="526" fill="#C2410C">→ LED Controller</text>
+    <text class="f mono" x="444" y="550">pixel_start / pixel_end</text>
+    <text class="r" x="652" y="550">range</text>
+    <text class="f mono" x="444" y="574">output</text>
+    <text class="r" x="652" y="574">WLED output</text>
+  </g>
+
+  <!-- ===== Container (Content / blue) — hub ===== -->
+  <g>
+    <rect x="770" y="420" width="240" height="210" rx="9" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.5"/>
+    <path d="M770,429 Q770,420 779,420 L1001,420 Q1010,420 1010,429 L1010,456 L770,456 Z" fill="#2563EB"/>
+    <text class="ename" x="786" y="443">Container</text>
+    <text class="tname" x="1002" y="443" text-anchor="end">containers</text>
+    <rect x="781" y="469" width="6" height="6" rx="1.5" fill="#2563EB"/>
+    <text class="f-pk mono" x="794" y="478">container_uuid</text>
+    <text class="r" x="1002" y="478">PK</text>
+    <text class="f mono" x="794" y="502">belongs_to_shelf</text>
+    <text class="r" x="1002" y="502" fill="#2563EB">→ Shelf</text>
+    <text class="f mono" x="794" y="526">display_label</text>
+    <text class="r" x="1002" y="526">A-1</text>
+    <text class="f mono" x="794" y="550">grid_row / grid_column</text>
+    <text class="r" x="1002" y="550">cell</text>
+    <text class="f mono" x="794" y="574">spanned_by</text>
+    <text class="r" x="1002" y="574" fill="#2563EB">→ Container (span)</text>
+    <text class="f mono" x="794" y="598">width / height / depth</text>
+    <text class="r" x="1002" y="598">mm</text>
+  </g>
+
+  <!-- ===== Book (Content / blue) ===== -->
+  <g>
+    <rect x="1120" y="420" width="240" height="210" rx="9" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.5"/>
+    <path d="M1120,429 Q1120,420 1129,420 L1351,420 Q1360,420 1360,429 L1360,456 L1120,456 Z" fill="#2563EB"/>
+    <text class="ename" x="1136" y="443">Book</text>
+    <text class="tname" x="1352" y="443" text-anchor="end">books</text>
+    <rect x="1131" y="469" width="6" height="6" rx="1.5" fill="#2563EB"/>
+    <text class="f-pk mono" x="1144" y="478">book_uuid</text>
+    <text class="r" x="1352" y="478">PK</text>
+    <text class="f mono" x="1144" y="502">isbn13</text>
+    <text class="r" x="1352" y="502">unique</text>
+    <text class="f mono" x="1144" y="526">title</text>
+    <text class="f mono" x="1144" y="550">authors</text>
+    <text class="f mono" x="1144" y="574">is_checked_in</text>
+    <text class="r" x="1352" y="574">bool</text>
+    <text class="f mono" x="1144" y="598">last_location</text>
+    <text class="r" x="1352" y="598" fill="#2563EB">→ Container</text>
+  </g>
+
+  <!-- ===== Book Transaction (Circulation / teal) ===== -->
+  <g>
+    <rect x="1120" y="735" width="240" height="180" rx="9" fill="#FFFFFF" stroke="#0E7C6B" stroke-width="1.5"/>
+    <path d="M1120,744 Q1120,735 1129,735 L1351,735 Q1360,735 1360,744 L1360,771 L1120,771 Z" fill="#0E7C6B"/>
+    <text class="ename" x="1136" y="758">Book Transaction</text>
+    <text class="tname" x="1352" y="758" text-anchor="end">transactions</text>
+    <rect x="1131" y="784" width="6" height="6" rx="1.5" fill="#0E7C6B"/>
+    <text class="f-pk mono" x="1144" y="793">transaction_uuid</text>
+    <text class="r" x="1352" y="793">PK</text>
+    <text class="f mono" x="1144" y="817">book_uuid</text>
+    <text class="r" x="1352" y="817" fill="#2563EB">→ Book</text>
+    <text class="f mono" x="1144" y="841">type</text>
+    <text class="r" x="1352" y="841">checkin / …</text>
+    <text class="f mono" x="1144" y="865">user</text>
+    <text class="f mono" x="1144" y="889">timestamp</text>
+  </g>
+
+  <!-- ===== User (System / violet) ===== -->
+  <g>
+    <rect x="70" y="735" width="210" height="180" rx="9" fill="#FFFFFF" stroke="#6D28D9" stroke-width="1.5"/>
+    <path d="M70,744 Q70,735 79,735 L271,735 Q280,735 280,744 L280,771 L70,771 Z" fill="#6D28D9"/>
+    <text class="ename" x="86" y="758">User</text>
+    <text class="tname" x="272" y="758" text-anchor="end">users</text>
+    <rect x="81" y="784" width="6" height="6" rx="1.5" fill="#6D28D9"/>
+    <text class="f-pk mono" x="94" y="793">user_uuid</text>
+    <text class="r" x="272" y="793">PK</text>
+    <text class="f mono" x="94" y="817">username</text>
+    <text class="r" x="272" y="817">unique</text>
+    <text class="f mono" x="94" y="841">email_address</text>
+    <text class="f mono" x="94" y="865">permission_level</text>
+    <text class="r" x="272" y="865">role</text>
+  </g>
+
+  <!-- ===== System Log (System / violet) ===== -->
+  <g>
+    <rect x="330" y="735" width="210" height="180" rx="9" fill="#FFFFFF" stroke="#6D28D9" stroke-width="1.5"/>
+    <path d="M330,744 Q330,735 339,735 L531,735 Q540,735 540,744 L540,771 L330,771 Z" fill="#6D28D9"/>
+    <text class="ename" x="346" y="758">System Log</text>
+    <text class="tname" x="532" y="758" text-anchor="end">system_logs</text>
+    <rect x="341" y="784" width="6" height="6" rx="1.5" fill="#6D28D9"/>
+    <text class="f-pk mono" x="354" y="793">log_uuid</text>
+    <text class="r" x="532" y="793">PK</text>
+    <text class="f mono" x="354" y="817">type</text>
+    <text class="f mono" x="354" y="841">notes</text>
+    <text class="f mono" x="354" y="865">timestamp</text>
+  </g>
+
+  <!-- ===== Library Config (System / violet) ===== -->
+  <g>
+    <rect x="590" y="735" width="210" height="180" rx="9" fill="#FFFFFF" stroke="#6D28D9" stroke-width="1.5"/>
+    <path d="M590,744 Q590,735 599,735 L791,735 Q800,735 800,744 L800,771 L590,771 Z" fill="#6D28D9"/>
+    <text class="ename" x="606" y="758">Library Config</text>
+    <text class="tname" x="792" y="758" text-anchor="end">library_config</text>
+    <rect x="601" y="784" width="6" height="6" rx="1.5" fill="#6D28D9"/>
+    <text class="f-pk mono" x="614" y="793">id</text>
+    <text class="r" x="792" y="793">PK · id = 1</text>
+    <text class="f mono" x="614" y="817">library_name</text>
+    <text class="f mono" x="614" y="841">timezone</text>
+    <text class="f mono" x="614" y="865">setup_complete</text>
+    <text class="r" x="792" y="865">bool</text>
+  </g>
+
+  <!-- ===== WLED Settings (System / violet) ===== -->
+  <g>
+    <rect x="850" y="735" width="210" height="180" rx="9" fill="#FFFFFF" stroke="#6D28D9" stroke-width="1.5"/>
+    <path d="M850,744 Q850,735 859,735 L1051,735 Q1060,735 1060,744 L1060,771 L850,771 Z" fill="#6D28D9"/>
+    <text class="ename" x="866" y="758">WLED Settings</text>
+    <text class="tname" x="1052" y="758" text-anchor="end">wled_settings</text>
+    <rect x="861" y="784" width="6" height="6" rx="1.5" fill="#6D28D9"/>
+    <text class="f-pk mono" x="874" y="793">id</text>
+    <text class="r" x="1052" y="793">PK · id = 1</text>
+    <text class="f mono" x="874" y="817">global_brightness</text>
+    <text class="r" x="1052" y="817">0–255</text>
+    <text class="f mono" x="874" y="841">highlight_color_*</text>
+    <text class="f mono" x="874" y="865">status_color_*</text>
+  </g>
+
+  <!-- footer -->
+  <text class="foot" x="60" y="958">Foreign keys are enforced in application logic (e.g. Book.location is enriched at response time, not stored). The retired book_inbox staging table is not shown.</text>
+  <text class="foot" x="60" y="976">confirmed_outputs is embedded JSON on LED Controller (not a separate table). library_config and wled_settings are singleton rows seeded at id = 1.</text>
+</svg>

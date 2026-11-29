@@ -62,10 +62,8 @@ func (s *HTTPServer) handleGetSettings(w http.ResponseWriter, r *http.Request) {
 			"checkin_auto_navigate":       dbConfig.CheckInAutoNavigate,
 			"spine_display":               spineDisplay,
 		},
-		"database": map[string]any{
-			"type": s.store.BackendType(),
-		},
-		"wled": s.wledSettingsMap(),
+		"database": s.databaseSettingsMap(r.Context()),
+		"wled":     s.wledSettingsMap(),
 		"mdns": map[string]any{
 			"enabled":            s.cfg.MDNS.Enabled,
 			"instance_name":      s.cfg.MDNS.InstanceName,
@@ -161,12 +159,13 @@ func (s *HTTPServer) handleUpdateLibrarySettings(w http.ResponseWriter, r *http.
 // the field names the frontend expects.
 func (s *HTTPServer) wledSettingsMap() map[string]any {
 	return map[string]any{
-		"brightness":         s.cfg.WLED.GlobalBrightness,
-		"color_locate":       s.cfg.WLED.HighlightColorLocate,
-		"color_return":       s.cfg.WLED.HighlightColorReturn,
-		"highlight_duration": s.cfg.WLED.HighlightDuration,
-		"color_missing":      s.cfg.WLED.StatusColorMissing,
-		"color_override":     s.cfg.WLED.StatusColorOverride,
+		"brightness":              s.cfg.WLED.GlobalBrightness,
+		"color_locate":            s.cfg.WLED.HighlightColorLocate,
+		"color_return":            s.cfg.WLED.HighlightColorReturn,
+		"colour_suggested_return": s.cfg.WLED.HighlightColourSuggestedReturn,
+		"highlight_duration":      s.cfg.WLED.HighlightDuration,
+		"color_missing":           s.cfg.WLED.StatusColorMissing,
+		"color_override":          s.cfg.WLED.StatusColorOverride,
 	}
 }
 
@@ -179,12 +178,13 @@ func (s *HTTPServer) handleUpdateWLEDSettings(w http.ResponseWriter, r *http.Req
 	}
 
 	var req struct {
-		Brightness        int    `json:"brightness"`
-		ColorLocate       string `json:"color_locate"`
-		ColorReturn       string `json:"color_return"`
-		HighlightDuration int    `json:"highlight_duration"`
-		ColorMissing      string `json:"color_missing"`
-		ColorOverride     string `json:"color_override"`
+		Brightness            int    `json:"brightness"`
+		ColorLocate           string `json:"color_locate"`
+		ColorReturn           string `json:"color_return"`
+		ColourSuggestedReturn string `json:"colour_suggested_return"`
+		HighlightDuration     int    `json:"highlight_duration"`
+		ColorMissing          string `json:"color_missing"`
+		ColorOverride         string `json:"color_override"`
 	}
 
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
@@ -196,13 +196,14 @@ func (s *HTTPServer) handleUpdateWLEDSettings(w http.ResponseWriter, r *http.Req
 	// keep the current value), then persist the full row to the database. The
 	// runtime config is only updated once the save has succeeded.
 	settings := &models.WLEDSettings{
-		ID:                   1,
-		GlobalBrightness:     s.cfg.WLED.GlobalBrightness,
-		HighlightColorLocate: s.cfg.WLED.HighlightColorLocate,
-		HighlightColorReturn: s.cfg.WLED.HighlightColorReturn,
-		HighlightDuration:    s.cfg.WLED.HighlightDuration,
-		StatusColorMissing:   s.cfg.WLED.StatusColorMissing,
-		StatusColorOverride:  s.cfg.WLED.StatusColorOverride,
+		ID:                             1,
+		GlobalBrightness:               s.cfg.WLED.GlobalBrightness,
+		HighlightColorLocate:           s.cfg.WLED.HighlightColorLocate,
+		HighlightColorReturn:           s.cfg.WLED.HighlightColorReturn,
+		HighlightColourSuggestedReturn: s.cfg.WLED.HighlightColourSuggestedReturn,
+		HighlightDuration:              s.cfg.WLED.HighlightDuration,
+		StatusColorMissing:             s.cfg.WLED.StatusColorMissing,
+		StatusColorOverride:            s.cfg.WLED.StatusColorOverride,
 	}
 	if req.Brightness > 0 {
 		settings.GlobalBrightness = req.Brightness
@@ -212,6 +213,9 @@ func (s *HTTPServer) handleUpdateWLEDSettings(w http.ResponseWriter, r *http.Req
 	}
 	if req.ColorReturn != "" {
 		settings.HighlightColorReturn = req.ColorReturn
+	}
+	if req.ColourSuggestedReturn != "" {
+		settings.HighlightColourSuggestedReturn = req.ColourSuggestedReturn
 	}
 	if req.HighlightDuration > 0 {
 		settings.HighlightDuration = req.HighlightDuration
@@ -234,6 +238,7 @@ func (s *HTTPServer) handleUpdateWLEDSettings(w http.ResponseWriter, r *http.Req
 	s.cfg.WLED.GlobalBrightness = settings.GlobalBrightness
 	s.cfg.WLED.HighlightColorLocate = settings.HighlightColorLocate
 	s.cfg.WLED.HighlightColorReturn = settings.HighlightColorReturn
+	s.cfg.WLED.HighlightColourSuggestedReturn = settings.HighlightColourSuggestedReturn
 	s.cfg.WLED.HighlightDuration = settings.HighlightDuration
 	s.cfg.WLED.StatusColorMissing = settings.StatusColorMissing
 	s.cfg.WLED.StatusColorOverride = settings.StatusColorOverride
@@ -252,9 +257,10 @@ func (s *HTTPServer) handleUpdateWLEDSettings(w http.ResponseWriter, r *http.Req
 		s.wsServer.broadcast("wled_settings_updated", s.wledSettingsMap())
 	}
 
-	log.Printf("WLED settings updated: brightness=%d, locate=%s, return=%s, duration=%ds, missing=%s, override=%s",
+	log.Printf("WLED settings updated: brightness=%d, locate=%s, return=%s, suggestedReturn=%s, duration=%ds, missing=%s, override=%s",
 		settings.GlobalBrightness, settings.HighlightColorLocate,
-		settings.HighlightColorReturn, settings.HighlightDuration,
+		settings.HighlightColorReturn, settings.HighlightColourSuggestedReturn,
+		settings.HighlightDuration,
 		settings.StatusColorMissing, settings.StatusColorOverride)
 
 	jsonResponse(w, 200, APIResponse{Success: true})

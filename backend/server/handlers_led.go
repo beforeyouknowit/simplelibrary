@@ -1484,12 +1484,15 @@ func (s *HTTPServer) handleScanWLEDNetwork(w http.ResponseWriter, r *http.Reques
 }
 
 // handleHeldHighlights lights the LED strips of the given containers with a
-// gentle 2 Hz brightness pulse in the persisted color_return colour — the
-// "highlight available" cue for the fit-suggestion and return-confirmation
-// flows: the user is reading the modal and walking to the
-// shelf, so the light stays on (pulsing) until released rather than running
-// a timed wave that expires while they decide. It replaces any previously-
-// held highlights.
+// gentle 2 Hz brightness pulse — the "highlight available" cue for the
+// fit-suggestion and return-confirmation flows: the user is reading the modal
+// and walking to the shelf, so the light stays on (pulsing) until released
+// rather than running a timed wave that expires while they decide. It
+// replaces any previously-held highlights.
+//
+// The pulse colour comes from the request's kind (ticket 74): "suggestion" →
+// the persisted colour_suggested_return; anything else (absent/unknown, the
+// pre-split clients) → the persisted color_return.
 //
 // Response data: { lit: [container_uuid, ...] } — the subset that actually
 // has a strip on a registered controller (the client can mark exactly those
@@ -1503,15 +1506,25 @@ func (s *HTTPServer) handleHeldHighlights(w http.ResponseWriter, r *http.Request
 
 	var req struct {
 		ContainerUUIDs []string `json:"container_uuids"`
+		Kind           string   `json:"kind"` // "suggestion" | "return" (absent/unknown → return)
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		jsonResponse(w, 400, APIResponse{Success: false, Error: "invalid JSON"})
 		return
 	}
 
+	// The held light's colour follows the flow: fit suggestions pulse in the
+	// persisted colour_suggested_return, returns in the persisted
+	// color_return (the pre-split default for absent/unknown kinds).
+	heldKind := wled.NormaliseHeldKind(req.Kind)
+	colour := s.cfg.WLED.HighlightColorReturn
+	if heldKind == wled.HeldContextSuggestion {
+		colour = s.cfg.WLED.HighlightColourSuggestedReturn
+	}
+
 	lit := []string{}
 	if s.wled != nil {
-		lit = s.wled.StartHeldHighlights(req.ContainerUUIDs, s.cfg.WLED.HighlightColorReturn)
+		lit = s.wled.StartHeldHighlights(req.ContainerUUIDs, colour, heldKind)
 	}
 
 	if s.wsServer != nil {
@@ -1519,8 +1532,9 @@ func (s *HTTPServer) handleHeldHighlights(w http.ResponseWriter, r *http.Request
 			s.wsServer.broadcast("led_highlight_active", map[string]any{
 				"kind":           wled.HighlightKindHeld,
 				"container_uuid": uuid,
+				"context":        heldKind,
 				"duration":       int(wled.HeldBackstop.Seconds()),
-				"color_hex":      s.cfg.WLED.HighlightColorReturn,
+				"color_hex":      colour,
 			})
 		}
 	}

@@ -35,6 +35,12 @@ type Store interface {
 	GetWLEDSettings(ctx context.Context) (*models.WLEDSettings, error)
 	SaveWLEDSettings(ctx context.Context, settings *models.WLEDSettings) error
 
+	// --- CouchDB Connection Config (the setup wizard's backend choice; DB wins over env at boot) ---
+	// GetCouchDBConfig returns the persisted row, or (nil, nil) when the wizard
+	// has never saved a choice (the environment governs).
+	GetCouchDBConfig(ctx context.Context) (*models.CouchDBConfig, error)
+	SaveCouchDBConfig(ctx context.Context, config *models.CouchDBConfig) error
+
 	// --- Books ---
 	CreateBook(ctx context.Context, book *models.Book) error
 	GetBookByUUID(ctx context.Context, uuid string) (*models.Book, error)

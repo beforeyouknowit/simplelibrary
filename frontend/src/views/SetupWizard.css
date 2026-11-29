@@ -181,6 +181,96 @@
     display: block; font-size: 0.9rem; color: var(--color-text-muted); margin-bottom: 0.3rem;
   }
 
+/* --- Refined database step --- */
+
+/* The live-backend badge: the honest "where does the change take effect"
+   anchor at the top of the step (the running engine, never the choice). */
+.wizard-page .db-badge {
+    display: inline-block;
+    padding: 0.3rem 0.8rem;
+    border-radius: 999px;
+    background: var(--color-bg-inset);
+    border: 1px solid var(--color-border-strong);
+    font-size: 0.8rem;
+    color: var(--color-text-muted);
+    margin-bottom: 1rem;
+}
+
+.wizard-page .db-badge strong {
+    color: var(--color-text-heading);
+    font-weight: 600;
+}
+
+/* The SQLite view: a non-editable box for the server-resolved file path. */
+.wizard-page .db-step .form-group input[type="text"]:disabled {
+    background: var(--color-bg-inset);
+    color: var(--color-text-muted);
+    cursor: default;
+}
+
+/* The CouchDB form: host+port over user+password. */
+.wizard-page .db-form {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 1rem;
+    margin-bottom: 1rem;
+    text-align: left;
+}
+
+.wizard-page .db-form .form-group {
+    margin-bottom: 1rem;
+}
+
+/* Inline D6 field errors (the hard gate, made visible). */
+.wizard-page .form-group .field-error-input {
+    border-color: var(--color-danger);
+}
+
+.wizard-page .field-error {
+    margin: 0.3rem 0 0;
+    font-size: 0.8rem;
+    color: var(--color-danger);
+}
+
+/* The check connection button + its result, side by side. */
+.wizard-page .db-verify-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+    min-height: 2.2rem; /* keeps the layout stable when the status appears */
+}
+
+.wizard-page .verify-status {
+    font-size: 0.85rem;
+    max-width: 340px;
+    text-align: left;
+}
+
+.wizard-page .verify-status--ok {
+    color: var(--color-success-strong);
+}
+
+.wizard-page .verify-status--fail {
+    color: var(--color-danger);
+}
+
+.wizard-page .checkbox-label--inline {
+    margin-top: 0.5rem;
+    margin-bottom: 0;
+}
+
+.wizard-page .db-hint {
+    margin: 0.3rem 0;
+    font-size: 0.8rem;
+    color: var(--color-text-muted);
+}
+
+.wizard-page .db-hint--warn {
+    color: var(--color-info);
+}
+
 /* --- Import Existing Library pane --- */
 
 .wizard-page .import-alt-hint {

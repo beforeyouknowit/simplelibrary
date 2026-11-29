@@ -71,16 +71,17 @@ describe('FitSuggestionPanel', () => {
   it('fires the held highlights for the revealed chips when visible', async () => {
     renderPanel({ suggestions: sugs });
     await waitFor(() =>
-      expect(startHeldHighlights).toHaveBeenCalledWith(['c1', 'c2', 'c3']),
+      // The "suggestion" kind (ticket 74) selects the suggestion pulse colour.
+      expect(startHeldHighlights).toHaveBeenCalledWith(['c1', 'c2', 'c3'], 'suggestion'),
     );
   });
 
   it('re-fires with ALL candidates when the list is expanded', async () => {
     const { container } = renderPanel({ suggestions: sugs });
-    await waitFor(() => expect(startHeldHighlights).toHaveBeenCalledWith(['c1', 'c2', 'c3']));
+    await waitFor(() => expect(startHeldHighlights).toHaveBeenCalledWith(['c1', 'c2', 'c3'], 'suggestion'));
     await fireEvent.click(container.querySelector('.fsp-more'));
     await waitFor(() =>
-      expect(startHeldHighlights).toHaveBeenLastCalledWith(['c1', 'c2', 'c3', 'c4', 'c5']),
+      expect(startHeldHighlights).toHaveBeenLastCalledWith(['c1', 'c2', 'c3', 'c4', 'c5'], 'suggestion'),
     );
   });
 

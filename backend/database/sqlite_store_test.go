@@ -1297,3 +1297,96 @@ func TestSQLiteStore_ShelfTabOrderRoundTrip(t *testing.T) {
 		t.Errorf("ListShelves tab_order = %d, want 9", listed[0].TabOrder)
 	}
 }
+
+// The couchdb_config singleton is never seeded: a freshly bootstrapped
+// database reports (nil, nil) until the setup wizard makes a choice, and
+// every field round-trips through a save (the singleton stays at id = 1).
+func TestSQLiteStore_CouchDBConfig(t *testing.T) {
+	store := newTestStore(t)
+	ctx := context.Background()
+	defer store.Close(ctx)
+
+	got, err := store.GetCouchDBConfig(ctx)
+	if err != nil {
+		t.Fatalf("GetCouchDBConfig (absent) failed: %v", err)
+	}
+	if got != nil {
+		t.Fatalf("GetCouchDBConfig (absent) = %+v, want nil (never seeded)", got)
+	}
+
+	if err := store.SaveCouchDBConfig(ctx, &models.CouchDBConfig{
+		Type: "couchdb", Host: "10.0.0.5", Port: 5985, User: "admin", Password: "secret",
+	}); err != nil {
+		t.Fatalf("SaveCouchDBConfig failed: %v", err)
+	}
+	got, err = store.GetCouchDBConfig(ctx)
+	if err != nil {
+		t.Fatalf("GetCouchDBConfig after save failed: %v", err)
+	}
+	if got == nil {
+		t.Fatal("row vanished after save")
+	}
+	if got.ID != 1 {
+		t.Errorf("ID = %d, want 1 (singleton)", got.ID)
+	}
+	if got.Type != "couchdb" || got.Host != "10.0.0.5" || got.Port != 5985 ||
+		got.User != "admin" || got.Password != "secret" {
+		t.Errorf("round-trip mismatch: %+v", got)
+	}
+
+	// Switch-back: type sqlite with the credentials nulled.
+	got.Type = "sqlite"
+	got.Host, got.Port, got.User, got.Password = "", 0, "", ""
+	if err := store.SaveCouchDBConfig(ctx, got); err != nil {
+		t.Fatalf("SaveCouchDBConfig (switch-back) failed: %v", err)
+	}
+	again, err := store.GetCouchDBConfig(ctx)
+	if err != nil {
+		t.Fatalf("GetCouchDBConfig after switch-back failed: %v", err)
+	}
+	if again == nil {
+		t.Fatal("row vanished after switch-back save")
+	}
+	if again.ID != 1 || again.Type != "sqlite" || again.Host != "" ||
+		again.Port != 0 || again.User != "" || again.Password != "" {
+		t.Errorf("switch-back mismatch: %+v", again)
+	}
+}
+
+// A database file from before the couchdb_config table existed (a
+// non-development boot never auto-migrates an existing file) must be
+// treated as "no choice yet" — (nil, nil), not an error.
+func TestSQLiteStore_CouchDBConfigMissingTable(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "old.db")
+
+	raw, err := sql.Open("sqlite3", path)
+	if err != nil {
+		t.Fatalf("open raw sqlite: %v", err)
+	}
+	if _, err := raw.Exec(`CREATE TABLE books (book_uuid TEXT PRIMARY KEY)`); err != nil {
+		t.Fatalf("seed a table: %v", err)
+	}
+	raw.Close()
+
+	store, err := database.NewStore(&simplelib.Config{
+		AppEnv: simplelib.AppEnvDevelopment,
+		Database: simplelib.DatabaseConfig{
+			Type:   "sqlite",
+			SQLite: simplelib.SQLiteConfig{Path: path},
+		},
+	})
+	if err != nil {
+		t.Fatalf("NewStore: %v", err)
+	}
+	defer store.Close(context.Background())
+	// Deliberately no Initialize — a non-dev boot would not migrate.
+
+	got, err := store.GetCouchDBConfig(context.Background())
+	if err != nil {
+		t.Fatalf("GetCouchDBConfig on a missing table = %v, want (nil, nil)", err)
+	}
+	if got != nil {
+		t.Fatalf("GetCouchDBConfig on a missing table = %+v, want nil", got)
+	}
+}

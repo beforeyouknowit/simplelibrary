@@ -33,7 +33,7 @@
     // resolution (return / decide-later) or the server's bounded backstop —
     // the user may close the modal and go look at the destination on the
     // Shelves canvas, which re-seeds the glow from the registry on mount.
-    startHeldHighlights([book.last_location])
+    startHeldHighlights([book.last_location], 'return')
       .catch((err) => console.error('[ReturnConfirmation] failed to light the return destination:', err));
   }
 

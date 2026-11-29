@@ -47,6 +47,15 @@ func main() {
 
 	fmt.Println("Welcome to SimpleLibrary.")
 	fmt.Printf("Application environment: %s\n", cfg.AppEnv)
+
+	// Apply the setup wizard's persisted database-backend choice over the
+	// environment: a row pointing at couchdb switches the engine
+	// + supplies its credentials. Non-fatal — a failure falls back to the
+	// environment config (the wizard is the recovery path). Printed after the
+	// merge so the banner reflects the engine that actually boots.
+	if err := database.BootstrapCouchDBConfig(context.Background(), cfg); err != nil {
+		log.Printf("Warning: couchdb_config bootstrap: %v", err)
+	}
 	fmt.Printf("Database backend: %s\n", cfg.Database.Type)
 
 	// Initialize the pluggable database backend

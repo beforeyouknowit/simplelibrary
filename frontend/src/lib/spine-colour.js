@@ -146,10 +146,17 @@ const STATUS_TOKENS = {
   locating: ['--color-spine-status-locating', '#FFD500'],
   missing: ['--color-spine-status-missing', '#BF0000'],
   override: ['--color-spine-status-override', '#BF5000'],
-  // The held "highlight available" light (fit-suggestion candidates + the
-  // return-confirmation container): mirrors the default color_return setting.
-  held: ['--color-spine-status-held', '#00FF66'],
+  // The held "highlight available" light, split by flow context (ticket 74):
+  // suggestion = fit-suggestion candidates, return = the return-confirmation
+  // / inbox destination. Each mirrors its persisted setting's default, so a
+  // spine/strip and its LED always match within a flow.
+  heldReturn: ['--color-spine-status-held-return', '#00FF66'],
+  heldSuggestion: ['--color-spine-status-held-suggestion', '#00FF66'],
 };
+
+// The two held-highlight contexts (mirrors the backend's HeldContext* values).
+export const HELD_CONTEXT_SUGGESTION = 'suggestion';
+export const HELD_CONTEXT_RETURN = 'return';
 
 // Read one status colour from the CSS tokens (with hard-coded mirrors for
 // non-browser environments, where no stylesheet is applied).
@@ -174,8 +181,20 @@ export function statusColoursFromSettings(wled) {
     locating: resolve('locating', wled?.color_locate),
     missing: resolve('missing', wled?.color_missing),
     override: resolve('override', wled?.color_override),
-    held: resolve('held', wled?.color_return),
+    heldReturn: resolve('heldReturn', wled?.color_return),
+    // Old backends/settings responses carry no suggestion field — the token
+    // (same default) keeps the suggestion flow working unchanged.
+    heldSuggestion: resolve('heldSuggestion', wled?.colour_suggested_return),
   };
+}
+
+// Resolve the held-highlight fill for a flow context (ticket 74): the
+// suggestion colour for suggestion surfaces, the return colour for return
+// surfaces. An absent/unknown context is "return" (the pre-split behaviour),
+// so canvases that never learn a context keep today's look.
+export function heldStatusFill(statusColours, context = HELD_CONTEXT_RETURN) {
+  const colours = statusColours || statusColoursFromSettings(null);
+  return context === HELD_CONTEXT_SUGGESTION ? colours.heldSuggestion : colours.heldReturn;
 }
 
 // Returns the status fill for a book's indicator, or null when no indicator

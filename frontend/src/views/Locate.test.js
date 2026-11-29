@@ -174,8 +174,9 @@ describe('Locate — universal search', () => {
       const saved = JSON.parse(localStorage.getItem('locateQueue'));
       expect(saved.map((b) => b.book_uuid)).toEqual(['b1', 'b2']); // new entry on top
     });
-    // The page never renders a queue section (history is storage-only).
-    expect(view.container.querySelector('.queue-heading')).toBeNull();
+    // The history renders, but only in the idle slot — the search is still
+    // active, so the results table keeps the stage and the block is hidden.
+    expect(view.container.querySelector('.locate-history')).toBeNull();
   });
 
   it('re-locating an already-queued book moves it to the top of the queue', async () => {
@@ -311,21 +312,119 @@ describe('Locate — universal search', () => {
     await waitFor(() => expect(view.container.querySelector('.page-indicator').textContent).toBe('Page 1 of 3 · 120 results'));
   });
 
-  it('keeps the recently-located history in storage, but renders no queue section', async () => {
+  it('renders the Recently located list in the idle slot — newest first, with its last-located time', async () => {
+    const threeDaysAgo = new Date(Date.now() - 3 * 24 * 3600 * 1000).toISOString();
+    localStorage.setItem(
+      'locateQueue',
+      JSON.stringify([
+        { ...BOOK, lastSeen: new Date(Date.now() - 5 * 60 * 1000).toISOString() }, // newest, on top
+        { ...BOOK_NO_HOME, lastSeen: threeDaysAgo },
+      ])
+    );
+    const view = render(Locate);
+    await new Promise((r) => setTimeout(r, 50)); // let onMount settle
+
+    // The history still lives in localStorage…
+    const saved = JSON.parse(localStorage.getItem('locateQueue'));
+    expect(saved.map((b) => b.book_uuid)).toEqual(['b1', 'b2']);
+    // …and the page renders it in the idle slot.
+    expect(view.container.querySelector('.locate-history')).not.toBeNull();
+    expect(view.container.querySelector('.locate-history-title').textContent).toBe('Recently located');
+    expect(view.container.querySelector('.locate-history-count').textContent).toBe('2');
+    const rows = [...view.container.querySelectorAll('.locate-history-row')];
+    expect(rows).toHaveLength(2);
+    // Cover placeholder · title · authors · location · relative time.
+    expect(rows[0].querySelector('.cover-placeholder--locate')).not.toBeNull();
+    expect(rows[0].textContent).toContain('The Test Book');
+    expect(rows[0].textContent).toContain('C-3'); // from the loaded containers map
+    expect(rows[0].textContent).toContain('5m ago');
+    // The home-less snapshot shows as-is (no re-validation) with Unknown.
+    expect(rows[1].textContent).toContain('No Home Book');
+    expect(rows[1].textContent).toContain('Unknown');
+    expect(rows[1].textContent).toContain('3d ago');
+  });
+
+  it('[Clear] empties the history — the block disappears until the next locate', async () => {
+    localStorage.setItem('locateQueue', JSON.stringify([{ ...BOOK, lastSeen: '2026-11-13T10:00:00Z' }]));
+    const view = render(Locate);
+    await new Promise((r) => setTimeout(r, 50)); // let onMount settle
+    expect(view.container.querySelector('.locate-history')).not.toBeNull();
+
+    fireEvent.click(view.container.querySelector('.locate-history-clear'));
+
+    await waitFor(() => expect(view.container.querySelector('.locate-history')).toBeNull());
+    expect(JSON.parse(localStorage.getItem('locateQueue'))).toEqual([]);
+    // The hint still stands in the now-empty idle slot.
+    expect(
+      [...view.container.querySelectorAll('.empty-state--locate')].some((e) =>
+        e.textContent.includes('search box')
+      )
+    ).toBe(true);
+  });
+
+  it('a history row click opens the Book Details modal', async () => {
     localStorage.setItem('locateQueue', JSON.stringify([{ ...BOOK, lastSeen: '2026-11-13T10:00:00Z' }]));
     const view = render(Locate);
     await new Promise((r) => setTimeout(r, 50)); // let onMount settle
 
-    // The history survives in localStorage…
-    const saved = JSON.parse(localStorage.getItem('locateQueue'));
-    expect(saved.map((b) => b.book_uuid)).toEqual(['b1']);
-    // …but the page renders no second table under the search (no heading,
-    // no count footer).
-    expect(view.container.querySelector('.queue-heading')).toBeNull();
-    expect(view.container.querySelector('.queue-count')).toBeNull();
+    const row = view.container.querySelector('.locate-history-row');
+    expect(row).not.toBeNull();
+    expect(view.container.querySelector('.modal-overlay--book-modal')).toBeNull();
+    fireEvent.click(row);
+    await waitFor(() => expect(view.container.querySelector('.modal-overlay--book-modal')).not.toBeNull());
   });
 
-  it('[Open book] opens the shared edit modal for the row', async () => {
+  it('the history row [Locate] re-fires the LED cue, moves the row to the top, and never opens the modal', async () => {
+    const older = new Date(Date.now() - 6 * 3600 * 1000).toISOString();
+    const newer = new Date(Date.now() - 5 * 3600 * 1000).toISOString();
+    localStorage.setItem(
+      'locateQueue',
+      JSON.stringify([
+        { ...BOOK_NO_HOME, lastSeen: older }, // no home — no [Locate] offered
+        { ...BOOK, lastSeen: newer },
+      ])
+    );
+    const view = render(Locate);
+    await new Promise((r) => setTimeout(r, 50)); // let onMount settle
+
+    const rows = () => [...view.container.querySelectorAll('.locate-history-row')];
+    expect(rows()[0].querySelector('.locate-history-locate')).toBeNull();
+    const locateBtn = rows()[1].querySelector('.locate-history-locate');
+    expect(locateBtn).not.toBeNull();
+    fireEvent.click(locateBtn);
+
+    // The LED trigger + the upsert land in the same async handler; poll
+    // both so the persisted queue is settled.
+    await waitFor(() => {
+      expect(locateContainer).toHaveBeenCalledWith('c-3', '#FFD500', 10);
+      const saved = JSON.parse(localStorage.getItem('locateQueue'));
+      expect(saved.map((b) => b.book_uuid)).toEqual(['b1', 'b2']); // b1 moved to the top
+    });
+    // stopPropagation kept the modal closed, and the visible row order
+    // follows the queue.
+    await new Promise((r) => setTimeout(r, 0));
+    expect(view.container.querySelector('.modal-overlay--book-modal')).toBeNull();
+    expect(rows()[0].textContent).toContain('The Test Book');
+  });
+
+  it('hides the history while a search is active, and brings it back when the search is cleared', async () => {
+    searchBooks.mockResolvedValue({ success: true, data: [BOOK] });
+    localStorage.setItem('locateQueue', JSON.stringify([{ ...BOOK, lastSeen: '2026-11-13T10:00:00Z' }]));
+    const view = render(Locate);
+    await new Promise((r) => setTimeout(r, 50)); // let onMount settle
+    expect(view.container.querySelector('.locate-history')).not.toBeNull();
+
+    await typeAndSearch(view, 'test book');
+    await waitFor(() => expect(resultRowFor(view.container, 'The Test Book')).toBeDefined());
+    // The results table takes the stage; the history hides.
+    expect(view.container.querySelector('.locate-history')).toBeNull();
+
+    // (X) → the history returns in the idle slot.
+    fireEvent.click(view.container.querySelector('.search-clear-btn'));
+    await waitFor(() => expect(view.container.querySelector('.locate-history')).not.toBeNull());
+  });
+
+  it('[Book Details] opens the shared edit modal for the row', async () => {
     searchBooks.mockResolvedValue({ success: true, data: [BOOK] });
     const view = render(Locate);
 
@@ -339,7 +438,7 @@ describe('Locate — universal search', () => {
     // The modal starts closed.
     expect(view.container.querySelector('.modal-overlay--book-modal')).toBeNull();
     // The button carries desktop + mobile text spans, so select by class.
-    const openBtn = row.querySelector('.open-book-btn--locate');
+    const openBtn = row.querySelector('.book-details-btn--locate');
     expect(openBtn).not.toBeNull();
     fireEvent.click(openBtn);
 
@@ -376,8 +475,7 @@ describe('Locate — universal search', () => {
 
   it('shows the idle hint with no search, and hides it once a search returns results', async () => {
     searchBooks.mockResolvedValue({ success: true, data: [BOOK] });
-    // A non-empty history must not suppress the hint either (the queue is
-    // storage-only, so the page below the input is the hint or nothing).
+    // A non-empty history renders BELOW the hint — it must not suppress it.
     localStorage.setItem('locateQueue', JSON.stringify([{ ...BOOK_NO_HOME, lastSeen: 'x' }]));
     const view = render(Locate);
     await new Promise((r) => setTimeout(r, 50)); // let onMount settle

@@ -7,7 +7,7 @@
   let settings = $state({
     library: { name: '', timezone: 'UTC', sort_by: 'none', setup_complete: false, fit_clearance_threshold_pct: 10, overflow_removal_mode: 'positional', checkin_auto_navigate: false, spine_display: 'selected' },
     database: { type: '' },
-    wled: { brightness: 128, color_locate: '#FFD500', color_return: '#00FF66', highlight_duration: 10, color_missing: '#BF0000', color_override: '#BF5000' },
+    wled: { brightness: 128, color_locate: '#FFD500', color_return: '#00FF66', colour_suggested_return: '#00FF66', highlight_duration: 10, color_missing: '#BF0000', color_override: '#BF5000' },
     mdns: { enabled: true, instance_name: 'simplelibrary', scan_interval_secs: 30 },
     home_assistant: { host: '', token_set: false },
     cover_cache: { enabled: false, path: './covers', cached_count: 0, ol_cached_count: 0, user_uploaded_count: 0, total_size_bytes: 0 },
@@ -25,6 +25,7 @@
   let wledBrightness = $state(128);
   let colorLocate = $state('#FFD500');
   let colorReturn = $state('#00FF66');
+  let colourSuggestedReturn = $state('#00FF66');
   let highlightDuration = $state(10);
   let colorMissing = $state('#BF0000');
   let colorOverride = $state('#BF5000');
@@ -83,6 +84,7 @@
         settings.wled.brightness = d.wled?.brightness ?? 128;
         settings.wled.color_locate = d.wled?.color_locate || '#FFD500';
         settings.wled.color_return = d.wled?.color_return || '#00FF66';
+        settings.wled.colour_suggested_return = d.wled?.colour_suggested_return || '#00FF66';
         settings.wled.highlight_duration = d.wled?.highlight_duration ?? 10;
         settings.wled.color_missing = d.wled?.color_missing || '#BF0000';
         settings.wled.color_override = d.wled?.color_override || '#BF5000';
@@ -119,6 +121,7 @@
         wledBrightness = settings.wled.brightness;
         colorLocate = settings.wled.color_locate;
         colorReturn = settings.wled.color_return;
+        colourSuggestedReturn = settings.wled.colour_suggested_return;
         highlightDuration = settings.wled.highlight_duration;
         colorMissing = settings.wled.color_missing;
         colorOverride = settings.wled.color_override;
@@ -264,7 +267,7 @@
     </section>
 
     <!-- WLED LED Settings -->
-    <WLEDSettingsPanel {wledBrightness} {colorLocate} {colorReturn} {highlightDuration} {colorMissing} {colorOverride} />
+    <WLEDSettingsPanel {wledBrightness} {colorLocate} {colorReturn} {colourSuggestedReturn} {highlightDuration} {colorMissing} {colorOverride} />
 
     <!-- mDNS Discovery -->
     <section class="settings-section">

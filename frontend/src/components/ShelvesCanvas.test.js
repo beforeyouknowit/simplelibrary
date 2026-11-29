@@ -1973,9 +1973,9 @@ describe('ShelvesCanvas (all-shelves canvas)', () => {
         await waitForRendered();
         latestInstance('slot-c-1').emit('click');
         await waitFor(() => expect(ring('c-1')).not.toBeNull(), { timeout: 2000 });
-        // The toolbar's zoom-% field: an arrow typed there must not move the
-        // selection (the window handler ignores editable targets).
-        const zoomInput = container.querySelector('input[type="number"]');
+        // The toolbar's zoom slider: an arrow pressed there must not move
+        // the selection (the window handler ignores editable targets).
+        const zoomInput = container.querySelector('#zoom-slider');
         expect(zoomInput).not.toBeNull();
         zoomInput.dispatchEvent(
           new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })
@@ -2102,6 +2102,62 @@ describe('ShelvesCanvas (all-shelves canvas)', () => {
       expect(latestInstance('slot-c-1')).not.toBeNull();
       expect(latestInstance('slot-c-2')).toBeNull();
       expect(latestInstance('container-label-c-2')).toBeNull();
+    });
+  });
+
+  describe('toolbar zoom slider (ticket 68)', () => {
+    // The same mock wheel event shape as the smart-zoom block below.
+    const wheel = (stage, deltaY) =>
+      stage.emit('wheel', {
+        cancelBubble: false,
+        target: stage,
+        evt: { type: 'wheel', deltaY: deltaY * 100, deltaMode: 0, preventDefault() {} },
+      });
+
+    it('dragging the slider zooms the canvas and the number box tracks', async () => {
+      const { container } = renderCanvas();
+      await waitForRendered();
+      await new Promise((r) => setTimeout(r, 100)); // settle the mount fit
+      const slider = container.querySelector('input[type="range"].zoom-slider');
+      const box = container.querySelector('input[type="number"].zoom-input');
+      expect(slider).not.toBeNull();
+      expect(box).not.toBeNull();
+      Object.defineProperty(slider, 'value', { configurable: true, writable: true, value: '200' });
+      slider.dispatchEvent(new Event('input', { bubbles: true }));
+      const stage = lastOf('Stage');
+      await waitFor(() => expect(stage.scaleX()).toBeCloseTo(2, 1));
+      await waitFor(() => expect(box.value).toBe('200'));
+    });
+
+    it('typing into the box jumps the slider to the same position', async () => {
+      const { container } = renderCanvas();
+      await waitForRendered();
+      await new Promise((r) => setTimeout(r, 100));
+      const slider = container.querySelector('input[type="range"].zoom-slider');
+      const box = container.querySelector('input[type="number"].zoom-input');
+      Object.defineProperty(box, 'value', { configurable: true, writable: true, value: '150' });
+      // The `input` event is what syncs the bind:value state; the Enter
+      // handler then applies it (applyZoomInput reads the state).
+      box.dispatchEvent(new Event('input', { bubbles: true }));
+      box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      await waitFor(() => expect(slider.value).toBe('150'));
+    });
+
+    it('a wheel zoom moves the slider and the box together', async () => {
+      const { container } = renderCanvas();
+      await waitForRendered();
+      await new Promise((r) => setTimeout(r, 100));
+      const slider = container.querySelector('input[type="range"].zoom-slider');
+      const box = container.querySelector('input[type="number"].zoom-input');
+      const before = Number(slider.value);
+      const stage = lastOf('Stage');
+      stage.scale({ x: 2, y: 2 });
+      stage.position({ x: -100, y: 0 });
+      wheel(stage, -1);
+      await waitFor(() => {
+        expect(Number(slider.value)).toBeGreaterThan(before);
+        expect(slider.value).toBe(box.value);
+      });
     });
   });
 

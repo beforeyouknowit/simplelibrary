@@ -53,7 +53,7 @@
   // so they signal ownership via the stores, not propagation order.)
   // For every other scan we resolve the code against the library and ask the
   // user what to do with it:
-  //   known book   → [Show Book Details] [Go to Check-In] [Cancel]
+  //   known book   → [Book Details] [Go to Check-In] [Cancel]
   //   unknown book → [+ Add this Book] [Cancel]
   let promptState = $state(null); // { isbn, book } — book is null when unknown
   let promptBookMode = $state('add');
@@ -588,7 +588,7 @@
     onCancel={closePrompt}
   />
 
-  <!-- App-level Book modal, opened by the scan prompt: "Show Book Details"
+  <!-- App-level Book modal, opened by the scan prompt: "Book Details"
        (edit mode, data from the scan lookup) or "+ Add this Book" (add mode,
        seeded with the scanned ISBN). Works from any page. -->
   <BookModal

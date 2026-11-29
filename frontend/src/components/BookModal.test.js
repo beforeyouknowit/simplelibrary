@@ -390,7 +390,7 @@ describe('BookModal', () => {
 
       await waitFor(() => {
         expect(container.querySelector('.error-banner')).toBeNull(); // the banner is cleared
-        expect(container.querySelector('.modal-header h2')?.textContent).toBe('Edit Book Details');
+        expect(container.querySelector('.modal-header h2')?.textContent).toBe('Book Details');
         expect(container.querySelector('#modal-isbn-input')?.value).toBe('9780307887917');
       });
     });
@@ -406,7 +406,7 @@ describe('BookModal', () => {
       await waitFor(() => expect(container.querySelector('.open-existing-btn')).not.toBeNull());
       await fireEvent.click(container.querySelector('.open-existing-btn'));
       await waitFor(() => {
-        expect(container.querySelector('.modal-header h2')?.textContent).toBe('Edit Book Details');
+        expect(container.querySelector('.modal-header h2')?.textContent).toBe('Book Details');
         expect(container.querySelector('#modal-isbn-input')?.value).toBe('9780307887917');
       });
     });

@@ -4,7 +4,7 @@
   // App-level scan prompt (owned by App.svelte). When a barcode is scanned
   // *away from* the Add Book modal and the Check In page, the app resolves the
   // code against the library and asks what to do with it:
-  //   known book   → [Show Book Details] [Go to Check-In] [Cancel]
+  //   known book   → [Book Details] [Go to Check-In] [Cancel]
   //   unknown book → [+ Add this Book] [Cancel]
   // `book` is null for unknown ISBNs (only `isbn` is known).
   let {
@@ -58,7 +58,7 @@
         <div class="spm-actions">
           <button class="spm-btn cancel" onclick={onCancel}>Cancel</button>
           <button class="spm-btn secondary" onclick={onGoCheckIn}>Go to Check-In</button>
-          <button class="spm-btn primary" onclick={onShowDetails}>Show Book Details</button>
+          <button class="spm-btn primary" onclick={onShowDetails}>Book Details</button>
         </div>
       {:else}
         <p class="spm-body">This book isn't in your library yet.</p>

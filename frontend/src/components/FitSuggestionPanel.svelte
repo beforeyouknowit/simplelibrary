@@ -12,7 +12,8 @@
 
      Held highlights: as soon as chips are revealed, the panel asks the
      backend to light those containers' LED strips (a held 2 Hz pulse in the
-     persisted color_return colour); expanding to the full list re-fires
+     persisted colour_suggested_return colour — the "suggestion" kind; the
+     return flow pulses in color_return); expanding to the full list re-fires
      with all of them. The lights are released when the flow resolves
      (suggestion applied, override chosen, or the host modal closes/cancels).
      A NAVIGATION unmount (the host view swaps while the modal is open) must
@@ -73,7 +74,7 @@
       return;
     }
     try {
-      const res = await startHeldHighlights(uuids);
+      const res = await startHeldHighlights(uuids, 'suggestion');
       litUUIDs = res?.success ? (res.data?.lit || []) : [];
     } catch (err) {
       console.error('[FitSuggestionPanel] failed to light suggestion LEDs:', err);

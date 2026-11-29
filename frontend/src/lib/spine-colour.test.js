@@ -10,6 +10,7 @@ import {
   spinePalette,
   spineStatusFill,
   statusColoursFromSettings,
+  heldStatusFill,
   statusBandGeometry,
   NEUTRAL_SPINE_FALLBACK,
 } from './spine-colour.js';
@@ -157,33 +158,51 @@ describe('spinePalette', () => {
 });
 
 describe('statusColoursFromSettings', () => {
-  it('resolves all four colours from the WLED settings', () => {
+  it('resolves all five colours from the WLED settings (the held split, ticket 74)', () => {
     const c = statusColoursFromSettings({
       color_locate: '#123456',
       color_missing: '#654321',
       color_override: '#abcdef',
       color_return: '#001122',
+      colour_suggested_return: '#220011',
     });
     expect(c).toEqual({
       locating: '#123456',
       missing: '#654321',
       override: '#abcdef',
-      held: '#001122',
+      heldReturn: '#001122',
+      heldSuggestion: '#220011',
     });
   });
 
   it('falls back to the hard-coded mirrors for missing values (jsdom)', () => {
-    // No stylesheet in jsdom → tokens unresolved → constant mirrors
+    // No stylesheet in jsdom → tokens unresolved → constant mirrors.
+    // An old backend's response carries no suggestion field — that token
+    // mirrors the same default, so the suggestion flow is unchanged.
     const c = statusColoursFromSettings({});
     expect(c.locating).toBe('#FFD500');
     expect(c.missing).toBe('#BF0000');
     expect(c.override).toBe('#BF5000');
-    expect(c.held).toBe('#00FF66');
+    expect(c.heldReturn).toBe('#00FF66');
+    expect(c.heldSuggestion).toBe('#00FF66');
   });
 
   it('handles a null/undefined settings object', () => {
     expect(statusColoursFromSettings(null).missing).toBe('#BF0000');
     expect(statusColoursFromSettings(undefined).locating).toBe('#FFD500');
+  });
+});
+
+describe('heldStatusFill (ticket 74)', () => {
+  it('resolves the context\'s colour, defaulting to return', () => {
+    const c = statusColoursFromSettings({ color_return: '#001122', colour_suggested_return: '#220011' });
+    expect(heldStatusFill(c, 'suggestion')).toBe('#220011');
+    expect(heldStatusFill(c, 'return')).toBe('#001122');
+    // Absent / unknown contexts are the pre-split behaviour (return).
+    expect(heldStatusFill(c, undefined)).toBe('#001122');
+    expect(heldStatusFill(c, 'something-else')).toBe('#001122');
+    // A null colour object falls back to the tokens (both mirror #00FF66).
+    expect(heldStatusFill(null, 'suggestion')).toBe('#00FF66');
   });
 });
 

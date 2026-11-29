@@ -381,12 +381,12 @@
 }
 
 /* Both action buttons share one geometry baseline: [Locate] carries an
-   inline SVG, [Open book] doesn't. A FIXED height (not just a minimum) +
+   inline SVG, [Book Details] doesn't. A FIXED height (not just a minimum) +
    centred content keeps the two boxes exactly equal in every browser —
    min-height alone let a taller icon row tip one button past the other.
    The icon-set work will supersede this. */
 .locate-page .locate-btn--locate,
-.locate-page .open-book-btn--locate {
+.locate-page .book-details-btn--locate {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -435,7 +435,7 @@
   white-space: nowrap;
 }
 
-.locate-page .open-book-btn--locate {
+.locate-page .book-details-btn--locate {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -451,7 +451,7 @@
 }
 
 
-.locate-page .open-book-btn--locate:hover {
+.locate-page .book-details-btn--locate:hover {
   color: var(--color-text);
   border-color: var(--color-text-muted);
 }
@@ -525,4 +525,112 @@
   .locate-page .btn-text-desktop {
     display: none;
   }
+}
+
+/* --- Recently-located history (the idle slot; ticket 65) ---
+   Fresh class names — the round-2 queue-heading / queue-count names from
+   the rejected design stay retired. */
+
+.locate-page .locate-history {
+  margin-top: 1rem;
+  background: var(--color-bg-inset);
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.locate-page .locate-history-header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 1rem;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.locate-page .locate-history-title {
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.locate-page .locate-history-count {
+  font-size: 0.8rem;
+  color: var(--color-text-subtle);
+  font-variant-numeric: tabular-nums;
+}
+
+.locate-page .locate-history-clear {
+  margin-left: auto;
+  padding: 0.25rem 0.6rem;
+  background: transparent;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 6px;
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.locate-page .locate-history-clear:hover {
+  color: var(--color-text);
+  border-color: var(--color-text-muted);
+}
+
+.locate-page .locate-history-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.locate-page .locate-history-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 1rem;
+  border-bottom: 1px solid var(--color-border);
+  cursor: pointer;
+}
+
+.locate-page .locate-history-row:last-child {
+  border-bottom: none;
+}
+
+.locate-page .locate-history-row:hover {
+  background: var(--color-bg-hover);
+}
+
+/* The history thumb is a touch smaller than the results table's. */
+.locate-page .locate-history-cover {
+  width: 32px;
+  height: 48px;
+  flex-shrink: 0;
+}
+
+.locate-page .locate-history-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.locate-page .locate-history-book-title {
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.locate-page .locate-history-sub {
+  color: var(--color-text-muted);
+  font-size: 0.85rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.locate-page .locate-history-locate {
+  flex-shrink: 0;
 }

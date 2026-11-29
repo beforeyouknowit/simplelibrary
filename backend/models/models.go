@@ -382,26 +382,43 @@ type User struct {
 // Default values for WLED settings — used to seed the wled_settings row on
 // a fresh database and as fallbacks where no row exists.
 const (
-	DefaultWLEDBrightness        = 128
-	DefaultWLEDColorLocate       = "#FFD500" // drives the WLED animation, canvas highlights, and the locating status rect
-	DefaultWLEDColorReturn       = "#00FF66"
-	DefaultWLEDHighlightDuration = 10        // seconds
-	DefaultWLEDStatusMissing     = "#BF0000" // spine status indicator: missing book
-	DefaultWLEDStatusOverride    = "#BF5000" // spine status indicator: size fit override
+	DefaultWLEDBrightness            = 128
+	DefaultWLEDColorLocate           = "#FFD500" // drives the WLED animation, canvas highlights, and the locating status rect
+	DefaultWLEDColorReturn           = "#00FF66"
+	DefaultWLEDColourSuggestedReturn = "#00FF66" // fit-suggestion held light (split from color_return, ticket 74)
+	DefaultWLEDHighlightDuration     = 10        // seconds
+	DefaultWLEDStatusMissing         = "#BF0000" // spine status indicator: missing book
+	DefaultWLEDStatusOverride        = "#BF5000" // spine status indicator: size fit override
 )
 
 // WLEDSettings stores the persisted WLED configuration (singleton row, id = 1).
 // The database is the source of truth; environment variables only seed the
 // initial defaults and the Settings page overrides them from here.
 type WLEDSettings struct {
-	ID                   int       `json:"id" db:"id"`
-	GlobalBrightness     int       `json:"global_brightness" db:"global_brightness"` // 0-255
-	HighlightColorLocate string    `json:"highlight_color_locate" db:"highlight_color_locate"`
-	HighlightColorReturn string    `json:"highlight_color_return" db:"highlight_color_return"`
-	HighlightDuration    int       `json:"highlight_duration" db:"highlight_duration"` // seconds
-	StatusColorMissing   string    `json:"status_color_missing" db:"status_color_missing"`
-	StatusColorOverride  string    `json:"status_color_override" db:"status_color_override"`
-	UpdatedAt            time.Time `json:"updated_at" db:"updated_at"`
+	ID                             int       `json:"id" db:"id"`
+	GlobalBrightness               int       `json:"global_brightness" db:"global_brightness"` // 0-255
+	HighlightColorLocate           string    `json:"highlight_color_locate" db:"highlight_color_locate"`
+	HighlightColorReturn           string    `json:"highlight_color_return" db:"highlight_color_return"`
+	HighlightColourSuggestedReturn string    `json:"highlight_colour_suggested_return" db:"highlight_colour_suggested_return"` // fit-suggestion held light (ticket 74)
+	HighlightDuration              int       `json:"highlight_duration" db:"highlight_duration"`                               // seconds
+	StatusColorMissing             string    `json:"status_color_missing" db:"status_color_missing"`
+	StatusColorOverride            string    `json:"status_color_override" db:"status_color_override"`
+	UpdatedAt                      time.Time `json:"updated_at" db:"updated_at"`
+}
+
+// CouchDBConfig stores the setup wizard's database-backend choice + the
+// CouchDB connection details (singleton row, id = 1). A row pointing at
+// couchdb overrides the environment's COUCHDB_* credentials at the next boot
+// (DB wins per field); a row of type "sqlite" (credentials nulled) is the
+// switch-back path. An absent row = the environment governs.
+type CouchDBConfig struct {
+	ID        int       `json:"id" db:"id"`
+	Type      string    `json:"type" db:"type"`
+	Host      string    `json:"host" db:"host"`
+	Port      int       `json:"port" db:"port"`
+	User      string    `json:"user" db:"user"`
+	Password  string    `json:"password" db:"password"`
+	UpdatedAt time.Time `json:"updated_at" db:"updated_at"`
 }
 
 // LibraryConfig stores instance-level settings (from setup wizard).

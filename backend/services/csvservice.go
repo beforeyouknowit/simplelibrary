@@ -553,13 +553,14 @@ func (s *CSVService) exportSettingsSection(ctx context.Context, w *csv.Writer) e
 	}
 	if wled == nil {
 		wled = &models.WLEDSettings{
-			ID:                   1,
-			GlobalBrightness:     models.DefaultWLEDBrightness,
-			HighlightColorLocate: models.DefaultWLEDColorLocate,
-			HighlightColorReturn: models.DefaultWLEDColorReturn,
-			HighlightDuration:    models.DefaultWLEDHighlightDuration,
-			StatusColorMissing:   models.DefaultWLEDStatusMissing,
-			StatusColorOverride:  models.DefaultWLEDStatusOverride,
+			ID:                             1,
+			GlobalBrightness:               models.DefaultWLEDBrightness,
+			HighlightColorLocate:           models.DefaultWLEDColorLocate,
+			HighlightColorReturn:           models.DefaultWLEDColorReturn,
+			HighlightColourSuggestedReturn: models.DefaultWLEDColourSuggestedReturn,
+			HighlightDuration:              models.DefaultWLEDHighlightDuration,
+			StatusColorMissing:             models.DefaultWLEDStatusMissing,
+			StatusColorOverride:            models.DefaultWLEDStatusOverride,
 		}
 	}
 
@@ -569,8 +570,8 @@ func (s *CSVService) exportSettingsSection(ctx context.Context, w *csv.Writer) e
 		"fit_clearance_threshold_pct", "overflow_removal_mode",
 		"checkin_auto_navigate", "spine_display",
 		"wled_global_brightness", "wled_highlight_color_locate",
-		"wled_highlight_color_return", "wled_highlight_duration",
-		"wled_status_color_missing", "wled_status_color_override",
+		"wled_highlight_color_return", "wled_highlight_colour_suggested_return",
+		"wled_highlight_duration", "wled_status_color_missing", "wled_status_color_override",
 	})
 
 	w.Write([]string{
@@ -586,6 +587,7 @@ func (s *CSVService) exportSettingsSection(ctx context.Context, w *csv.Writer) e
 		strconv.Itoa(wled.GlobalBrightness),
 		wled.HighlightColorLocate,
 		wled.HighlightColorReturn,
+		wled.HighlightColourSuggestedReturn,
 		strconv.Itoa(wled.HighlightDuration),
 		wled.StatusColorMissing,
 		wled.StatusColorOverride,
@@ -970,7 +972,8 @@ func (s *CSVService) importSettingsRow(ctx context.Context, record []string, col
 	// applies the settings takes the source's colours and brightness too.
 	wledCols := []string{
 		"wled_global_brightness", "wled_highlight_color_locate", "wled_highlight_color_return",
-		"wled_highlight_duration", "wled_status_color_missing", "wled_status_color_override",
+		"wled_highlight_colour_suggested_return", "wled_highlight_duration",
+		"wled_status_color_missing", "wled_status_color_override",
 	}
 	hasWLED := false
 	for _, col := range wledCols {
@@ -1000,6 +1003,12 @@ func (s *CSVService) importSettingsRow(ctx context.Context, record []string, col
 	setIfWLED("wled_global_brightness", func(v string) { wled.GlobalBrightness = parseInt(v) })
 	setIfWLED("wled_highlight_color_locate", func(v string) { wled.HighlightColorLocate = v })
 	setIfWLED("wled_highlight_color_return", func(v string) { wled.HighlightColorReturn = v })
+	setIfWLED("wled_highlight_colour_suggested_return", func(v string) { wled.HighlightColourSuggestedReturn = v })
+	// A pre-split (legacy) CSV carries no suggestion column: the restored row
+	// must default, not blank, or the next export would write an empty value.
+	if wled.HighlightColourSuggestedReturn == "" {
+		wled.HighlightColourSuggestedReturn = models.DefaultWLEDColourSuggestedReturn
+	}
 	setIfWLED("wled_highlight_duration", func(v string) { wled.HighlightDuration = parseInt(v) })
 	setIfWLED("wled_status_color_missing", func(v string) { wled.StatusColorMissing = v })
 	setIfWLED("wled_status_color_override", func(v string) { wled.StatusColorOverride = v })

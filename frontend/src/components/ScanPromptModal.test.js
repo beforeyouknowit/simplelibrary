@@ -44,7 +44,7 @@ describe('ScanPromptModal', () => {
     expect(container.querySelector('.spm-body')?.textContent).toContain('already in your library');
 
     const buttons = [...container.querySelectorAll('.spm-btn')].map((b) => b.textContent.trim());
-    expect(buttons).toContain('Show Book Details');
+    expect(buttons).toContain('Book Details');
     expect(buttons).toContain('Go to Check-In');
     expect(buttons).toContain('Cancel');
 
@@ -74,7 +74,7 @@ describe('ScanPromptModal', () => {
     const buttons = [...container.querySelectorAll('.spm-btn')].map((b) => b.textContent.trim());
     expect(buttons).toContain('+ Add this Book');
     expect(buttons).toContain('Cancel');
-    expect(buttons).not.toContain('Show Book Details');
+    expect(buttons).not.toContain('Book Details');
     expect(buttons).not.toContain('Go to Check-In');
 
     fireEvent.click(container.querySelector('.spm-btn.primary'));

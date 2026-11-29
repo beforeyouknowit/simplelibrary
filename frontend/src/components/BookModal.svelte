@@ -983,7 +983,7 @@
   // Modal title based on mode
   let modalTitle = $derived(
     mode === 'add' ? 'Add New Book' :
-    'Edit Book Details'
+    'Book Details'
   );
 
   // Save button text based on mode

@@ -169,6 +169,7 @@ func (s *CouchDBStore) Initialize(ctx context.Context) error {
 		couchDBName("Users"),
 		couchDBName("Config"),
 		couchDBName("WLEDSettings"),
+		couchDBName("CouchDBConfig"),
 	}
 
 	// Track which databases THIS bootstrap created: a pre-existing database
@@ -430,14 +431,15 @@ func (s *CouchDBStore) ensureDefaultWLEDSettings(ctx context.Context) error {
 
 	if !rows.Next() {
 		defaults := &models.WLEDSettings{
-			ID:                   1,
-			GlobalBrightness:     models.DefaultWLEDBrightness,
-			HighlightColorLocate: models.DefaultWLEDColorLocate,
-			HighlightColorReturn: models.DefaultWLEDColorReturn,
-			HighlightDuration:    models.DefaultWLEDHighlightDuration,
-			StatusColorMissing:   models.DefaultWLEDStatusMissing,
-			StatusColorOverride:  models.DefaultWLEDStatusOverride,
-			UpdatedAt:            time.Now(),
+			ID:                             1,
+			GlobalBrightness:               models.DefaultWLEDBrightness,
+			HighlightColorLocate:           models.DefaultWLEDColorLocate,
+			HighlightColorReturn:           models.DefaultWLEDColorReturn,
+			HighlightColourSuggestedReturn: models.DefaultWLEDColourSuggestedReturn,
+			HighlightDuration:              models.DefaultWLEDHighlightDuration,
+			StatusColorMissing:             models.DefaultWLEDStatusMissing,
+			StatusColorOverride:            models.DefaultWLEDStatusOverride,
+			UpdatedAt:                      time.Now(),
 		}
 		if err := s.SaveWLEDSettings(ctx, defaults); err != nil {
 			return fmt.Errorf("insert default wled settings: %w", err)
@@ -504,17 +506,91 @@ func (s *CouchDBStore) SaveWLEDSettings(ctx context.Context, settings *models.WL
 	return nil
 }
 
+// --- CouchDB Connection Config (the setup wizard's backend choice) ---
+
+// couchDBConfigDocID is the singleton document id in the sl_couchdbconfig db.
+const couchDBConfigDocID = "couchdb-config"
+
+func (s *CouchDBStore) GetCouchDBConfig(ctx context.Context) (*models.CouchDBConfig, error) {
+	cfgDB := s.dbHandle(ctx, couchDBName("CouchDBConfig"))
+
+	rows, err := cfgDB.AllDocs(ctx, kivik.Options{"include_docs": true})
+	if err != nil {
+		return nil, fmt.Errorf("all docs: %w", err)
+	}
+	defer rows.Close()
+
+	if !rows.Next() {
+		return nil, nil // The wizard never saved a choice — the environment governs
+	}
+
+	var cc models.CouchDBConfig
+	if err := rows.ScanDoc(&cc); err != nil {
+		return nil, fmt.Errorf("scan couchdb config: %w", err)
+	}
+	if cc.Type == "" {
+		return nil, nil
+	}
+	return &cc, nil
+}
+
+func (s *CouchDBStore) SaveCouchDBConfig(ctx context.Context, config *models.CouchDBConfig) error {
+	cfgDB := s.dbHandle(ctx, couchDBName("CouchDBConfig"))
+
+	rows, err := cfgDB.AllDocs(ctx, kivik.Options{"include_docs": true})
+	if err != nil {
+		return fmt.Errorf("query existing couchdb config: %w", err)
+	}
+	defer rows.Close()
+
+	config.ID = 1
+	config.UpdatedAt = time.Now()
+
+	if rows.Next() {
+		docID := rows.ID()
+		var existing map[string]any
+		if err := rows.ScanDoc(&existing); err == nil {
+			rev, _ := existing["_rev"].(string)
+			payload := couchDBConfigToMap(config)
+			payload["_id"] = docID
+			payload["_rev"] = rev
+			if _, err := cfgDB.Put(ctx, docID, payload); err != nil {
+				return fmt.Errorf("update couchdb config: %w", err)
+			}
+			return nil
+		}
+	}
+
+	payload := couchDBConfigToMap(config)
+	if _, err := cfgDB.Put(ctx, couchDBConfigDocID, payload); err != nil {
+		return fmt.Errorf("create couchdb config: %w", err)
+	}
+	return nil
+}
+
+func couchDBConfigToMap(config *models.CouchDBConfig) map[string]any {
+	return map[string]any{
+		"type":       config.Type,
+		"host":       config.Host,
+		"port":       config.Port,
+		"user":       config.User,
+		"password":   config.Password,
+		"updated_at": config.UpdatedAt,
+	}
+}
+
 func wledSettingsToMap(settings *models.WLEDSettings) map[string]any {
 	return map[string]any{
-		"type":                   "wled_settings",
-		"id":                     settings.ID,
-		"global_brightness":      settings.GlobalBrightness,
-		"highlight_color_locate": settings.HighlightColorLocate,
-		"highlight_color_return": settings.HighlightColorReturn,
-		"highlight_duration":     settings.HighlightDuration,
-		"status_color_missing":   settings.StatusColorMissing,
-		"status_color_override":  settings.StatusColorOverride,
-		"updated_at":             settings.UpdatedAt.Format(time.RFC3339),
+		"type":                              "wled_settings",
+		"id":                                settings.ID,
+		"global_brightness":                 settings.GlobalBrightness,
+		"highlight_color_locate":            settings.HighlightColorLocate,
+		"highlight_color_return":            settings.HighlightColorReturn,
+		"highlight_colour_suggested_return": settings.HighlightColourSuggestedReturn,
+		"highlight_duration":                settings.HighlightDuration,
+		"status_color_missing":              settings.StatusColorMissing,
+		"status_color_override":             settings.StatusColorOverride,
+		"updated_at":                        settings.UpdatedAt.Format(time.RFC3339),
 	}
 }
 
@@ -1714,6 +1790,7 @@ func (s *CouchDBStore) GetLibraryStats(ctx context.Context) (*models.LibraryStat
 // For CouchDB, this drops all databases and recreates them with a fresh schema.
 func (s *CouchDBStore) Destroy(ctx context.Context) error {
 	databases := []string{
+		couchDBName("CouchDBConfig"), // the wizard's backend choice
 		couchDBName("Books"),
 		couchDBName("Shelves"),
 		couchDBName("Containers"),

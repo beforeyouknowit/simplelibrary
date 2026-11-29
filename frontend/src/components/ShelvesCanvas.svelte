@@ -81,6 +81,7 @@
     spinePalette,
     neutralSpineFill,
     statusColoursFromSettings,
+    heldStatusFill,
   } from '../lib/spine-colour.js';
   import { theme } from '../lib/stores.js';
   import {
@@ -103,9 +104,10 @@
     shelfJustVisibleCoverage,
   } from '../lib/shelf-grid.js';
   import { wheelZoomFactor } from '../lib/wheel-zoom.js';
+  import { touchDistance, touchMidpoint, pinchScale } from '../lib/pinch-zoom.js';
   import { saveShelfLayout, getSettings, getWLEDLocateState, duplicateShelf } from '../lib/api.js';
   import { packSpines } from '../lib/shelf-spines.js';
-  import { dockedStripOrigin, isHorizontalLayout } from '../lib/led-geometry.js';
+  import { dockedStripOrigin, isHorizontalLayout, stripBodyMM } from '../lib/led-geometry.js';
 
   let {
     shelves = [],
@@ -191,9 +193,14 @@
   // window events; the kind "held" entries land here (the locate entries land
   // in locatingContainerUUID). While listed, the canvas glows each container's
   // slot outline + LED summaries in the held colour (the persisted
-  // color_return, or the payload's colour when the server sends one).
+  // colour_suggested_return / color_return by flow context, or the payload's
+  // colour when the server sends one — ticket 74).
   let heldContainerUUIDs = $state([]);
   let heldColour = $state(null);
+  // The flow context of the held light (ticket 74): "suggestion" (fit
+  // candidates) or "return" (the pre-split default when the backend predates
+  // the context field) — picks the matching status token as fallback.
+  let heldContext = $state('return');
   // Status colours from the persisted WLED settings (DB = source of truth),
   // with the CSS tokens as the fallback until/without a settings fetch.
   let statusColours = $state(statusColoursFromSettings(null));
@@ -235,6 +242,8 @@
       heldSafetyTimer = setTimeout(() => {
         heldSafetyTimer = null;
         heldContainerUUIDs = [];
+        heldColour = null;
+        heldContext = 'return';
       }, ms);
     }
   }
@@ -254,6 +263,7 @@
         heldContainerUUIDs = [...heldContainerUUIDs, uuid];
       }
       if (e.detail?.color_hex) heldColour = e.detail.color_hex;
+      heldContext = e.detail?.context === 'suggestion' ? 'suggestion' : 'return';
       const durationSecs = Number(e.detail?.duration) > 0 ? Number(e.detail.duration) : 300;
       armHeldSafetyMs((durationSecs + 5) * 1000);
       return;
@@ -268,6 +278,7 @@
       heldContainerUUIDs = heldContainerUUIDs.filter((u) => u !== uuid);
       if (heldContainerUUIDs.length === 0) {
         heldColour = null;
+        heldContext = 'return';
         disarmHeldSafety();
       }
       return;
@@ -1066,6 +1077,21 @@
     zoomCentered(pct / 100);
   }
 
+  // The toolbar zoom slider (ticket 68, D1/D2): a linear 5–1000% range
+  // input, two-way synced with the number box. Its value derives from the
+  // same `scale` state every zoom source writes, so wheel / double-click /
+  // [Reset View] / the step buttons move it for free; dragging it runs the
+  // SAME centered-zoom path (clamped to the existing 5–1000% floor/cap), so
+  // the number box, the saved view and the smart-zoom snap all follow.
+  const zoomSliderValue = $derived(Math.min(1000, Math.max(5, Math.round(scale * 100))));
+
+  function onZoomSliderInput(e) {
+    if (!stage) return;
+    const pct = parseInt(e.target.value, 10);
+    if (Number.isNaN(pct) || pct < 5 || pct > 1000) return;
+    zoomCentered(pct / 100);
+  }
+
   // --- LocalStorage view persistence (shelves.canvas.v1) ---
   const STORAGE_KEY = 'shelves.canvas.v1';
 
@@ -1132,12 +1158,10 @@
     const numPixels = Math.max(0, mapping.pixel_end - mapping.pixel_start + 1);
     if (numPixels <= 0) return null;
     const thick = mapping.strip_width_mm > 0 ? mapping.strip_width_mm : 12;
-    // Same length precedence the ContainerDetail canvas uses: a confirmed
-    // strip length wins, else the span × pitch (a confirmed spec density
-    // implies the pitch — 1000 ÷ px/m — and beats the 10 mm default).
-    const pxPerM = mapping.px_per_m > 0 ? mapping.px_per_m : 0;
-    const pitch = pxPerM > 0 ? 1000 / pxPerM : (mapping.pixel_pitch_mm > 0 ? mapping.pixel_pitch_mm : 10);
-    const length = mapping.strip_length_mm > 0 ? mapping.strip_length_mm : numPixels * pitch;
+    // The one model (lib/led-geometry.js) — the same body length the
+    // ContainerDetail canvas draws: a confirmed strip length wins, else the
+    // span × the effective pitch (a confirmed spec density implies it).
+    const length = stripBodyMM(mapping);
     let w, h;
     if (isHorizontalLayout(mapping.layout)) {
       w = Math.min(length, cellW);
@@ -1161,9 +1185,10 @@
     // same indication the ContainerDetail modal canvas draws.
     const isLocating = locatingContainerUUID === container.container_uuid;
     // The held "highlight available" glow (suggestion candidates / the return
-    // container) uses the persisted color_return colour (or the payload's).
+    // container) uses the persisted held colour for its context (or the
+    // payload's — ticket 74).
     const isHeld = heldContainerUUIDs.includes(container.container_uuid);
-    const heldFill = isHeld ? (heldColour || statusColours.held) : null;
+    const heldFill = isHeld ? (heldColour || heldStatusFill(statusColours, heldContext)) : null;
     const locateColour = (isLocating ? statusColours.locating : null) || heldFill;
     // A cell ABSORBED into a span
     // (the `spanned_by` pointer) is INVISIBLE outside the zoomed
@@ -2211,6 +2236,69 @@
       requestSnapEvaluation();
     });
 
+    // Two-finger pinch zoom (ticket 75, D1): native touch listeners on the
+    // wrapper. ONE finger = Konva's drag-pan (untouched); the moment a
+    // SECOND finger lands, stage-drag is suspended and the pinch owns the
+    // gesture — scale = live ÷ start × the scale at pinch-start, re-centred
+    // so the world point under the START midpoint tracks the live midpoint
+    // (generalising the wheel handler's pointer-centred re-aim). The first
+    // lift ends the pinch and re-arms pan. The math lives in
+    // lib/pinch-zoom.js; the zoom state (number box + the ticket-68 slider),
+    // the saved view and the source-agnostic smart-zoom snap all follow
+    // exactly as with the wheel.
+    let pinch = null;
+    const touchPoint = (t) => {
+      const r = stageEl.getBoundingClientRect();
+      return { x: t.clientX - r.left, y: t.clientY - r.top };
+    };
+    const endPinch = () => {
+      pinch = null;
+      stage.draggable(true); // re-arm the one-finger pan
+    };
+    const onPinchStart = (e) => {
+      if (e.touches.length < 2) return; // one finger stays Konva's drag-pan
+      const a = touchPoint(e.touches[0]);
+      const b = touchPoint(e.touches[1]);
+      const mid = touchMidpoint(a, b);
+      const s0 = stage.scaleX();
+      pinch = {
+        startDist: touchDistance(a, b),
+        startScale: s0,
+        // The world point under the start midpoint, pinned to the (moving)
+        // live midpoint for the rest of the gesture.
+        worldX: (mid.x - stage.x()) / s0,
+        worldY: (mid.y - stage.y()) / s0,
+      };
+      stage.draggable(false); // suspend Konva's drag-pan while pinching
+      e.preventDefault();
+    };
+    const onPinchMove = (e) => {
+      if (!pinch || e.touches.length < 2) return;
+      e.preventDefault(); // stop the browser's own page zoom/pan
+      const a = touchPoint(e.touches[0]);
+      const b = touchPoint(e.touches[1]);
+      const newScale = pinchScale(pinch.startDist, touchDistance(a, b), pinch.startScale);
+      const mid = touchMidpoint(a, b);
+      stage.scale({ x: newScale, y: newScale });
+      stage.position({ x: mid.x - pinch.worldX * newScale, y: mid.y - pinch.worldY * newScale });
+      scale = newScale;
+      zoomInputValue = String(Math.round(newScale * 100));
+      layer.batchDraw();
+      queueSaveView();
+      // Same coalescing as the wheel: re-render + snap when the pinch pauses.
+      queueRender();
+      requestSnapEvaluation();
+    };
+    const onPinchEnd = (e) => {
+      if (!pinch) return;
+      if (e.touches.length < 2) endPinch();
+      else e.preventDefault();
+    };
+    stageEl.addEventListener('touchstart', onPinchStart, { passive: false });
+    stageEl.addEventListener('touchmove', onPinchMove, { passive: false });
+    stageEl.addEventListener('touchend', onPinchEnd, { passive: false });
+    stageEl.addEventListener('touchcancel', onPinchEnd, { passive: false });
+
     // Restore the remembered view + camera (a saved shelf that no longer
     // exists falls back to the aggregate view; a saved camera that no longer
     // displays the current content sanely is dropped in favour of a re-fit).
@@ -2256,6 +2344,7 @@
         heldContainerUUIDs = futureHeld.map((h) => h.container_uuid);
         const colour = futureHeld.find((h) => h.color_hex)?.color_hex;
         if (colour) heldColour = colour;
+        heldContext = futureHeld.find((h) => h.context)?.context === 'suggestion' ? 'suggestion' : 'return';
         const latest = futureHeld.reduce((a, b) =>
           new Date(a.started_at) >= new Date(b.started_at) ? a : b
         );
@@ -2534,6 +2623,16 @@
       {#if duplicating}Duplicating…{:else}Duplicate{/if}
     </button>
     <button class="btn btn-sm" onclick={doResetView}>Reset View</button>
+    <input
+      id="zoom-slider"
+      class="zoom-slider"
+      type="range"
+      min="5"
+      max="1000"
+      step="1"
+      value={zoomSliderValue}
+      oninput={onZoomSliderInput}
+      aria-label="Zoom level" />
     <input
       class="zoom-input"
       type="number"

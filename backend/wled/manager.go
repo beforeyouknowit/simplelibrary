@@ -584,6 +584,16 @@ const (
 	HighlightKindHeld   = "held"   // the 2 Hz pulsing held "highlight available" light
 )
 
+// Held contexts (ticket 74): the held "highlight available" light serves two
+// flows with distinct persisted colours. "suggestion" = the fit-suggestion
+// candidates; "return" = the return-confirmation / inbox destination.
+// Absent/unknown kinds resolve to the return colour (old clients keep
+// working — the pre-split behaviour).
+const (
+	HeldContextSuggestion = "suggestion"
+	HeldContextReturn     = "return"
+)
+
 // ActiveHighlight describes a locate/highlight animation currently in flight,
 // as seen by the client. A canvas that mounts while the animation is still
 // playing fetches this (GET /api/wled/locate-state) and re-lights the matching
@@ -594,7 +604,8 @@ const (
 // the expiry to arm a bounded safety timer in case a done event is ever lost.
 type ActiveHighlight struct {
 	ContainerUUID string    `json:"container_uuid"`
-	Kind          string    `json:"kind"` // HighlightKindLocate or HighlightKindSuggest
+	Kind          string    `json:"kind"`              // HighlightKindLocate or HighlightKindSuggest
+	Context       string    `json:"context,omitempty"` // held only: "suggestion" | "return" (ticket 74)
 	ColorHex      string    `json:"color_hex"`
 	StartedAt     time.Time `json:"started_at"`
 	ExpiresAt     time.Time `json:"expires_at"`
@@ -764,7 +775,21 @@ func (m *Manager) pulseLoop(c *WLEDClient, colorHex string, stop <-chan struct{}
 // container that has a mapping to a registered controller. Returns the
 // subset of the requested UUIDs that were actually lit (the handler echoes
 // this back so the client knows exactly which strips are on).
-func (m *Manager) StartHeldHighlights(containerUUIDs []string, colorHex string) (lit []string) {
+// heldKind is the flow context of a held highlight (suggestion | return —
+// see the HeldContext* constants); it is stored on the registry entry so a
+// canvas that re-seeds while the light is still on resolves the matching
+// spine/strip colour. A blank or unknown kind is normalised to "return".
+// NormaliseHeldKind maps a request's kind onto one of the two held contexts
+// (a blank or unknown kind is "return" — the pre-split behaviour, so old
+// clients keep working).
+func NormaliseHeldKind(kind string) string {
+	if kind == HeldContextSuggestion {
+		return HeldContextSuggestion
+	}
+	return HeldContextReturn
+}
+
+func (m *Manager) StartHeldHighlights(containerUUIDs []string, colorHex string, heldKind string) (lit []string) {
 	if m.store == nil {
 		return nil
 	}
@@ -816,6 +841,7 @@ func (m *Manager) StartHeldHighlights(containerUUIDs []string, colorHex string) 
 		m.activeHighlights[uuid] = ActiveHighlight{
 			ContainerUUID: uuid,
 			Kind:          HighlightKindHeld,
+			Context:       NormaliseHeldKind(heldKind),
 			ColorHex:      colorHex,
 			StartedAt:     now,
 			ExpiresAt:     now.Add(ttl),

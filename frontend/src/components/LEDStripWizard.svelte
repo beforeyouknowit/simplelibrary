@@ -22,6 +22,7 @@
   import WLEDIdentifyButton from './WLEDIdentifyButton.svelte';
   import ContainerCanvas from './ContainerCanvas.svelte';
   import StripDensityFields from './StripDensityFields.svelte';
+  import { stripPitchMM, stripBodyMM } from '../lib/led-geometry.js';
   import { wledControllerStatus } from '../lib/stores.js';
 
   let {
@@ -248,7 +249,9 @@
     layout,
     mount_offset_x: mountOffsetX,
     mount_offset_y: mountOffsetY,
-    pixel_pitch_mm: 10,
+    // No hardcoded pitch: the canvas derives it from the confirmed densities
+    // (lib/led-geometry.js — a px/m implies 1000 ÷ px/m, else the 10 mm
+    // default), so the preview matches what will be saved.
     strip_width_mm: 12,
     // The confirmed densities ride along so the summary canvas's dot count
     // matches what will be saved.
@@ -721,13 +724,26 @@
     if (selectedControllerUUID) {
       stopAllAnimations(selectedControllerUUID).catch(() => {});
     }
+    // The one model (lib/led-geometry.js, ticket 70 D3): a fresh mapping
+    // completes with its derived pitch (1000 ÷ px/m when a spec density was
+    // confirmed, else the drawing default) and the body length it will draw
+    // (range × pitch) — the canvas and the all-shelves summary then agree
+    // without further guessing.
+    const pxm = Number(ratioPxPerM) || 0;
+    const pseudo = {
+      pixel_start: base + (pixelStart - 1),
+      pixel_end: base + (pixelEnd - 1),
+      px_per_m: pxm,
+      pixel_pitch_mm: 0,
+      strip_length_mm: 0,
+    };
     onCompleted({
       container_uuid: container.container_uuid,
       controller_uuid: selectedControllerUUID,
       // 0-based stored space: the 1-based wizard range shifted onto the
       // output's device offset.
-      pixel_start: base + (pixelStart - 1),
-      pixel_end: base + (pixelEnd - 1),
+      pixel_start: pseudo.pixel_start,
+      pixel_end: pseudo.pixel_end,
       output: selectedOutput?.index ?? 0,
       position: position === 'custom' ? customPosition : position,
       layout,
@@ -736,7 +752,9 @@
       // The density block's values (0 = the user left them blank): the
       // saved mapping's canvas drawing follows the packaging density.
       leds_per_m: Number(ratioLedsPerM) || 0,
-      px_per_m: Number(ratioPxPerM) || 0,
+      px_per_m: pxm,
+      pixel_pitch_mm: stripPitchMM(pseudo),
+      strip_length_mm: stripBodyMM(pseudo),
     });
   }
 

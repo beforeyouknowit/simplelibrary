@@ -19,8 +19,9 @@
     spineStatusFill,
     statusBandGeometry,
     statusColoursFromSettings,
+    heldStatusFill,
   } from '../lib/spine-colour.js';
-  import { dockedStripOrigin, isEdgePosition, isHorizontalLayout } from '../lib/led-geometry.js';
+  import { dockedStripOrigin, isEdgePosition, isHorizontalLayout, stripBodyMM, stripPitchMM, dotCount, DEFAULT_PITCH_MM } from '../lib/led-geometry.js';
 
   // The installed Konva build exposes no `Konva.Ease` namespace — `to()`
   // needs an easing FUNCTION, so keep a local linear one for the frame/tint
@@ -242,14 +243,19 @@
   // Set when the backend reports kind "held" for THIS container: its WLED
   // strip is pulsing (fit-suggestion candidate / the return destination).
   // The container outline and the LED strip rects glow in the held colour
-  // (color_return) so the user can SEE which container the (already-open or
+  // (colour_suggested_return for suggestion flows, color_return for returns
+  // — ticket 74) so the user can SEE which container the (already-open or
   // not-yet-open) flow is referring to, even in this modal canvas. The book
   // spines are deliberately NOT touched — the spine status band stays
   // locate-only (a held glow is about the CONTAINER, not the books).
   let heldActive = $state(false);
-  // The colour the server is pulsing with (its persisted color_return);
-  // null → the statusColours.held token (same default, live-updated).
+  // The colour the server is pulsing with (its persisted held colour);
+  // null → the context's status token (same default, live-updated).
   let heldColour = $state(null);
+  // The flow context of the held light (ticket 74): "suggestion" (fit
+  // candidates) or "return" (the pre-split default when the backend predates
+  // the context field) — picks the matching status token as fallback.
+  let heldContext = $state('return');
 
   // Same bounded-safety idea as the locate timer: the server releases the
   // pulse (and broadcasts done) on resolve/unmount/backstop, but a lost
@@ -263,6 +269,7 @@
         heldSafetyTimer = null;
         heldActive = false;
         heldColour = null;
+        heldContext = 'return';
       }, ms);
     }
   }
@@ -283,6 +290,7 @@
     if (e.detail?.kind === 'held') {
       heldActive = true;
       heldColour = e.detail?.color_hex || null;
+      heldContext = e.detail?.context === 'suggestion' ? 'suggestion' : 'return';
       const durationSecs = Number(e.detail?.duration) > 0 ? Number(e.detail.duration) : 300;
       armHeldSafetyMs((durationSecs + 5) * 1000);
       return;
@@ -296,6 +304,7 @@
     if (e.detail?.kind === 'held') {
       heldActive = false;
       heldColour = null;
+      heldContext = 'return';
       disarmHeldSafety();
       return;
     }
@@ -405,7 +414,17 @@
   // --- Perpendicular-edge auto-rotation ---
   // A strip dropped (or transformed) into this many px of an edge its long
   // axis runs perpendicular to rotates 90° so it can run along that edge.
-  const AUTO_ROTATE_HITBOX_PX = 40;
+  // The auto-90°-rotation trigger's FLOOR (ticket 73, 73-D1): the hitbox is
+  // scale-relative — `max(40 px, 20% × min(ghostW, ghostH))` — matching the
+  // dock bands' 0.20 so the whole dock system speaks one number, and the
+  // trigger is never narrower than the bands it serves. Computed at decision
+  // time (autoRotateHitboxPx) so it tracks the live ghost at every zoom /
+  // container size; a large ghost grows the hitbox, a tiny one keeps 40.
+  const AUTO_ROTATE_HITBOX_FLOOR_PX = 40;
+
+  function autoRotateHitboxPx() {
+    return Math.max(AUTO_ROTATE_HITBOX_FLOOR_PX, 0.2 * Math.min(ghostW, ghostH));
+  }
 
   // Distance from a point to one ghost edge line (clamped at 0 for points
   // outside the ghost).
@@ -460,9 +479,10 @@
     return delta > 0 ? 90 : -90;
   }
 
-  // Returns { edge, dir, layout } when the drop point is inside the 40 px
-  // hitbox of a docked edge the strip's long axis is perpendicular to;
-  // null otherwise (a strip running parallel to its dock edge never rotates).
+  // Returns { edge, dir, layout } when the drop point is inside the
+  // scale-relative hitbox of a docked edge the strip's long axis is
+  // perpendicular to; null otherwise (a strip running parallel to its dock
+  // edge never rotates).
   function autoRotatePerpendicular(layout, dropX, dropY, sw, sh, startX, startY, dockedEdge) {
     if (!dockedEdge || dockedEdge === 'custom') return null;
     const horizontal = isHorizontal(layout);
@@ -473,16 +493,17 @@
     // from the body's near edge to the wall.
     const cx = dropX - ghostX;
     const cy = dropY - ghostY;
-    if (bodyEdgeDistance(dockedEdge, cx, cy, sw, sh) > AUTO_ROTATE_HITBOX_PX) return null;
+    if (bodyEdgeDistance(dockedEdge, cx, cy, sw, sh) > autoRotateHitboxPx()) return null;
     const dir = rotationDirection(startX, startY, dropX, dropY);
     return { edge: dockedEdge, dir, layout: rotateLayout(layout, dir) };
   }
 
   // The release/preview decision, shared by the live snap preview and BOTH
   // commit paths (drag + transform), so the ghost and the landing spot can
-  // never disagree: the 20% dock target, the 40 px perpendicular-edge
-  // auto-rotate (gated by allowRotate — an explicit rotate gesture never
-  // auto-rotates), and the final docked (possibly post-rotation) geometry.
+  // never disagree: the 20% dock target, the scale-relative perpendicular-
+  // edge auto-rotate (gated by allowRotate — an explicit rotate gesture
+  // never auto-rotates), and the final docked (possibly post-rotation)
+  // geometry.
   // The centre/size are the strip's CURRENT (mid-gesture) values in canvas
   // px; start is the gesture's centre (the rotation sweep origin).
   // sourceEdge is the strip's PRE-gesture dock edge (the Rule F corner rule).
@@ -830,17 +851,6 @@
     layer.batchDraw();
   }
 
-  function stripLengthMM(mapping) {
-    const count = Math.max(0, mapping.pixel_end - mapping.pixel_start + 1);
-    // A user-confirmed strip length wins outright (the Edit modal / wizard
-    // save it). Otherwise: the span × the effective pitch, where a confirmed
-    // SPEC density implies the physical pitch (1000 ÷ px/m) and beats the
-    // 10 mm default (the wizard never stored a real pitch).
-    const pxPerM = Number(mapping.px_per_m) || 0;
-    const pitch = pxPerM > 0 ? 1000 / pxPerM : (mapping.pixel_pitch_mm || 10);
-    return mapping.strip_length_mm > 0 ? mapping.strip_length_mm : count * pitch;
-  }
-
   function stripThicknessMM(mapping) {
     return mapping.strip_width_mm || 12;
   }
@@ -1072,10 +1082,10 @@
     // strip rects glow in the configured locate colour (the same colour the
     // physical WLED strip uses).
     // Locate wins over held; held glows in the server's colour (or the
-    // color_return token) when no locate animation is in flight.
+    // context's status token — ticket 74) when no locate animation is in flight.
     const highlightColour =
       (highlightActive ? statusColours.locating : null) ||
-      (heldActive ? heldColour || statusColours.held : null);
+      (heldActive ? heldColour || heldStatusFill(statusColours, heldContext) : null);
     drawContainer(highlightColour);
     drawSpanGhost();
     updateSnapZones();
@@ -1588,19 +1598,19 @@
 
   // --- Draw a single LED strip ---
   function drawStrip(mapping, highlightColour = null) {
-    const lengthMM = stripLengthMM(mapping);
+    // The body length follows the one model in lib/led-geometry.js: a
+    // user-confirmed strip length wins; otherwise the span × the effective
+    // pitch (a confirmed SPEC density implies 1000 ÷ px/m and beats the
+    // stored pitch, which beats the 10 mm default).
+    const lengthMM = stripBodyMM(mapping);
     const thickMM = stripThicknessMM(mapping);
     const horizontal = isHorizontal(mapping.layout);
 
-    // Dot count: when the user confirmed the spec's pixel density in the
-    // wizard (pixels per metre), the dots are the VIRTUAL (addressable)
-    // pixels along the body — a 60 px/m strip draws 6 dots over 100 mm, a
-    // 144 px/m strip draws 14. Mappings without a saved density keep the old
-    // behaviour: one dot per virtual pixel in the range.
-    const densityPerM = Number(mapping.px_per_m) || 0;
-    const count = densityPerM > 0
-      ? Math.max(1, Math.round((lengthMM / 1000) * densityPerM))
-      : mapping.pixel_end - mapping.pixel_start + 1;
+    // Dot count (lib/led-geometry.js): a confirmed px/m draws the VIRTUAL
+    // (addressable) pixels along the body — a 144 px/m strip draws 14 dots
+    // over 100 mm; mappings without a saved density keep one dot per virtual
+    // pixel in the range.
+    const count = dotCount(mapping, lengthMM);
 
     const stripW = mmToPx(horizontal ? lengthMM : thickMM);
     const stripH = mmToPx(horizontal ? thickMM : lengthMM);
@@ -2191,7 +2201,10 @@
     // --- Resolve geometry: a rotation preserves the pixel count (swaps axes);
     //     a same-orientation resize recomputes the count from the long axis. ---
     const mapping = mappings.find(m => (m.mapping_uuid || 'new') === editingUUID);
-    const actualPitch = mapping?.pixel_pitch_mm || 10;
+    // The one model (lib/led-geometry.js): a confirmed spec density implies
+    // the pitch (1000 ÷ px/m) and beats a stale stored pitch — the resize
+    // math must track the pitch the drawing uses, not the raw stored field.
+    const actualPitch = mapping ? stripPitchMM(mapping) : DEFAULT_PITCH_MM;
     const thickMM = mapping?.strip_width_mm || 12;
 
     const preVertical = preTransform ? orientationIsVertical(preRot) : vertical;
@@ -2337,6 +2350,7 @@
           if (entry.kind === 'held') {
             heldActive = true;
             heldColour = entry.color_hex || null;
+            heldContext = entry.context === 'suggestion' ? 'suggestion' : 'return';
             armHeldSafetyMs(expiresMs + 2000);
             return;
           }

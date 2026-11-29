@@ -1,16 +1,26 @@
-// Shared LED-strip dock geometry — the single source of truth for where a
-// strip lands against a named edge of a container rect.
+// Shared LED-strip geometry — the single source of truth for how a strip
+// SIZES (the length ↔ pitch ↔ count ↔ density model) and where it LANDS
+// (the dock rule against a named edge of a container rect).
 //
-// The strip is physically attached to the container, so it docks FLUSH with
-// the edge (no gap) and centres along it: top/bottom use the horizontal
-// centre, left/right the vertical centre. A strip longer than the edge
-// overhangs symmetrically (it stays centred) rather than clumping to a
+// Sizing (ticket 70, D1–D5 — "one model instead of three"): the user enters
+// three things — the pixel range, the strip length, and the spec's pixels
+// per metre. The PIXEL PITCH is a read-only derivation from that model,
+// never an independent input: a confirmed px/m implies the physical pitch
+// (1000 ÷ px/m) and wins; the stored pitch is consulted only when px/m is
+// unset; the 10 mm default is the last resort. Every canvas and the Edit
+// modal consume the three functions below instead of keeping their own
+// precedence chain (a stale stored pitch self-heals on read, zero migration).
+//
+// Docking: the strip is physically attached to the container, so it docks
+// FLUSH with the edge (no gap) and centres along it: top/bottom use the
+// horizontal centre, left/right the vertical centre. A strip longer than the
+// edge overhangs symmetrically (it stays centred) rather than clumping to a
 // corner.
 //
-// Used by the Shelves canvas (ShelvesCanvas.svelte) and the container modal
-// (ContainerCanvas.svelte); any future Konva canvas that draws containers +
-// strips should use this too. All values are canvas units (mm on the Shelves
-// canvas) relative to the container rect's top-left.
+// Used by the Shelves canvas (ShelvesCanvas.svelte), the container canvas
+// (ContainerCanvas.svelte), the wizard and the Edit modal; any future Konva
+// canvas that draws containers + strips should use this too. All values are
+// mm (canvas units relative to the container rect's top-left for docking).
 
 export const LED_EDGES = ['top', 'bottom', 'left', 'right'];
 
@@ -59,4 +69,79 @@ export function dockedStripOrigin(position, containerW, containerH, stripW, stri
   }
   // Custom: centred in the container.
   return { x: (containerW - stripW) / 2, y: (containerH - stripH) / 2 };
+}
+
+// ---------------------------------------------------------------------------
+// Strip dimensioning — the one model (ticket 70).
+//
+// The mapping object shape (frontend casing; the API returns these fields):
+//   pixel_start / pixel_end  0-based inclusive range on the device
+//   px_per_m                 the confirmed SPEC addressable pixels per metre
+//                            (the wizard's Strip Ratio step); 0/absent = unset
+//   pixel_pitch_mm           the stored pitch (mm per virtual pixel)
+//   strip_length_mm          the user-confirmed physical strip length (mm)
+// ---------------------------------------------------------------------------
+
+// The drawing default: mappings with no confirmed density and no stored
+// pitch are drawn at 10 mm per pixel (the historical canvas constant).
+export const DEFAULT_PITCH_MM = 10;
+
+// The pixel span a mapping addresses, clamped at 0 for invalid/missing
+// ranges (an invalid range draws an empty strip, same as before).
+function pixelRange(m) {
+  const s = Number(m.pixel_start);
+  const e = Number(m.pixel_end);
+  if (!Number.isFinite(s) || !Number.isFinite(e) || s > e) return 0;
+  return e - s + 1;
+}
+
+/**
+ * The strip's effective pixel pitch in mm (the read-only derivation).
+ *
+ * Precedence (the source-of-truth rule): a confirmed px/m implies the
+ * physical pitch (1000 ÷ px/m) and wins; else the stored pitch; else the
+ * 10 mm default.
+ *
+ * @param {{px_per_m?: number, pixel_pitch_mm?: number}} m  a mapping (or a
+ *   draft carrying the same fields)
+ * @returns {number} mm per virtual pixel
+ */
+export function stripPitchMM(m) {
+  const pxPerM = Number(m.px_per_m) || 0;
+  if (pxPerM > 0) return 1000 / pxPerM;
+  const stored = Number(m.pixel_pitch_mm) || 0;
+  return stored > 0 ? stored : DEFAULT_PITCH_MM;
+}
+
+/**
+ * The strip body length in mm. A user-confirmed strip_length_mm wins
+ * outright; otherwise the pixel span × the effective pitch.
+ *
+ * @param {object} m  a mapping
+ * @returns {number} mm
+ */
+export function stripBodyMM(m) {
+  const saved = Number(m.strip_length_mm) || 0;
+  if (saved > 0) return saved;
+  return pixelRange(m) * stripPitchMM(m);
+}
+
+/**
+ * The number of pixel dots the canvas draws along the body.
+ *
+ * A confirmed px/m draws the virtual (addressable) pixels the body holds —
+ * a 100 mm body at 144 px/m draws 14 dots, never a solid bar; mappings
+ * without a density keep the historical one-dot-per-range-pixel behaviour.
+ *
+ * @param {object} m  a mapping (needs px_per_m + the range)
+ * @param {number} bodyMM  the body length in mm (stripBodyMM(m))
+ * @returns {number} dot count (≥ 1 when a density is set; may be 0 for an
+ *   invalid range without a density)
+ */
+export function dotCount(m, bodyMM) {
+  const pxPerM = Number(m.px_per_m) || 0;
+  if (pxPerM > 0) {
+    return Math.max(1, Math.round((bodyMM / 1000) * pxPerM));
+  }
+  return pixelRange(m);
 }

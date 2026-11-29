@@ -87,11 +87,16 @@
   /* Book spine status indicator (small rounded rect inside the spine rect,
      bottom-anchored). Drawn on Konva canvases; identical in both themes.
      Yellow = locate animation active, red = missing, orange = fit override,
-     green = held "highlight available" (suggestions / return). */
-  --color-spine-status-locating:   #FFD500;
-  --color-spine-status-missing:    #BF0000;
-  --color-spine-status-override:   #BF5000;
-  --color-spine-status-held:       #00FF66;
+     green = held "highlight available" — split by flow context (ticket 74):
+     -return is the return-confirmation / inbox destination light,
+     -suggestion is the fit-suggestion candidates' light. Both default to
+     the same green so an upgrade is visually a no-op; the Settings page can
+     give them distinct colours. */
+  --color-spine-status-locating:        #FFD500;
+  --color-spine-status-missing:         #BF0000;
+  --color-spine-status-override:        #BF5000;
+  --color-spine-status-held-return:     #00FF66;
+  --color-spine-status-held-suggestion: #00FF66;
 
   /* Inbox status badges (the repurposed "Status" column) — each reuses a
      nav-button accent so the Inbox reads like its sidebar entry. The Missing

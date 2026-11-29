@@ -254,15 +254,19 @@ export async function getWLEDLocateState() {
   return res.json();
 }
 
-export async function startHeldHighlights(containerUUIDs) {
-  // Light the given containers' LED strips with a held 2 Hz pulse in the
-  // persisted color_return colour ("highlight available"). The server
-  // replaces any previously-held set and returns { lit } — the subset that
-  // actually has a strip on a registered controller.
+export async function startHeldHighlights(containerUUIDs, kind) {
+  // Light the given containers' LED strips with a held 2 Hz pulse.
+  // `kind` selects the persisted pulse colour (ticket 74): "suggestion" →
+  // colour_suggested_return (fit-suggestion candidates), "return" (or
+  // omitted) → color_return (the pre-split default). The server replaces any
+  // previously-held set and returns { lit } — the subset that actually has a
+  // strip on a registered controller.
+  const body = { container_uuids: containerUUIDs };
+  if (kind) body.kind = kind;
   const res = await fetch(`${BASE_URL}/wled/highlight-held`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ container_uuids: containerUUIDs }),
+    body: JSON.stringify(body),
   });
   return res.json();
 }

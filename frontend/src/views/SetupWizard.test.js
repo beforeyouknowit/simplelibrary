@@ -32,11 +32,42 @@ function mockConfig(data = { library_name: '', timezone: 'America/Vancouver', se
   });
 }
 
-function nextFetchCalls() {
+// onMount fetches /api/settings SECOND (after /api/config), so this helper
+// must always be queued after mockConfig. `database` is the settings
+// `database` object shape (the wizard pre-fill contract).
+function mockSettings(database = { type: 'sqlite', path: '', host: '', port: '', user: '', pass: '', pass_set: false, charset: 'utf-8' }) {
+  fetch.mockResolvedValueOnce({
+    ok: true,
+    status: 200,
+    json: () => Promise.resolve({ success: true, data: { database } }),
+  });
+}
+
+function setupFetchCalls() {
   return fetch.mock.calls.filter((c) => String(c[0]).includes('/api/setup'));
 }
 
+function settingsFetchCalls() {
+  return fetch.mock.calls.filter((c) => String(c[0]).includes('/api/settings'));
+}
+
+function databaseFetchCalls() {
+  return fetch.mock.calls.filter((c) => String(c[0]).includes('/api/database/'));
+}
+
+function configFetchCalls() {
+  return fetch.mock.calls.filter((c) => String(c[0]).includes('/api/database/config'));
+}
+
+function verifyFetchCalls() {
+  return fetch.mock.calls.filter((c) => String(c[0]).includes('/api/database/verify'));
+}
+
 function setupBody(call) {
+  return JSON.parse(call[1].body);
+}
+
+function databaseBody(call) {
   return JSON.parse(call[1].body);
 }
 
@@ -45,12 +76,59 @@ function setupBody(call) {
 async function goToDbStep(view) {
   fireEvent.click(view.getByText('Get Started'));
   await waitFor(() => expect(view.container.textContent).toContain('Choose Your Database'));
+  // onMount fetches /api/settings AFTER /api/config and applies the pre-fill
+  // (which overwrites the form state) when it resolves — settle that first so
+  // step-1 interactions and assertions run against the final form values.
+  await waitFor(() => expect(settingsFetchCalls()).toHaveLength(1));
+  await new Promise((resolve) => setTimeout(resolve, 0));
 }
 
 async function goToDetailsStep(view) {
   await goToDbStep(view);
   fireEvent.click(view.getByText('Next'));
   await waitFor(() => expect(view.container.querySelector('#wizard-library-name')).not.toBeNull());
+}
+
+// Selects the CouchDB option and awaits the connection form.
+async function selectCouchDb(view) {
+  const couch = [...view.container.querySelectorAll('.db-option')].find((b) =>
+    b.textContent.includes('CouchDB'),
+  );
+  fireEvent.click(couch);
+  await waitFor(() => expect(view.container.querySelector('#wizard-db-host')).not.toBeNull());
+}
+
+// Fills the connection form with a syntactically valid (unreachable) CouchDB.
+function fillDbForm(view, { host = '<DEV_CONTROLLER_IP>', port = '5984', user = 'admin', pass = '' } = {}) {
+  fireEvent.input(view.container.querySelector('#wizard-db-host'), { target: { value: host } });
+  fireEvent.input(view.container.querySelector('#wizard-db-port'), { target: { value: port } });
+  fireEvent.input(view.container.querySelector('#wizard-db-user'), { target: { value: user } });
+  if (pass !== undefined && pass !== '') {
+    fireEvent.input(view.container.querySelector('#wizard-db-pass'), { target: { value: pass } });
+  }
+}
+
+// Routes the wizard's database endpoints (verify/config); everything else
+// resolves the generic success envelope.
+function mockDatabaseEndpoints({ verifyOk = true, verifyError = '', configOk = true } = {}) {
+  fetch.mockImplementation((url) => {
+    const u = String(url);
+    if (u.includes('/api/database/verify')) {
+      return Promise.resolve({
+        ok: true,
+        status: 200,
+        json: () => Promise.resolve({ success: true, data: { ok: verifyOk, error: verifyError } }),
+      });
+    }
+    if (u.includes('/api/database/config')) {
+      return Promise.resolve({
+        ok: configOk,
+        status: configOk ? 200 : 500,
+        json: () => Promise.resolve({ success: configOk, error: configOk ? '' : 'save failed' }),
+      });
+    }
+    return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ success: true }) });
+  });
 }
 
 describe('SetupWizard', () => {
@@ -69,19 +147,158 @@ describe('SetupWizard', () => {
     expect(view.container.querySelector('#wizard-timezone')?.value).toBe('UTC');
   });
 
-  it('step 1 saves the selected database backend before advancing', async () => {
+  it('shows the live backend in the step badge', async () => {
     mockConfig();
+    mockSettings({ type: 'couchdb', path: '', host: '', port: '', user: '', pass: '', pass_set: false, charset: 'utf-8' });
     const view = render(SetupWizard);
     await goToDbStep(view);
-    const couch = [...view.container.querySelectorAll('.db-option')].find((b) =>
-      b.textContent.includes('CouchDB'),
-    );
-    fireEvent.click(couch);
-    await waitFor(() => expect(couch.classList.contains('selected')).toBe(true));
+    await waitFor(() => expect(view.container.querySelector('.db-badge')).not.toBeNull());
+    expect(view.container.querySelector('.db-badge').textContent).toContain('Currently running on:');
+    await waitFor(() => expect(view.container.querySelector('.db-badge strong').textContent).toBe('CouchDB'));
+  });
+
+  it('the SQLite option shows the resolved path as a non-editable box', async () => {
+    mockConfig();
+    mockSettings({ type: 'sqlite', path: '/data/simplelibrary.db', host: '', port: 5984, user: '', pass: '', pass_set: false, charset: 'utf-8' });
+    const view = render(SetupWizard);
+    await goToDbStep(view);
+    await waitFor(() => expect(view.container.querySelector('#wizard-db-path')?.value).toBe('/data/simplelibrary.db'));
+    const pathBox = view.container.querySelector('#wizard-db-path');
+    expect(pathBox.disabled).toBe(true);
+  });
+
+  it('selecting CouchDB reveals the connection form, pre-filled from settings', async () => {
+    mockConfig();
+    mockSettings({ type: 'sqlite', path: '/data/simplelibrary.db', host: '10.0.0.5', port: 5984, user: 'envuser', pass: '', pass_set: false, charset: 'utf-8' });
+    const view = render(SetupWizard);
+    await goToDbStep(view);
+    await selectCouchDb(view);
+    await waitFor(() => expect(view.container.querySelector('#wizard-db-host')?.value).toBe('10.0.0.5'));
+    expect(view.container.querySelector('#wizard-db-port').value).toBe('5984');
+    expect(view.container.querySelector('#wizard-db-user').value).toBe('envuser');
+    expect(view.container.querySelector('#wizard-db-pass').value).toBe('');
+    // the charset note renders from the server value
+    expect(view.container.textContent).toContain('Host and user names: utf-8');
+    // ...and the restart caveat is visible on the CouchDB branch
+    expect(view.container.textContent).toContain('takes effect the next time the server restarts');
+  });
+
+  it('masks a stored password and reveals it on request', async () => {
+    mockConfig();
+    mockSettings({ type: 'couchdb', path: '', host: '10.0.0.5', port: 5984, user: 'admin', pass: '••••••', pass_set: true, charset: 'utf-8' });
+    const view = render(SetupWizard);
+    await goToDbStep(view);
+    // type couchdb pre-selects the CouchDB option, so the form is already up
+    await waitFor(() => expect(view.container.querySelector('#wizard-db-pass')).not.toBeNull());
+    const passInput = view.container.querySelector('#wizard-db-pass');
+    expect(passInput.value).toBe('••••••');
+    expect(passInput.type).toBe('password');
+
+    const showBox = view.container.querySelector('.checkbox-label--inline input[type="checkbox"]');
+    fireEvent.click(showBox);
+    await waitFor(() => expect(passInput.type).toBe('text'));
+  });
+
+  it('invalid fields show inline errors and block the connection check', async () => {
+    mockConfig();
+    mockSettings({ type: 'couchdb', path: '', host: '', port: '', user: '', pass: '', pass_set: false, charset: 'utf-8' });
+    const view = render(SetupWizard);
+    await goToDbStep(view);
+    await waitFor(() => expect(view.container.querySelector('#wizard-db-host')).not.toBeNull());
+    // The form is pre-filled empty (the env has nothing): every field fails.
+    fireEvent.click(view.getByText('Check connection'));
+    await waitFor(() => expect(view.container.textContent).toContain('Host is required'));
+    expect(view.container.textContent).toContain('Enter a port between 1 and 65535');
+    expect(view.container.textContent).toContain('Username is required');
+    // ...and no probe request went out (validation is a hard gate).
+    expect(verifyFetchCalls()).toHaveLength(0);
+  });
+
+  it('step 1: a valid CouchDB check-then-save advances, without touching /api/setup', async () => {
+    mockConfig();
+    mockSettings({ type: 'sqlite', path: '/data/simplelibrary.db', host: '', port: '', user: '', pass: '', pass_set: false, charset: 'utf-8' });
+    mockDatabaseEndpoints({ verifyOk: true });
+    const view = render(SetupWizard);
+    await goToDbStep(view);
+    await selectCouchDb(view);
+    fillDbForm(view);
     fireEvent.click(view.getByText('Next'));
-    await waitFor(() => expect(nextFetchCalls()).toHaveLength(1));
-    expect(setupBody(nextFetchCalls()[0])).toEqual({ database: 'couchdb' });
+    // The one-shot save lands on the dedicated endpoint (verify ran first).
+    await waitFor(() => expect(configFetchCalls()).toHaveLength(1));
+    expect(databaseBody(configFetchCalls()[0])).toEqual({
+      type: 'couchdb',
+      host: '<DEV_CONTROLLER_IP>',
+      port: '5984',
+      user: 'admin',
+      pass: '',
+    });
+    // The old /api/setup database post is gone from this step.
+    expect(setupFetchCalls()).toHaveLength(0);
     await waitFor(() => expect(view.container.querySelector('#wizard-library-name')).not.toBeNull());
+  });
+
+  it('step 1: the SQLite choice saves its one-shot row and advances', async () => {
+    mockConfig();
+    mockSettings({ type: 'sqlite', path: '/data/simplelibrary.db', host: '', port: '', user: '', pass: '', pass_set: false, charset: 'utf-8' });
+    mockDatabaseEndpoints();
+    const view = render(SetupWizard);
+    await goToDbStep(view);
+    fireEvent.click(view.getByText('Next'));
+    await waitFor(() => expect(configFetchCalls()).toHaveLength(1));
+    expect(databaseBody(configFetchCalls()[0])).toEqual({ type: 'sqlite' });
+    await waitFor(() => expect(view.container.querySelector('#wizard-library-name')).not.toBeNull());
+  });
+
+  it('step 1: a failed connection check blocks Next (stays on the step, no save)', async () => {
+    mockConfig();
+    mockSettings({ type: 'couchdb', path: '', host: '10.0.0.5', port: 5984, user: 'admin', pass: '', pass_set: false, charset: 'utf-8' });
+    mockDatabaseEndpoints({ verifyOk: false, verifyError: 'authentication failed' });
+    const view = render(SetupWizard);
+    await goToDbStep(view);
+    // The form is pre-filled with valid-looking values from settings.
+    await waitFor(() => expect(view.container.querySelector('#wizard-db-host')).not.toBeNull());
+    fireEvent.click(view.getByText('Next'));
+    await waitFor(() => expect(view.container.textContent).toContain('authentication failed'));
+    expect(view.container.querySelector('#wizard-library-name')).toBeNull();
+    expect(configFetchCalls()).toHaveLength(0);
+  });
+
+  it('step 1: a stale ok re-runs the probe when the form changed', async () => {
+    mockConfig();
+    mockSettings({ type: 'couchdb', path: '', host: '10.0.0.5', port: 5984, user: 'admin', pass: '', pass_set: false, charset: 'utf-8' });
+    // Every check passes, but the save always fails — the wizard therefore
+    // stays on the step, letting us mutate the form and try again.
+    let verifyCount = 0;
+    fetch.mockImplementation((url) => {
+      const u = String(url);
+      if (u.includes('/api/database/verify')) {
+        verifyCount += 1;
+        return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ success: true, data: { ok: true, error: '' } }) });
+      }
+      if (u.includes('/api/database/config')) {
+        return Promise.resolve({ ok: false, status: 500, json: () => Promise.resolve({ success: false, error: 'save failed' }) });
+      }
+      return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ success: true }) });
+    });
+    const view = render(SetupWizard);
+    await goToDbStep(view);
+    await waitFor(() => expect(view.container.querySelector('#wizard-db-host')).not.toBeNull());
+
+    // First Next: idle state → probe (ok) → save fails → alert + stay.
+    fireEvent.click(view.getByText('Next'));
+    await waitFor(() => expect(window.alert).toHaveBeenCalledTimes(1));
+    expect(verifyCount).toBe(1);
+
+    // The check is already "ok" — an unchanged Next must NOT re-probe.
+    fireEvent.click(view.getByText('Next'));
+    await waitFor(() => expect(window.alert).toHaveBeenCalledTimes(2));
+    expect(verifyCount).toBe(1);
+
+    // Edit the host (formDirty) → the next Next must probe AGAIN first.
+    fireEvent.input(view.container.querySelector('#wizard-db-host'), { target: { value: '10.9.9.9' } });
+    fireEvent.click(view.getByText('Next'));
+    await waitFor(() => expect(window.alert).toHaveBeenCalledTimes(3));
+    expect(verifyCount).toBe(2);
   });
 
   it('step 2 saves the library name and timezone', async () => {
@@ -91,9 +308,10 @@ describe('SetupWizard', () => {
     fireEvent.input(view.container.querySelector('#wizard-library-name'), { target: { value: 'My Lib' } });
     fireEvent.input(view.container.querySelector('#wizard-timezone'), { target: { value: 'UTC' } });
     fireEvent.click(view.getByText('Next'));
-    // Two /api/setup POSTs total: the db save from step 1, then details.
-    await waitFor(() => expect(nextFetchCalls()).toHaveLength(2));
-    const body = setupBody(nextFetchCalls()[1]);
+    // ONE /api/setup POST: the database step no longer posts there (it uses
+    // the dedicated database endpoints), so the details save is the only one.
+    await waitFor(() => expect(setupFetchCalls()).toHaveLength(1));
+    const body = setupBody(setupFetchCalls()[0]);
     expect(body.name).toBe('My Lib');
     expect(body.timezone).toBe('UTC');
   });
@@ -109,9 +327,10 @@ describe('SetupWizard', () => {
     expect(checkbox.checked).toBe(true);
     fireEvent.change(checkbox, { target: { checked: false } });
     fireEvent.click(view.getByText('Next'));
-    // Three POSTs total: db, details, then the finalization call.
-    await waitFor(() => expect(nextFetchCalls()).toHaveLength(3));
-    const body = setupBody(nextFetchCalls()[2]);
+    // Two POSTs total: details, then the finalization call (the database
+    // step no longer uses /api/setup).
+    await waitFor(() => expect(setupFetchCalls()).toHaveLength(2));
+    const body = setupBody(setupFetchCalls()[1]);
     expect(body).toEqual({ complete: true, mdns_enabled: false, add_demo_data: false });
     await waitFor(() => expect(view.container.textContent).toContain('Setup Complete'));
   });
@@ -128,19 +347,19 @@ describe('SetupWizard', () => {
     expect(checkboxes[1].checked).toBe(false);
     fireEvent.change(checkboxes[1], { target: { checked: true } });
     fireEvent.click(view.getByText('Next'));
-    await waitFor(() => expect(nextFetchCalls()).toHaveLength(3));
-    const body = setupBody(nextFetchCalls()[2]);
+    await waitFor(() => expect(setupFetchCalls()).toHaveLength(2));
+    const body = setupBody(setupFetchCalls()[1]);
     expect(body).toEqual({ complete: true, mdns_enabled: true, add_demo_data: true });
   });
 
-  it('a failed save alerts and stays on the current step', async () => {
+  it('a failed database save alerts and stays on the current step', async () => {
     mockConfig();
-    // Every /api/setup POST fails.
+    // The dedicated config endpoint fails; everything else succeeds.
     fetch.mockImplementation((url) =>
       Promise.resolve({
-        ok: !String(url).includes('/api/setup'),
+        ok: !String(url).includes('/api/database/config'),
         status: 500,
-        json: () => Promise.resolve({}),
+        json: () => Promise.resolve({ error: 'boom' }),
       }),
     );
     const view = render(SetupWizard);

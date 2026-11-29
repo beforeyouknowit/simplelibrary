@@ -256,9 +256,20 @@ func (s *SQLiteStore) createSchema(ctx context.Context, skipMigrations bool) err
 		global_brightness INTEGER NOT NULL DEFAULT 128,
 		highlight_color_locate TEXT NOT NULL DEFAULT '#FFD500',
 		highlight_color_return TEXT NOT NULL DEFAULT '#00FF66',
+		highlight_colour_suggested_return TEXT NOT NULL DEFAULT '#00FF66',
 		highlight_duration INTEGER NOT NULL DEFAULT 10,
 		status_color_missing TEXT NOT NULL DEFAULT '#BF0000',
 		status_color_override TEXT NOT NULL DEFAULT '#BF5000',
+		updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+	);
+
+	CREATE TABLE IF NOT EXISTS couchdb_config (
+		id INTEGER PRIMARY KEY,
+		type TEXT NOT NULL DEFAULT 'sqlite',
+		host TEXT NOT NULL DEFAULT '',
+		port INTEGER NOT NULL DEFAULT 0,
+		user TEXT NOT NULL DEFAULT '',
+		password TEXT NOT NULL DEFAULT '',
 		updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 	);
 
@@ -267,6 +278,8 @@ func (s *SQLiteStore) createSchema(ctx context.Context, skipMigrations bool) err
 
 	-- Seed the wled_settings singleton with schema defaults
 	INSERT OR IGNORE INTO wled_settings (id) VALUES (1);
+	-- NOTE: couchdb_config is deliberately NOT seeded — an absent row means
+	-- "the wizard never chose" and the environment governs.
 	`
 
 	_, err := s.db.ExecContext(ctx, schema)
@@ -356,6 +369,7 @@ var schemaMigrations = []schemaMigration{
 	{"led_mappings", "strip_length_mm", "ALTER TABLE led_mappings ADD COLUMN strip_length_mm REAL DEFAULT 0.0"},
 	{"led_mappings", "leds_per_m", "ALTER TABLE led_mappings ADD COLUMN leds_per_m REAL DEFAULT 0.0"},
 	{"led_mappings", "px_per_m", "ALTER TABLE led_mappings ADD COLUMN px_per_m REAL DEFAULT 0.0"},
+	{"wled_settings", "highlight_colour_suggested_return", "ALTER TABLE wled_settings ADD COLUMN highlight_colour_suggested_return TEXT DEFAULT '#00FF66'"},
 }
 
 // Close releases the database handle (checkpointing the WAL on close).
@@ -463,13 +477,15 @@ func (s *SQLiteStore) SaveLibraryConfig(ctx context.Context, config *models.Libr
 func (s *SQLiteStore) GetWLEDSettings(ctx context.Context) (*models.WLEDSettings, error) {
 	row := s.db.QueryRowContext(ctx, `
 		SELECT id, global_brightness, highlight_color_locate, highlight_color_return,
-			highlight_duration, status_color_missing, status_color_override, updated_at
+			highlight_colour_suggested_return, highlight_duration, status_color_missing,
+			status_color_override, updated_at
 		FROM wled_settings WHERE id = 1
 	`)
 
 	var ws models.WLEDSettings
 	err := row.Scan(&ws.ID, &ws.GlobalBrightness, &ws.HighlightColorLocate, &ws.HighlightColorReturn,
-		&ws.HighlightDuration, &ws.StatusColorMissing, &ws.StatusColorOverride, &ws.UpdatedAt)
+		&ws.HighlightColourSuggestedReturn, &ws.HighlightDuration, &ws.StatusColorMissing,
+		&ws.StatusColorOverride, &ws.UpdatedAt)
 	if err == sql.ErrNoRows {
 		return nil, nil // No row yet — caller falls back to config defaults
 	}
@@ -482,19 +498,82 @@ func (s *SQLiteStore) GetWLEDSettings(ctx context.Context) (*models.WLEDSettings
 func (s *SQLiteStore) SaveWLEDSettings(ctx context.Context, settings *models.WLEDSettings) error {
 	_, err := s.db.ExecContext(ctx, `
 		INSERT INTO wled_settings (id, global_brightness, highlight_color_locate, highlight_color_return,
-			highlight_duration, status_color_missing, status_color_override, updated_at)
-		VALUES (1, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+			highlight_colour_suggested_return, highlight_duration, status_color_missing,
+			status_color_override, updated_at)
+		VALUES (1, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
 		ON CONFLICT(id) DO UPDATE SET
 			global_brightness = excluded.global_brightness,
 			highlight_color_locate = excluded.highlight_color_locate,
 			highlight_color_return = excluded.highlight_color_return,
+			highlight_colour_suggested_return = excluded.highlight_colour_suggested_return,
 			highlight_duration = excluded.highlight_duration,
 			status_color_missing = excluded.status_color_missing,
 			status_color_override = excluded.status_color_override,
 			updated_at = CURRENT_TIMESTAMP
 	`,
 		settings.GlobalBrightness, settings.HighlightColorLocate, settings.HighlightColorReturn,
-		settings.HighlightDuration, settings.StatusColorMissing, settings.StatusColorOverride)
+		settings.HighlightColourSuggestedReturn, settings.HighlightDuration,
+		settings.StatusColorMissing, settings.StatusColorOverride)
+	return err
+}
+
+// --- CouchDB Connection Config (the setup wizard's backend choice) ---
+
+// couchdbConfigSchema creates the singleton table on demand. A database that
+// predates the table (a non-development boot never auto-migrates an existing
+// file) still gets it here, because the SAVE is an explicit user action from
+// the wizard — unlike the boot schema, which must stay read-only.
+const couchdbConfigSchema = `
+CREATE TABLE IF NOT EXISTS couchdb_config (
+	id INTEGER PRIMARY KEY,
+	type TEXT NOT NULL DEFAULT 'sqlite',
+	host TEXT NOT NULL DEFAULT '',
+	port INTEGER NOT NULL DEFAULT 0,
+	user TEXT NOT NULL DEFAULT '',
+	password TEXT NOT NULL DEFAULT '',
+	updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+)`
+
+// tableMissingErr reports whether the error is SQLite's "no such table".
+func tableMissingErr(err error) bool {
+	return err != nil && strings.Contains(err.Error(), "no such table")
+}
+
+func (s *SQLiteStore) GetCouchDBConfig(ctx context.Context) (*models.CouchDBConfig, error) {
+	var cc models.CouchDBConfig
+	err := s.db.QueryRowContext(ctx, `
+		SELECT id, type, host, port, user, password, updated_at
+		FROM couchdb_config WHERE id = 1
+	`).Scan(&cc.ID, &cc.Type, &cc.Host, &cc.Port, &cc.User, &cc.Password, &cc.UpdatedAt)
+	if err == sql.ErrNoRows {
+		return nil, nil // The wizard never saved a choice — the environment governs
+	}
+	if tableMissingErr(err) {
+		return nil, nil // A database from before this table existed (non-dev boots never auto-migrate)
+	}
+	if err != nil {
+		return nil, fmt.Errorf("query couchdb_config: %w", err)
+	}
+	return &cc, nil
+}
+
+func (s *SQLiteStore) SaveCouchDBConfig(ctx context.Context, config *models.CouchDBConfig) error {
+	// Ensure the table exists (a database from before this feature lacks it in a non-dev boot).
+	if _, err := s.db.ExecContext(ctx, couchdbConfigSchema); err != nil {
+		return fmt.Errorf("create couchdb_config table: %w", err)
+	}
+	config.ID = 1
+	_, err := s.db.ExecContext(ctx, `
+		INSERT INTO couchdb_config (id, type, host, port, user, password, updated_at)
+		VALUES (1, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+		ON CONFLICT(id) DO UPDATE SET
+			type = excluded.type,
+			host = excluded.host,
+			port = excluded.port,
+			user = excluded.user,
+			password = excluded.password,
+			updated_at = CURRENT_TIMESTAMP
+	`, config.Type, config.Host, config.Port, config.User, config.Password)
 	return err
 }
 

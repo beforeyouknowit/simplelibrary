@@ -238,6 +238,27 @@
     return containersMap[book.last_location] || null;
   }
 
+  // Relative "last located X ago" for the history rows, from the entry's
+  // lastSeen snapshot (a history, not live tracking).
+  function timeAgo(iso) {
+    const then = new Date(iso).getTime();
+    if (!Number.isFinite(then)) return 'unknown time';
+    const s = Math.max(0, Math.floor((Date.now() - then) / 1000));
+    if (s < 60) return 'just now';
+    const m = Math.floor(s / 60);
+    if (m < 60) return `${m}m ago`;
+    const h = Math.floor(m / 60);
+    if (h < 24) return `${h}h ago`;
+    return `${Math.floor(h / 24)}d ago`;
+  }
+
+  // The history header's [Clear]: empties the queue — the block disappears
+  // until the next locate.
+  function clearHistory() {
+    queuedBooks = [];
+    persistQueue();
+  }
+
   async function triggerLocate(book) {
     if (!book.last_location) return; // no container mapped
     try {
@@ -247,7 +268,7 @@
     }
   }
 
-  // The explicit [Locate] click (results rows and queue rows): run the LED
+  // The explicit [Locate] click (results rows and history rows): run the LED
   // animation and join/refresh the recently-located queue.
   async function handleLocateClick(book) {
     await triggerLocate(book);
@@ -262,7 +283,7 @@
     persistQueue();
   }
 
-  // --- [Open book] (the edit modal) ---------------------------------------
+  // --- [Book Details] (the edit modal) ------------------------------------
   let editingBook = $state(null);
 
   function openBookModal(book) {
@@ -384,16 +405,16 @@
                  modal; the actions cell stays inert so a mistap beside a
                  button must not open the modal. -->
             <tr>
-              <td class="col-cover col-cover--locate row-cell-clickable" title="Open book details" onclick={() => openBookModal(book)}>
+              <td class="col-cover col-cover--locate row-cell-clickable" title="Book details" onclick={() => openBookModal(book)}>
                 {#if book.cover_url}
                   <img src={book.cover_url} alt="" class="cover-thumb cover-thumb--locate" />
                 {:else}
                   <div class="cover-placeholder cover-placeholder--locate">—</div>
                 {/if}
               </td>
-              <td class="col-title col-title--locate row-cell-clickable" title="Open book details" onclick={() => openBookModal(book)}>{book.title || 'Unknown Title'}</td>
-              <td class="col-author col-author--locate row-cell-clickable" title="Open book details" onclick={() => openBookModal(book)}>{book.authors || '—'}</td>
-              <td class="col-location col-location--locate row-cell-clickable" title="Open book details" onclick={() => openBookModal(book)}>
+              <td class="col-title col-title--locate row-cell-clickable" title="Book details" onclick={() => openBookModal(book)}>{book.title || 'Unknown Title'}</td>
+              <td class="col-author col-author--locate row-cell-clickable" title="Book details" onclick={() => openBookModal(book)}>{book.authors || '—'}</td>
+              <td class="col-location col-location--locate row-cell-clickable" title="Book details" onclick={() => openBookModal(book)}>
                 {#if resolveLocation(book)}
                   <span class="location-label location-label--locate">{resolveLocation(book)}</span>
                 {:else}
@@ -403,7 +424,7 @@
                   </span>
                 {/if}
               </td>
-              <td class="col-matched row-cell-clickable" title="Open book details" onclick={() => openBookModal(book)}>
+              <td class="col-matched row-cell-clickable" title="Book details" onclick={() => openBookModal(book)}>
                 {#if hits.length}
                   {#each hits as hit (hit)}
                     <span class="matched-badge" title="Matched on: {hit}">{hit}</span>
@@ -426,9 +447,9 @@
                 {:else}
                   <span class="no-locate">—</span>
                 {/if}
-                <button class="btn btn-ghost open-book-btn open-book-btn--locate" onclick={() => openBookModal(book)}>
-                  <span class="btn-text-desktop btn-text-desktop--locate">Open book</span>
-                  <span class="btn-text-mobile btn-text-mobile--locate">Open</span>
+                <button class="btn btn-ghost book-details-btn book-details-btn--locate" onclick={() => openBookModal(book)}>
+                  <span class="btn-text-desktop btn-text-desktop--locate">Book Details</span>
+                  <span class="btn-text-mobile btn-text-mobile--locate">Details</span>
                 </button>
                 </div>
               </td>
@@ -454,13 +475,61 @@
     {/if}
   {/if}
 
-  <!-- Idle hint: the page is search-first, so there is no second table
-       below the results (the [Locate] history stays in localStorage only,
-       never rendered). -->
+  <!-- Idle slot: the search-first hint, plus the Recently-located history
+       (the last-10 [Locate] lookups, newest first) once at least one
+       exists. While a search is active, the results table takes the stage
+       and the whole branch — hint and history alike — is hidden. -->
   {#if !searchActive}
     <p class="empty-state empty-state--locate">Enter a term in the search box above to get started.</p>
+    {#if queuedBooks.length > 0}
+      <div class="locate-history">
+        <div class="locate-history-header">
+          <span class="locate-history-title">Recently located</span>
+          <span class="locate-history-count">{queuedBooks.length}</span>
+          <button class="locate-history-clear" title="Forget the recent history" onclick={clearHistory}>Clear</button>
+        </div>
+        <ul class="locate-history-list">
+          {#each queuedBooks as book (book.book_uuid)}
+            <!-- Row-click opens the Book Details modal (as results rows);
+                 the [Locate] button stops the click so only the LED cue
+                 fires. -->
+            <li class="locate-history-row" title="Book details" onclick={() => openBookModal(book)}>
+              {#if book.cover_url}
+                <img src={book.cover_url} alt="" class="cover-thumb cover-thumb--locate locate-history-cover" />
+              {:else}
+                <div class="cover-placeholder cover-placeholder--locate locate-history-cover">—</div>
+              {/if}
+              <div class="locate-history-meta">
+                <span class="locate-history-book-title">{book.title || 'Unknown Title'}</span>
+                <span class="locate-history-sub">
+                  {book.authors ? book.authors + ' · ' : ''}
+                  {resolveLocation(book) || 'Unknown'} · last located {timeAgo(book.lastSeen)}
+                </span>
+              </div>
+              {#if book.last_location}
+                <button
+                  class="btn btn-ghost locate-btn locate-btn--locate locate-history-locate"
+                  title="Fire the LED cue again"
+                  onclick={(e) => {
+                    e.stopPropagation();
+                    handleLocateClick(book);
+                  }}
+                >
+                  <svg class="locate-icon-inline" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="11" cy="11" r="7" />
+                    <line x1="16.5" y1="16.5" x2="21" y2="21" />
+                  </svg>
+                  <span class="btn-text-desktop btn-text-desktop--locate">Locate</span>
+                  <span class="btn-text-mobile btn-text-mobile--locate">Locate</span>
+                </button>
+              {/if}
+            </li>
+          {/each}
+        </ul>
+      </div>
+    {/if}
   {/if}
 
-  <!-- [Open book] → the shared edit modal -->
+  <!-- [Book Details] → the shared edit modal -->
   <BookModal mode="edit-book" bind:data={editingBook} onSaved={handleBookSaved} onDelete={handleBookDeleted} />
 </div>

@@ -61,25 +61,30 @@ describe('WLEDSettingsPanel', () => {
     expect(getByText(/LED Lighting & Status Indicators/)).toBeInTheDocument();
   });
 
-  it('renders color pickers for locate, return, and both status indicators', () => {
+  it('renders color pickers for locate, return, suggestion, and both status indicators', () => {
     const { container } = render(WLEDSettingsPanel, {
       wledBrightness: 128,
       colorLocate: '#FFAA00',
       colorReturn: '#00FF66',
+      colourSuggestedReturn: '#112233',
       highlightDuration: 10,
       colorMissing: '#BF0000',
       colorOverride: '#BF5000',
     });
 
+    // The split (ticket 74) adds a fifth picker: Suggestion Highlight Color.
     const colorInputs = container.querySelectorAll('input[type="color"]');
-    expect(colorInputs).toHaveLength(4);
+    expect(colorInputs).toHaveLength(5);
 
     // type="color" inputs normalize to lowercase hex in browsers
     expect(colorInputs[0].value).toBe('#ffaa00');
     expect(colorInputs[1].value).toBe('#00ff66');
-    expect(colorInputs[2].value).toBe('#bf0000');
-    expect(colorInputs[3].value).toBe('#bf5000');
+    expect(colorInputs[2].value).toBe('#112233');
+    expect(colorInputs[3].value).toBe('#bf0000');
+    expect(colorInputs[4].value).toBe('#bf5000');
 
+    expect(container.querySelector('label[for="color-return"]')).toHaveTextContent(/Return Highlight/);
+    expect(container.querySelector('label[for="colour-suggested-return"]')).toHaveTextContent(/Suggestion Highlight/);
     expect(container.querySelector('label[for="color-missing"]')).toHaveTextContent(/Missing Indicator/);
     expect(container.querySelector('label[for="color-override"]')).toHaveTextContent(/Size Override Indicator/);
   });
@@ -110,16 +115,43 @@ describe('WLEDSettingsPanel', () => {
       await userEvent.click(saveButton);
     });
 
-    // The two status-indicator pickers keep their props (defaults here)
+    // The status-indicator + suggestion pickers keep their props (defaults here)
     expect(updateWLEDSettings).toHaveBeenCalledWith(
       {
         brightness: 200,
         color_locate: '#FF0000',
         color_return: '#00FF00',
+        colour_suggested_return: '#00FF66',
         highlight_duration: 15,
         color_missing: '#BF0000',
         color_override: '#BF5000',
       },
+      expect.any(AbortSignal)
+    );
+  });
+
+  it('saves an edited suggestion highlight colour', async () => {
+    updateWLEDSettings.mockResolvedValue({ success: true });
+
+    const { getByText, container } = render(WLEDSettingsPanel, {
+      wledBrightness: 128,
+      colorLocate: '#FFD500',
+      colorReturn: '#00FF66',
+      highlightDuration: 10,
+    });
+
+    const suggestedText = container
+      .querySelector('input#colour-suggested-return')
+      .closest('.color-input-group')
+      .querySelector('input.color-text');
+    fireEvent.input(suggestedText, { target: { value: '#336699' } });
+
+    await act(async () => {
+      await userEvent.click(getByText('Save LED Settings'));
+    });
+
+    expect(updateWLEDSettings).toHaveBeenCalledWith(
+      expect.objectContaining({ colour_suggested_return: '#336699', color_return: '#00FF66' }),
       expect.any(AbortSignal)
     );
   });
@@ -300,8 +332,8 @@ describe('WLEDSettingsPanel', () => {
       highlightDuration: 10,
     });
 
-    // Two text inputs per colour picker (locate, return, + two status indicators)
+    // One text input per colour picker (locate, return, suggestion, + two status indicators)
     const textInputs = container.querySelectorAll('.color-text');
-    expect(textInputs).toHaveLength(4);
+    expect(textInputs).toHaveLength(5);
   });
 });

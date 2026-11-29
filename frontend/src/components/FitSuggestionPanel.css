@@ -87,8 +87,10 @@
     width: 7px;
     height: 7px;
     border-radius: 50%;
-    background: var(--color-spine-status-held, #00ff66);
-    box-shadow: 0 0 6px var(--color-spine-status-held, #00ff66);
+    /* The suggestion flow's light (ticket 74): the dot mirrors the
+       held-suggestion token so the chip and the LED strip match. */
+    background: var(--color-spine-status-held-suggestion, #00ff66);
+    box-shadow: 0 0 6px var(--color-spine-status-held-suggestion, #00ff66);
     animation: fsp-led-pulse 0.5s steps(2, jump-none) infinite;
 }
 

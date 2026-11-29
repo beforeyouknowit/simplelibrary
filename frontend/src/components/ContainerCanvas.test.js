@@ -1047,7 +1047,9 @@ describe('ContainerCanvas', () => {
       const ghost = latestInstance('container-ghost');
       // Centre 95px inside the right edge: the body's near edge (~48px from
       // the wall — the hitbox is body-based) is in the 20% dock band (56px
-      // for a 280.8px ghost) but outside the 40px auto-rotate hitbox → plain
+      // for a 280.8px ghost) but outside the auto-rotate hitbox (ticket 73:
+      // max(40px, 20% × min(ghostW, ghostH)) — this 280×187 ghost's 20% term
+      // is ~37px, so the 40px floor governs and 48px is outside it) → plain
       // dock, no rotation
       strip.x(ghost.x() + ghost.width() - 95 - strip.width() / 2);
       strip.y(ghost.y() + ghost.height() / 2 - strip.height() / 2);

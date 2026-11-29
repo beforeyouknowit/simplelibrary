@@ -810,7 +810,7 @@
      resident books the server re-homes to the Inbox; stage 2 is the final,
      cannot-be-undone confirmation with the solid red button. -->
 {#if deleteStage > 0 && shelf}
-  <div class="delete-overlay shelf-sidebar" role="presentation" onclick={cancelDelete}>
+  <div class="delete-overlay" role="presentation" onclick={cancelDelete}>
     <div
       class="delete-modal"
       bind:this={deleteModalEl}

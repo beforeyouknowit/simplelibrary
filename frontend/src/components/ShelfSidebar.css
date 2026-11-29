@@ -81,7 +81,7 @@
     border-top: 1px solid var(--color-border);
 }
 
-.shelf-sidebar.delete-overlay {
+.delete-overlay {
     position: fixed;
     inset: 0;
     background: var(--color-overlay);
@@ -92,7 +92,7 @@
     backdrop-filter: blur(2px);
 }
 
-.shelf-sidebar .delete-modal {
+.delete-overlay .delete-modal {
     background: var(--color-bg-elevated);
     border-radius: 12px;
     padding: 2rem;
@@ -101,23 +101,23 @@
     box-shadow: var(--shadow-lg);
 }
 
-.shelf-sidebar .delete-modal h3 {
+.delete-overlay .delete-modal h3 {
     margin: 0 0 1rem;
     font-size: 1.2rem;
 }
 
-.shelf-sidebar .delete-modal p {
+.delete-overlay .delete-modal p {
     margin: 0 0 1rem;
     color: var(--color-text-muted);
     font-size: 0.95rem;
 }
 
-.shelf-sidebar .delete-warning {
+.delete-overlay .delete-warning {
     color: var(--color-danger) !important;
     font-size: 0.85rem !important;
 }
 
-.shelf-sidebar .delete-actions {
+.delete-overlay .delete-actions {
     display: flex;
     gap: 0.75rem;
     justify-content: flex-end;
@@ -174,7 +174,8 @@
     border-color: var(--color-secondary);
 }
 
-.shelf-sidebar .form-error {
+.shelf-sidebar .form-error,
+.delete-overlay .form-error {
     margin: 0.5rem 0 0;
     font-size: 0.8rem;
     color: var(--color-danger);

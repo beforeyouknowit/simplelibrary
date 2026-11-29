@@ -95,13 +95,16 @@ describe('EditLEDStripModal', () => {
 
       expect(getByLabelText('Pixel Start')).toHaveValue(0);
       expect(getByLabelText('Pixel End')).toHaveValue(9);
+      // The pitch is a read-only derivation of the stored pitch (no density
+      // to derive from in the fixture).
       expect(getByLabelText('Pixel Pitch (mm)')).toHaveValue(10);
+      expect(getByLabelText('Pixel Pitch (mm)').readOnly).toBe(true);
       expect(getByLabelText('Strip Width (mm)')).toHaveValue(12);
       expect(getByLabelText('Strip Thickness (mm)')).toHaveValue(3);
-      // 10 pixels × 10mm pitch, no stored length → estimated "100.0". Read the
-      // raw DOM string (a number input's value is a string; toHaveValue would
-      // coerce it to a number and drop the trailing decimal).
-      expect(getByLabelText('Strip Length (mm)').value).toBe('100.0');
+      // No stored length → the field seeds BLANK; the one model's derivation
+      // (10 pixels × the 10 mm stored pitch) shows as its placeholder.
+      expect(getByLabelText('Strip Length (mm)').value).toBe('');
+      expect(getByLabelText('Strip Length (mm)').placeholder).toBe('100.0');
       // The stored top-left (5, 0) is shown edge-anchored: the top edge's X
       // is from the horizontal centre — the strip's docked home is 100mm
       // from the left ((300−100)/2), so the stored 5 reads as −95.
@@ -241,19 +244,13 @@ describe('EditLEDStripModal', () => {
       });
     });
 
-    it('rejects a non-numeric pixel pitch', async () => {
-      const { getByLabelText, form, overlay, onSave } = renderModal();
+    it('renders the pitch as a read-only derivation (there is no user input to validate)', () => {
+      const { getByLabelText, container } = renderModal();
       const pitch = getByLabelText('Pixel Pitch (mm)');
-      // jsdom sanitises invalid values on type=number inputs to '' — override
-      // the property to simulate a raw non-numeric keystroke.
-      Object.defineProperty(pitch, 'value', { configurable: true, writable: true, value: 'abc' });
-      fireEvent.input(pitch);
-      fireEvent.submit(form());
-
-      expect(onSave).not.toHaveBeenCalled();
-      await waitFor(() => {
-        expect(overlay().textContent).toContain('Pixel Pitch must be a number');
-      });
+      expect(pitch.readOnly).toBe(true);
+      // The one model explains itself under the field.
+      expect(container.querySelector('#esm-pitch-hint')).not.toBeNull();
+      expect(container.querySelector('#esm-pitch-hint').textContent).toContain('read-only');
     });
 
     it('accepts a negative offset (an outboard mounting) and saves the converted value', async () => {
@@ -482,12 +479,13 @@ describe('EditLEDStripModal', () => {
   });
 
   describe('Strip Length (auto-estimate)', () => {
-    it('estimates the length from the pixel span × pitch (at least one decimal)', () => {
-      // default mapping: 10 pixels × 10mm = 100mm → "100.0". Read the raw DOM
-      // string: a number input's value is a string, and toHaveValue would
-      // coerce it to a number and drop the trailing decimal.
+    it('shows the derived length (range × pitch) as the placeholder when no length is stored', () => {
+      // default mapping: 10 pixels × 10mm = 100mm → "100.0" as the
+      // placeholder; the field itself stays blank (a blank save re-derives).
       const { getByLabelText } = renderModal();
-      expect(getByLabelText('Strip Length (mm)').value).toBe('100.0');
+      const len = getByLabelText('Strip Length (mm)');
+      expect(len.value).toBe('');
+      expect(len.placeholder).toBe('100.0');
     });
 
     it('prefers a stored length over a fresh estimate on open', () => {
@@ -497,40 +495,48 @@ describe('EditLEDStripModal', () => {
       expect(getByLabelText('Strip Length (mm)').value).toBe('250.5');
     });
 
-    it('re-estimates the length when the user changes the pixel count', async () => {
+    it('re-derives the placeholder length when the user changes the pixel count', async () => {
       const { getByLabelText } = renderModal();
-      expect(getByLabelText('Strip Length (mm)').value).toBe('100.0');
+      const len = getByLabelText('Strip Length (mm)');
+      expect(len.placeholder).toBe('100.0');
 
       // widen the span: 0..19 = 20 pixels × 10mm = 200.0
       fireEvent.input(getByLabelText('Pixel End'), { target: { value: '19' } });
       await waitFor(() => {
-        expect(getByLabelText('Strip Length (mm)').value).toBe('200.0');
+        expect(len.placeholder).toBe('200.0');
+        expect(len.value).toBe(''); // a blank field stays blank; only the model updates
       });
     });
 
-    it('re-estimates the length when the user changes the pixel pitch', async () => {
+    it('ignores writes to the read-only pitch (the model owns the pitch)', async () => {
       const { getByLabelText } = renderModal();
-      // 10 pixels × 10mm = 100.0; change the pitch to 5mm → 50.0
+      const len = getByLabelText('Strip Length (mm)');
+      expect(len.placeholder).toBe('100.0');
+
+      // The pitch input is read-only; a (test-)typed value never feeds the
+      // model, so the derived length is untouched.
       fireEvent.input(getByLabelText('Pixel Pitch (mm)'), { target: { value: '5' } });
       await waitFor(() => {
-        expect(getByLabelText('Strip Length (mm)').value).toBe('50.0');
+        expect(len.placeholder).toBe('100.0');
       });
     });
 
-    it('keeps a manually-entered length; a count change flexes the pitch instead', async () => {
+    it('keeps a manually-entered length; a count change flexes nothing else', async () => {
       const { getByLabelText } = renderModal();
-      // a manual edit survives (the count/pitch are unchanged)…
-      fireEvent.input(getByLabelText('Strip Length (mm)'), { target: { value: '77' } });
+      const len = getByLabelText('Strip Length (mm)');
+      // a manual edit survives (the count change does not touch it)…
+      fireEvent.input(len, { target: { value: '77' } });
       await waitFor(() => {
-        expect(getByLabelText('Strip Length (mm)').value).toBe('77');
+        expect(len.value).toBe('77');
+        expect(len.placeholder).toBe(''); // no placeholder while a value is present
       });
-      // …a count change no longer clobbers the length: the length is the
-      // scale's source of truth, so the PITCH flexes to keep length ÷ span
-      // consistent (77 mm over 20 px → 3.85 mm).
+      // …and the read-only pitch does NOT follow the length: the one model
+      // derives the pitch from the density (or the stored value), never from
+      // length ÷ span.
       fireEvent.input(getByLabelText('Pixel End'), { target: { value: '19' } });
       await waitFor(() => {
-        expect(getByLabelText('Strip Length (mm)').value).toBe('77');
-        expect(getByLabelText('Pixel Pitch (mm)').value).toBe('3.85');
+        expect(len.value).toBe('77');
+        expect(getByLabelText('Pixel Pitch (mm)')).toHaveValue(10);
       });
     });
 
@@ -716,36 +722,78 @@ describe('EditLEDStripModal', () => {
     });
   });
 
-  describe('Pitch derivation', () => {
-    it('derives the pitch from a confirmed length over the span (length wins)', async () => {
-      // A 280 mm strip over 40 px implies a 7 mm pitch — even though the
-      // mapping also carries a 144 px/m density (a custom length is the
-      // scale's source of truth).
+  describe('Pitch derivation (the one model)', () => {
+    it('derives the pitch from the confirmed density — it beats length ÷ span (D5)', async () => {
+      // 280 mm over 40 px reads like a 7 mm pitch, but the confirmed 144 px/m
+      // spec density implies 1000 ÷ 144 ≈ 6.94 mm — the density wins (a stale
+      // length ÷ span / stored pitch must not contradict the density).
       const { container } = renderModal({
         mapping: makeMapping({ pixel_end: 39, pixel_pitch_mm: 0, strip_length_mm: 280, px_per_m: 144 }),
       });
-      await waitFor(() => expect(container.querySelector('#esm-pitch').value).toBe('7'));
+      await waitFor(() => expect(container.querySelector('#esm-pitch').value).toBe('6.94'));
+      await waitFor(() => expect(container.querySelector('#esm-pitch-hint').textContent).toContain('144'));
     });
 
-    it('derives the pitch from the spec density when no custom length is set', async () => {
-      // No stored length (the estimator owns the field): 144 px/m implies a
-      // 1000 ÷ 144 ≈ 6.94 mm pitch.
+    it('derives the pitch from the spec density when no density is in the draft yet', async () => {
+      // 144 px/m implies a 1000 ÷ 144 ≈ 6.94 mm pitch.
       const { container } = renderModal({
         mapping: makeMapping({ pixel_pitch_mm: 0, px_per_m: 144 }),
       });
       await waitFor(() => expect(container.querySelector('#esm-pitch').value).toBe('6.94'));
     });
 
-    it('updates the pitch when the user types a new length', async () => {
+    it('falls back to the stored pitch when the draft has no density', async () => {
       const { container } = renderModal({
         mapping: makeMapping({ pixel_end: 39, pixel_pitch_mm: 10, strip_length_mm: 400, px_per_m: 0 }),
       });
-      // Seeded: 400 mm over 40 px → 10 mm pitch (already consistent).
       await waitFor(() => expect(container.querySelector('#esm-pitch').value).toBe('10'));
-      // The user re-measures the strip: 280 mm → the pitch follows to 7 mm.
+    });
+
+    it('holds the pitch when the user re-measures the length (read-only, no flexing)', async () => {
+      const { container, form, onSave } = renderModal({
+        mapping: makeMapping({ pixel_end: 39, pixel_pitch_mm: 10, strip_length_mm: 400, px_per_m: 0 }),
+      });
+      await waitFor(() => expect(container.querySelector('#esm-pitch').value).toBe('10'));
+      // The user re-measures the strip: the length takes 280; the pitch does
+      // NOT flex — it is a derivation, not an input.
       const len = container.querySelector('#esm-length');
       await fireEvent.input(len, { target: { value: '280' } });
-      await waitFor(() => expect(container.querySelector('#esm-pitch').value).toBe('7'));
+      await waitFor(() => expect(container.querySelector('#esm-pitch').value).toBe('10'));
+      fireEvent.submit(form());
+      await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+      expect(onSave.mock.calls[0][0].strip_length_mm).toBe(280);
+      expect(onSave.mock.calls[0][0].pixel_pitch_mm).toBe(10);
+    });
+
+    it('the read-only pitch follows a density edit (and the placeholder re-derives)', async () => {
+      const { getByLabelText, container } = renderModal();
+      expect(container.querySelector('#esm-pitch').value).toBe('10');
+      fireEvent.input(getByLabelText('Pixels per meter (spec)'), { target: { value: '144' } });
+      await waitFor(() => {
+        expect(container.querySelector('#esm-pitch').value).toBe('6.94');
+        // 10 px × 6.94 mm ≈ 69.44 mm — the placeholder tracks the model.
+        expect(getByLabelText('Strip Length (mm)').placeholder).toBe('69.44');
+      });
+    });
+
+    it('a blank length save re-derives from range × the derived pitch (D4)', async () => {
+      // No stored length; 10 px span × the 10 mm stored pitch = 100 mm.
+      const { form, onSave } = renderModal();
+      fireEvent.submit(form());
+      await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+      expect(onSave.mock.calls[0][0].strip_length_mm).toBe(100);
+    });
+
+    it('a blank save self-heals a stale stored pitch from the confirmed density (the C-2 case)', async () => {
+      // 144 px/m confirmed, a stale 10 mm stored pitch, no stored length:
+      // the save carries the derived pitch (6.94) and length (40 × 6.9444).
+      const { form, onSave } = renderModal({
+        mapping: makeMapping({ pixel_end: 39, pixel_pitch_mm: 10, strip_length_mm: 0, px_per_m: 144 }),
+      });
+      fireEvent.submit(form());
+      await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+      expect(onSave.mock.calls[0][0].pixel_pitch_mm).toBe(6.94);
+      expect(onSave.mock.calls[0][0].strip_length_mm).toBe(277.78);
     });
   });
 });

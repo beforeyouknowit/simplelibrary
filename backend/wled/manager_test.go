@@ -378,6 +378,19 @@ func newHeldTestManager(t *testing.T) *Manager {
 	return m
 }
 
+// TestNormaliseHeldKind pins the absent/unknown → return contract (ticket 74):
+// pre-split clients that send no kind keep the pre-split colour.
+func TestNormaliseHeldKind(t *testing.T) {
+	if got := NormaliseHeldKind(HeldContextSuggestion); got != HeldContextSuggestion {
+		t.Errorf("NormaliseHeldKind(suggestion) = %q, want %q", got, HeldContextSuggestion)
+	}
+	for _, kind := range []string{"", HeldContextReturn, "bogus", "SUGGESTION"} {
+		if got := NormaliseHeldKind(kind); got != HeldContextReturn {
+			t.Errorf("NormaliseHeldKind(%q) = %q, want %q", kind, got, HeldContextReturn)
+		}
+	}
+}
+
 // TestStartHeldHighlights_LitRegistryAndRelease pins the held "highlight
 // available" contract: only containers with a strip on a registered
 // controller are lit; the registry tracks them under kind "held"; release
@@ -389,7 +402,7 @@ func TestStartHeldHighlights_LitRegistryAndRelease(t *testing.T) {
 	HeldBackstop = time.Minute // keep the backstop goroutines out of this test
 	defer func() { HeldBackstop = old }()
 
-	lit := m.StartHeldHighlights([]string{"container-1", "container-2", "container-3"}, "#00FF66")
+	lit := m.StartHeldHighlights([]string{"container-1", "container-2", "container-3"}, "#00FF66", HeldContextReturn)
 	if len(lit) != 2 {
 		t.Fatalf("lit = %v, want both mapped containers (container-3 has no strip)", lit)
 	}
@@ -425,8 +438,8 @@ func TestStartHeldHighlights_ReplaceSemantics(t *testing.T) {
 	HeldBackstop = time.Minute
 	defer func() { HeldBackstop = old }()
 
-	m.StartHeldHighlights([]string{"container-1", "container-2"}, "#00FF66")
-	lit := m.StartHeldHighlights([]string{"container-2"}, "#00FF66")
+	m.StartHeldHighlights([]string{"container-1", "container-2"}, "#00FF66", HeldContextReturn)
+	lit := m.StartHeldHighlights([]string{"container-2"}, "#00FF66", HeldContextSuggestion)
 	if len(lit) != 1 || lit[0] != "container-2" {
 		t.Fatalf("second fire lit = %v, want [container-2]", lit)
 	}
@@ -434,6 +447,12 @@ func TestStartHeldHighlights_ReplaceSemantics(t *testing.T) {
 	hs := m.ActiveHighlights()
 	if len(hs) != 1 || hs[0].ContainerUUID != "container-2" {
 		t.Fatalf("registry after re-fire = %+v, want only container-2", hs)
+	}
+	// The re-fire carried the suggestion context: the registry entry must
+	// track it (a canvas re-seeding from locate-state resolves the matching
+	// spine/strip colour — ticket 74).
+	if hs[0].Context != HeldContextSuggestion {
+		t.Errorf("registry context = %q, want %q", hs[0].Context, HeldContextSuggestion)
 	}
 	m.ReleaseHeldHighlights(nil)
 }
@@ -447,7 +466,7 @@ func TestHeldHighlight_BackstopExpiry(t *testing.T) {
 	HeldBackstop = 80 * time.Millisecond
 	defer func() { HeldBackstop = old }()
 
-	m.StartHeldHighlights([]string{"container-1"}, "#00FF66")
+	m.StartHeldHighlights([]string{"container-1"}, "#00FF66", HeldContextReturn)
 
 	deadline := time.Now().Add(3 * time.Second)
 	for {

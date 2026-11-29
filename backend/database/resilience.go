@@ -214,6 +214,24 @@ func (s *ResilientStore) SaveWLEDSettings(ctx context.Context, settings *models.
 	})
 }
 
+// --- CouchDB Connection Config ---
+
+func (s *ResilientStore) GetCouchDBConfig(ctx context.Context) (*models.CouchDBConfig, error) {
+	var out *models.CouchDBConfig
+	err := s.run(ctx, "GetCouchDBConfig", func() error {
+		var e error
+		out, e = s.inner.GetCouchDBConfig(ctx)
+		return e
+	})
+	return out, err
+}
+
+func (s *ResilientStore) SaveCouchDBConfig(ctx context.Context, config *models.CouchDBConfig) error {
+	return s.run(ctx, "SaveCouchDBConfig", func() error {
+		return s.inner.SaveCouchDBConfig(ctx, config)
+	})
+}
+
 // --- Books ---
 
 func (s *ResilientStore) CreateBook(ctx context.Context, book *models.Book) error {

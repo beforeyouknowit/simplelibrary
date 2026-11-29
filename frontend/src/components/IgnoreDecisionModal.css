@@ -1,6 +1,6 @@
 /* IgnoreDecisionModal.css — the decision the ShelfSidebar opens when a cell
    with present residents is turned off (move them / defer to the Inbox /
-   cancel). The overlay recipe mirrors .shelf-sidebar.delete-overlay. */
+   cancel). The overlay recipe mirrors .delete-overlay. */
 
 .decision-overlay {
     position: fixed;

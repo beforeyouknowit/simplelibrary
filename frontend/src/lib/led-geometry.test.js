@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { dockedStripOrigin, isEdgePosition, isHorizontalLayout, LED_EDGES } from './led-geometry.js';
+import { dockedStripOrigin, isEdgePosition, isHorizontalLayout, LED_EDGES, stripPitchMM, stripBodyMM, dotCount, DEFAULT_PITCH_MM } from './led-geometry.js';
 
 // A 300×300 container (the C-3 example) with a 12mm-thick strip rendered at
 // these canvas-px sizes: 100×12 horizontal, 12×100 vertical.
@@ -86,5 +86,79 @@ describe('dockedStripOrigin — custom / unknown positions', () => {
 
   it('keeps a strip exactly the container size pinned to the top-left', () => {
     expect(dockedStripOrigin('custom', CW, CH, 300, 300)).toEqual({ x: 0, y: 0 });
+  });
+});
+
+// --- The one model: length ↔ pitch ↔ count ↔ density (ticket 70) ---
+
+describe('stripPitchMM (the read-only derivation)', () => {
+  it('derives from a confirmed spec density (1000 ÷ px/m)', () => {
+    expect(stripPitchMM({ px_per_m: 144 })).toBeCloseTo(1000 / 144, 8);
+    expect(stripPitchMM({ px_per_m: 60 })).toBeCloseTo(16.6667, 4);
+  });
+
+  it('a confirmed density BEATS a stale stored pitch (the C-2 self-heal case)', () => {
+    // 280 mm over 40 px reads like a 7 mm pitch, but the confirmed 144 px/m
+    // spec density implies 6.94 mm — the density wins.
+    expect(stripPitchMM({ px_per_m: 144, pixel_pitch_mm: 7 })).toBeCloseTo(1000 / 144, 8);
+    expect(stripPitchMM({ px_per_m: 144, pixel_pitch_mm: 10 })).toBeCloseTo(1000 / 144, 8);
+  });
+
+  it('consults the stored pitch only when px/m is unset', () => {
+    expect(stripPitchMM({ px_per_m: 0, pixel_pitch_mm: 7.5 })).toBe(7.5);
+    expect(stripPitchMM({ pixel_pitch_mm: 5 })).toBe(5);
+  });
+
+  it('falls back to the 10 mm drawing default when neither is set', () => {
+    expect(stripPitchMM({})).toBe(10);
+    expect(stripPitchMM({ px_per_m: 0, pixel_pitch_mm: 0 })).toBe(DEFAULT_PITCH_MM);
+    expect(stripPitchMM({ px_per_m: undefined, pixel_pitch_mm: undefined })).toBe(DEFAULT_PITCH_MM);
+  });
+
+  it('normalises string values (draft fields arrive as strings)', () => {
+    expect(stripPitchMM({ px_per_m: '144', pixel_pitch_mm: '7' })).toBeCloseTo(1000 / 144, 8);
+    expect(stripPitchMM({ px_per_m: '', pixel_pitch_mm: '7.5' })).toBe(7.5);
+  });
+});
+
+describe('stripBodyMM', () => {
+  it('a confirmed strip length wins outright', () => {
+    expect(stripBodyMM({ pixel_start: 0, pixel_end: 39, pixel_pitch_mm: 10, strip_length_mm: 280 })).toBe(280);
+    // …even when the range × pitch would say otherwise.
+    expect(stripBodyMM({ pixel_start: 0, pixel_end: 39, px_per_m: 100, strip_length_mm: 280 })).toBe(280);
+  });
+
+  it('derives range × the effective pitch when no length is confirmed', () => {
+    // 40 px at the 10 mm default → 400 mm (the historical behaviour).
+    expect(stripBodyMM({ pixel_start: 0, pixel_end: 39, pixel_pitch_mm: 10 })).toBe(400);
+    // 40 px at a confirmed 144 px/m → the implied 6.94 mm pitch → ≈277.8 mm.
+    expect(stripBodyMM({ pixel_start: 0, pixel_end: 39, px_per_m: 144, pixel_pitch_mm: 10 })).toBeCloseTo(40 * (1000 / 144), 8);
+  });
+
+  it('an invalid range yields a zero body', () => {
+    expect(stripBodyMM({ pixel_start: 9, pixel_end: 0, pixel_pitch_mm: 10 })).toBe(0);
+  });
+});
+
+describe('dotCount', () => {
+  const body = (mm) => mm;
+  it('a confirmed density draws the virtual pixels the body holds (rounded, min 1)', () => {
+    expect(dotCount({ pixel_start: 0, pixel_end: 9, px_per_m: 60 }, body(100))).toBe(6);
+    expect(dotCount({ pixel_start: 0, pixel_end: 9, px_per_m: 144 }, body(100))).toBe(14);
+    // A 280 mm body at 100 px/m → 28.
+    expect(dotCount({ pixel_start: 0, pixel_end: 39, px_per_m: 100 }, body(280))).toBe(28);
+    // A sub-pixel body at a density still draws 1 dot (never 0).
+    expect(dotCount({ pixel_start: 5, pixel_end: 5, px_per_m: 60 }, body(1))).toBe(1);
+  });
+
+  it('without a density it keeps one dot per virtual pixel in the range', () => {
+    expect(dotCount({ pixel_start: 0, pixel_end: 9, px_per_m: 0 }, body(100))).toBe(10);
+    expect(dotCount({ pixel_start: 0, pixel_end: 39 }, body(400))).toBe(40);
+    expect(dotCount({ pixel_start: 5, pixel_end: 0 }, body(100))).toBe(0);
+  });
+
+  it('rounds the 144 px/m case the field test cares about: 277.8 mm → 40 dots', () => {
+    const length = 40 * (1000 / 144); // 277.78…
+    expect(dotCount({ pixel_start: 0, pixel_end: 39, px_per_m: 144 }, body(length))).toBe(40);
   });
 });

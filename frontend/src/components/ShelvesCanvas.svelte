@@ -1083,13 +1083,24 @@
   // [Reset View] / the step buttons move it for free; dragging it runs the
   // SAME centered-zoom path (clamped to the existing 5–1000% floor/cap), so
   // the number box, the saved view and the smart-zoom snap all follow.
-  const zoomSliderValue = $derived(Math.min(1000, Math.max(5, Math.round(scale * 100))));
+  // Log-scale slider mapping: the slider's 0–100 position maps
+  // exponentially to the 5–1000 % zoom range. This makes the left edge
+  // (low zoom) fine-grained and the right edge (high zoom) coarse,
+  // matching perceptual zoom sensitivity.
+  const ZOOM_MIN = 0.05;
+  const ZOOM_MAX = 10;
+  const ZOOM_RATIO = Math.log(ZOOM_MAX / ZOOM_MIN);
+
+  const zoomSliderValue = $derived(
+    Math.round(100 * Math.log(Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, scale)) / ZOOM_MIN) / ZOOM_RATIO)
+  );
 
   function onZoomSliderInput(e) {
     if (!stage) return;
-    const pct = parseInt(e.target.value, 10);
-    if (Number.isNaN(pct) || pct < 5 || pct > 1000) return;
-    zoomCentered(pct / 100);
+    const pos = parseInt(e.target.value, 10);
+    if (Number.isNaN(pos) || pos < 0 || pos > 100) return;
+    const newScale = ZOOM_MIN * Math.exp((pos / 100) * ZOOM_RATIO);
+    zoomCentered(newScale);
   }
 
   // --- LocalStorage view persistence (shelves.canvas.v1) ---
@@ -2623,8 +2634,8 @@
       id="zoom-slider"
       class="zoom-slider"
       type="range"
-      min="5"
-      max="1000"
+      min="0"
+      max="100"
       step="1"
       value={zoomSliderValue}
       oninput={onZoomSliderInput}

@@ -2122,25 +2122,30 @@ describe('ShelvesCanvas (all-shelves canvas)', () => {
       const box = container.querySelector('input[type="number"].zoom-input');
       expect(slider).not.toBeNull();
       expect(box).not.toBeNull();
-      Object.defineProperty(slider, 'value', { configurable: true, writable: true, value: '200' });
+      // Slider position 50 → log-scale zoom ≈ 71% (0.05 × 200^0.5 ≈ 0.707)
+      Object.defineProperty(slider, 'value', { configurable: true, writable: true, value: '50' });
       slider.dispatchEvent(new Event('input', { bubbles: true }));
       const stage = lastOf('Stage');
-      await waitFor(() => expect(stage.scaleX()).toBeCloseTo(2, 1));
-      await waitFor(() => expect(box.value).toBe('200'));
+      await waitFor(() => expect(stage.scaleX()).toBeCloseTo(0.71, 1));
+      await waitFor(() => expect(Number(box.value)).toBeGreaterThanOrEqual(65));
+      await waitFor(() => expect(Number(box.value)).toBeLessThanOrEqual(75));
     });
 
-    it('typing into the box jumps the slider to the same position', async () => {
+    it('typing into the box jumps the slider to the log-mapped position', async () => {
       const { container } = renderCanvas();
       await waitForRendered();
       await new Promise((r) => setTimeout(r, 100));
       const slider = container.querySelector('input[type="range"].zoom-slider');
       const box = container.querySelector('input[type="number"].zoom-input');
+      // Type 150% → scale 1.5 → slider pos = 100·ln(1.5/0.05)/ln(200) ≈ 64
       Object.defineProperty(box, 'value', { configurable: true, writable: true, value: '150' });
-      // The `input` event is what syncs the bind:value state; the Enter
-      // handler then applies it (applyZoomInput reads the state).
       box.dispatchEvent(new Event('input', { bubbles: true }));
       box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
-      await waitFor(() => expect(slider.value).toBe('150'));
+      await waitFor(() => {
+        const pos = Number(slider.value);
+        expect(pos).toBeGreaterThanOrEqual(60);
+        expect(pos).toBeLessThanOrEqual(68);
+      });
     });
 
     it('a wheel zoom moves the slider and the box together', async () => {
@@ -2156,7 +2161,12 @@ describe('ShelvesCanvas (all-shelves canvas)', () => {
       wheel(stage, -1);
       await waitFor(() => {
         expect(Number(slider.value)).toBeGreaterThan(before);
-        expect(slider.value).toBe(box.value);
+        // Slider (0–100 log pos) and box (5–1000 % zoom) are in different
+        // units; they stay in sync via the shared scale state.
+        const expectedSlider = Math.round(
+          100 * Math.log(Number(box.value) / 100 / 0.05) / Math.log(200)
+        );
+        expect(Number(slider.value)).toBe(expectedSlider);
       });
     });
   });

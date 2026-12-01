@@ -40,6 +40,10 @@
   // List view: multi-select toggle (checkbox column visibility)
   let multiSelect = $state(false);
 
+  // List view: dimensions column group collapse/expand (tablet portrait
+  // defaults to collapsed to free horizontal space for Location/Details/Locate).
+  let dimsExpanded = $state(window.innerWidth > 1024);
+
   // List view: selected book UUIDs
   let selectedUUIDs = $state(new Set());
 
@@ -525,12 +529,17 @@
             <th class="col-author col-author--books" class:sort-active={isSortActive('authors')} onclick={() => handleSort('authors')}>
               Author(s) {getSortArrow('authors')}
             </th>
-            <th class="col-dimensions" colspan="3">Dimensions</th>
+            <th class="col-dimensions" colspan={dimsExpanded ? 3 : 1}>
+              <button class="dims-toggle" onclick={() => { dimsExpanded = !dimsExpanded; }} title="{dimsExpanded ? 'Hide' : 'Show'} dimension columns">
+                Dimensions {dimsExpanded ? '▾' : '▸'}
+              </button>
+            </th>
             <th class="col-location col-location--books" class:sort-active={isSortActive('location')} onclick={() => handleSort('location')}>Location {getSortArrow('location')}</th>
             <th class="col-edit">Details</th>
             <th class="col-locate col-locate--books">Locate</th>
           </tr>
-          <!-- Sub-header for dimensions -->
+          <!-- Sub-header for dimensions (hidden when collapsed) -->
+          {#if dimsExpanded}
           <tr class="dim-subheader">
             <th></th><th></th><th></th><th></th>
             <th class="col-dim col-dim--books" class:sort-active={isSortActive('spine_length')} onclick={() => handleSort('spine_length')}>
@@ -545,6 +554,7 @@
             <th class="col-location col-location--books" class:sort-active={isSortActive('location')} onclick={() => handleSort('location')}>Location {getSortArrow('location')}</th>
             <th></th><th></th>
           </tr>
+          {/if}
         </thead>
         <tbody>
           {#each pageBooks as book (book.book_uuid)}
@@ -566,9 +576,11 @@
               </td>
               <td class="col-title col-title--books">{book.title}</td>
               <td class="col-author col-author--books">{book.authors || '—'}</td>
+              {#if dimsExpanded}
               <td class="col-dim col-dim--books">{formatDim(book.spine_length)}</td>
               <td class="col-dim col-dim--books">{formatDim(book.spine_width)}</td>
               <td class="col-dim col-dim--books">{formatDim(book.spine_depth)}</td>
+              {/if}
               <td class="col-location col-location--books">{book.location || '—'}</td>
               <td class="col-edit">
                 <button class="btn btn--books btn-ghost btn-ghost--books edit-btn" onclick={() => openEdit(book)}>

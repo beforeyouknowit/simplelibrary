@@ -259,7 +259,7 @@
     </div>
 
     <InboxTable
-      {books={pageBooks}}
+      books={pageBooks}
       {multiSelect}
       {selectedUUIDs}
       {sortBy}

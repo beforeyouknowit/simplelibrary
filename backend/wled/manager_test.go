@@ -470,7 +470,7 @@ func TestHeldHighlight_BackstopExpiry(t *testing.T) {
 
 	deadline := time.Now().Add(3 * time.Second)
 	for {
-		if len(m.ActiveHighlights()) == 0 {
+		if len(m.ActiveHighlights()) == 0 { //nolint:staticcheck // polling loop must re-check registry each iteration
 			break // the backstop released it
 		}
 		if time.Now().After(deadline) {

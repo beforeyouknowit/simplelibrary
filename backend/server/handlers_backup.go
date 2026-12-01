@@ -91,7 +91,7 @@ func newTusUploadHandler(uploadDir string) (http.Handler, error) {
 		BasePath:        backupUploadBase + "/",
 		MaxSize:         backupUploadMaxSize,
 		DisableDownload: true,
-		DisableCors:     true,
+		DisableCors:     true, //nolint:staticcheck // third-party tusd API; Cors.Disable not yet available in our pinned version
 	}
 	tusHandler, err := tusdhandler.NewHandler(config)
 	if err != nil {

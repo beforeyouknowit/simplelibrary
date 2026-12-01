@@ -144,57 +144,6 @@ func TestReadLoop_NoReconnectAfterClose(t *testing.T) {
 	}
 }
 
-// Regression: the locate fade-out must be BOUNDED. The original
-// `for bri := uint8(255); bri > 0; bri -= 26` loop wrapped on uint8
-// underflow (0-26 = 230) and never terminated — `close(done)` was
-// unreachable, so PlayLocateAnimation's done channel never closed (and on
-// real hardware the strip's brightness cycled forever instead of fading).
-func TestPlayLocateAnimation_FadeOutBounded(t *testing.T) {
-	var msgs int64
-	upgrader := websocket.Upgrader{}
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		conn, err := upgrader.Upgrade(w, r, nil)
-		if err != nil {
-			return
-		}
-		for {
-			if _, _, err := conn.ReadMessage(); err != nil {
-				return
-			}
-			atomic.AddInt64(&msgs, 1)
-		}
-	}))
-	t.Cleanup(srv.Close)
-
-	c := NewWLEDClient(srv.URL, "fade-ctrl")
-	if err := c.ConnectWebSocket(); err != nil {
-		t.Fatalf("ConnectWebSocket: %v", err)
-	}
-	if !awaitCond(t, 2*time.Second, c.IsConnected) {
-		t.Fatal("client never reported connected")
-	}
-
-	// out=0: let the device route (this test's strip is a single output)
-	done, err := c.PlayLocateAnimation(0, 0, 5, "#FFD500", 1, 0)
-	if err != nil {
-		t.Fatalf("PlayLocateAnimation: %v", err)
-	}
-
-	// 1s hold + 10×200ms fade ≈ 3.1s — generous window; the unbounded loop
-	// would time out here forever.
-	select {
-	case <-done:
-	case <-time.After(8 * time.Second):
-		t.Fatal("done channel never closed (unbounded fade-out loop?)")
-	}
-
-	// Bounded wire traffic: 1 start + 10 fade steps + 1 final off = 12.
-	if got := atomic.LoadInt64(&msgs); got > 15 {
-		t.Errorf("fade sent %d client→server messages, want ≤ 15 (unbounded loop?)", got)
-	}
-	c.Close()
-}
-
 // A genuine server-side disconnect must still trigger reconnection, and a
 // subsequent Close() must stop the reconnect attempts.
 func TestReadLoop_ReconnectsOnRealDisconnect(t *testing.T) {

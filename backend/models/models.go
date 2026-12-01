@@ -288,8 +288,14 @@ type LEDController struct {
 	// It is the constraint the mapping wizard's pixel-range fields enforce.
 	// SQLite persists this as a JSON text column; CouchDB as a JSON array.
 	ConfirmedOutputs []WLEDOutputBinding `json:"confirmed_outputs,omitempty"`
-	CreatedAt        time.Time           `json:"created_at" db:"created_at"`
-	UpdatedAt        time.Time           `json:"updated_at" db:"updated_at"`
+	// EffectTable is the device's /json/effects list (index = the fx number
+	// each effect registers under on THAT build — vendor builds reorder and
+	// rename the list), captured at adoption and refreshed on demand. It is
+	// what effect-by-name resolution consults before falling back to the
+	// stock WLED table. SQLite persists it as a JSON text column.
+	EffectTable []string  `json:"effect_table,omitempty"`
+	CreatedAt   time.Time `json:"created_at" db:"created_at"`
+	UpdatedAt   time.Time `json:"updated_at" db:"updated_at"`
 }
 
 // WLEDOutputBinding is one user-confirmed LED output of a WLED controller:
@@ -389,6 +395,20 @@ const (
 	DefaultWLEDHighlightDuration     = 10        // seconds
 	DefaultWLEDStatusMissing         = "#BF0000" // spine status indicator: missing book
 	DefaultWLEDStatusOverride        = "#BF5000" // spine status indicator: size fit override
+
+	// Effect selection is by NAME, resolved per build against the
+	// controller's own effect table (vendor builds reorder/rename the list
+	// relative to official WLED — a baked-in fx number would select a
+	// different effect on different hardware).
+	DefaultWLEDEffectIdentify = "Running" // the identify test animation (a moving band in the identify hue)
+	DefaultWLEDEffectLocate   = "Running" // the locate band (same look/speed/width as the identify)
+	DefaultWLEDEffectStartup  = "Rainbow" // the brief startup wave
+	DefaultWLEDEffectNeutral  = "Solid"   // the resting / off effect
+
+	// WLED segment parameters for the identify effect (sx = speed, ix =
+	// width/intensity; 128 is WLED's "medium" default for both).
+	DefaultWLEDIdentifySpeed = 128
+	DefaultWLEDIdentifyWidth = 128
 )
 
 // WLEDSettings stores the persisted WLED configuration (singleton row, id = 1).

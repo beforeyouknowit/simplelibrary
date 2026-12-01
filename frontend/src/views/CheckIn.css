@@ -1,4 +1,4 @@
-/* CheckIn.css — dehydrated from <style> 2026-10-27: single-use styles, .checkin-page per-context modifier overrides, .checkin-page local keyframes. */
+/* CheckIn.css — dehydrated from \3c style> 2026-10-27: single-use styles, .checkin-page per-context modifier overrides, .checkin-page local keyframes. */
 
 .checkin-page .toolbar-spacer {
  flex: 1;
@@ -78,13 +78,13 @@
     font-size: 0.9rem;
 }
 
- @media (max-width: 640px) {
+ @media (width <= 640px) {
   .checkin-page .checkin-table th {
    padding: 0.5rem 0.6rem;
   }
 }
 
- @media (max-width: 640px) {
+ @media (width <= 640px) {
   .checkin-page .checkin-table td {
    padding: 0.5rem 0.6rem;
   }
@@ -204,12 +204,12 @@
 .checkin-page .queue-count{ color: var(--color-text-muted); font-size: 0.9rem; }
 
 /* re-scoped from the global layer */
-@media (max-width: 640px) {
+@media (width <= 640px) {
   .checkin-page .col-author{ display: none; }
 }
 
 /* re-scoped from the global layer */
-@media (max-width: 640px) {
+@media (width <= 640px) {
   .checkin-page .col-checkbox{
         display: table-cell !important;
         width: auto;

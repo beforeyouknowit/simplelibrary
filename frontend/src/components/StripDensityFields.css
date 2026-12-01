@@ -100,7 +100,7 @@
   background: color-mix(in srgb, var(--color-warning, #c07000) 20%, transparent);
 }
 
-@media (max-width: 640px) {
+@media (width <= 640px) {
   .density-row {
     flex-direction: column;
   }

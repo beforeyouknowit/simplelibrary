@@ -96,7 +96,7 @@ func (c *Client) verifyConnection() error {
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
-		return fmt.Errorf("Home Assistant returned status: %d", resp.StatusCode)
+		return fmt.Errorf("home assistant returned status: %d", resp.StatusCode)
 	}
 
 	return nil

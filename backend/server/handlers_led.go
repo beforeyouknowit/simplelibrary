@@ -4,6 +4,7 @@ package server
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log"
 	"net/http"
@@ -163,15 +164,16 @@ func (s *HTTPServer) handleAddLEDController(w http.ResponseWriter, r *http.Reque
 		ControllerType: models.LEDControllerWLED,
 		ConnectionType: "websocket",
 	}
+	// Capture the device's effect table (non-fatal, like at adoption).
+	s.captureEffectTable(r.Context(), ctrl)
 
+	if err := s.store.CreateLEDController(r.Context(), ctrl); err != nil {
+		jsonResponse(w, 500, APIResponse{Success: false, Error: "could not save controller: " + err.Error()})
+		return
+	}
 	if s.wled != nil {
 		if err := s.wled.AddController(ctrl); err != nil {
 			jsonResponse(w, 500, APIResponse{Success: false, Error: "controller verified but could not be registered: " + err.Error()})
-			return
-		}
-	} else {
-		if err := s.store.CreateLEDController(r.Context(), ctrl); err != nil {
-			jsonResponse(w, 500, APIResponse{Success: false, Error: "could not save controller: " + err.Error()})
 			return
 		}
 	}
@@ -846,6 +848,9 @@ func (s *HTTPServer) handleAdoptLEDController(w http.ResponseWriter, r *http.Req
 		ControllerType: models.LEDControllerWLED,
 		ConnectionType: "websocket",
 	}
+	// Capture the device's effect table at adoption (one /json/effects GET;
+	// non-fatal — the stock table stays the fallback until a capture lands).
+	s.captureEffectTable(r.Context(), ctrl)
 
 	if s.wled != nil {
 		if err := s.wled.AddController(ctrl); err != nil {
@@ -879,12 +884,27 @@ func (s *HTTPServer) handleAdoptLEDController(w http.ResponseWriter, r *http.Req
 		info, err := wled.FetchOutputsInfo(r.Context(), deviceProbeClient, lanURL)
 		if err != nil {
 			data["configure_error"] = fmt.Sprintf("controller adopted, but its outputs could not be verified: %v", err)
-		} else if err := applyConfirmedOutputs(ctrl, req.ConfirmedOutputs, info); err != nil {
+		} else {
+			// The capture ran before the row existed; the table rides in on the
+			// same persistence pass as the confirmed outputs.
+			s.captureEffectTable(r.Context(), ctrl)
+		}
+		if err := applyConfirmedOutputs(ctrl, req.ConfirmedOutputs, info); err != nil {
 			data["configure_error"] = err.Error()
 		} else if err := s.store.UpdateLEDController(r.Context(), ctrl); err != nil {
 			data["configure_error"] = "controller adopted, but its configuration could not be saved: " + err.Error()
 		} else {
 			data["configured"] = true
+		}
+		// Best-effort persist when the chain never wrote the row (a manager
+		// owns the in-memory client but nothing created the row yet): the row
+		// must carry the captured effect table. A missing row here is not a
+		// configure failure — the adoption response stands as the chain built
+		// it; the table simply waits for the next refresh.
+		if _, err := s.store.GetLEDControllerByUUID(r.Context(), ctrl.ControllerUUID); err != nil {
+			if err := s.store.CreateLEDController(r.Context(), ctrl); err != nil {
+				log.Printf("WLED effect-table persist for %s: %v (a later refresh will capture it)", ctrl.Name, err)
+			}
 		}
 	}
 
@@ -945,11 +965,16 @@ func (s *HTTPServer) handleAbandonLEDController(w http.ResponseWriter, r *http.R
 }
 
 // handleIdentifyLEDController handles POST /api/led-controllers/identify —
-// the user-initiated identify animation (rainbow wave, 15 s, then a 500 ms
-// fade to black) on a controller, optionally restricted to one declared
-// output (output -1 or absent = the whole device). It runs over plain HTTP
-// in a goroutine and returns immediately with the duration so the UI can arm
-// its own countdown.
+// the user-initiated identify animation (a single-hue pulse on a temporary
+// segment) on a controller, targeted at the whole device (output -1 or
+// absent), one declared output, or an explicit 1-based sub-range within that
+// output (pixel_start/pixel_end). It runs over plain HTTP in a goroutine and
+// returns immediately with the run mode so the UI can display the button.
+//
+// duration_secs 0 = HOLD: the run stays on until POST identify/stop (the
+// wizard sends it on step exit / close / save; the button's re-press sends
+// it as a toggle). A server-side backstop (HeldBackstop) still bounds a
+// hold run, so a dead browser cannot leave the strip lit.
 func (s *HTTPServer) handleIdentifyLEDController(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		jsonResponse(w, 405, APIResponse{Success: false, Error: "method not allowed"})
@@ -960,41 +985,30 @@ func (s *HTTPServer) handleIdentifyLEDController(w http.ResponseWriter, r *http.
 		ControllerUUID string `json:"controller_uuid"`
 		LANURL         string `json:"lan_url"`
 		Output         *int   `json:"output"`
-		// Optional animation customisation (the identify button module sends
-		// a random-hue two-brightness palette on the Rainbow wave):
-		// Effect = an effect name from the device's live table, C1/C2 = the
-		// two palette colours (0xRRGGBB), Palette = the WLED palette index,
-		// DurationSecs = the wave length before the fade.
-		Effect       string   `json:"effect"`
-		C1           int      `json:"c1"`
-		C2           int      `json:"c2"`
-		Palette      int      `json:"palette"`
+		// The run's single hue (0xRRGGBB) — the button's random pick, echoed
+		// by its swatch. The wire name c1 is kept from the old two-band
+		// payload; the legacy c2/palette/effect fields are accepted but
+		// unused (the pulse is brightness-driven; the vendor build drops
+		// palette fields regardless).
+		Colour       int    `json:"c1"`
+		SecondColour int    `json:"c2"`
+		Palette      int    `json:"palette"`
+		Effect       string `json:"effect"`
+		// 0 = hold; 15 is the default.
 		DurationSecs *float64 `json:"duration_secs"`
+		// 1-based WITHIN the targeted output (the wizard's local space);
+		// absent = the whole output / device. Clamped to the output's
+		// declared span on the device side.
+		PixelStart *int `json:"pixel_start"`
+		PixelEnd   *int `json:"pixel_end"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		jsonResponse(w, 400, APIResponse{Success: false, Error: "invalid JSON"})
 		return
 	}
 
-	for _, c := range []int{req.C1, req.C2} {
-		if c < 0 || c > 0xFFFFFF {
-			jsonResponse(w, 400, APIResponse{Success: false, Error: "colour values must be 0..0xFFFFFF"})
-			return
-		}
-	}
-	if req.Palette < 0 || req.Palette > 100 {
-		jsonResponse(w, 400, APIResponse{Success: false, Error: "palette index out of range"})
-		return
-	}
-	duration := 15 * time.Second
-	if req.DurationSecs != nil {
-		if *req.DurationSecs <= 0 || *req.DurationSecs > 60 {
-			jsonResponse(w, 400, APIResponse{Success: false, Error: "duration_secs must be between 0 and 60"})
-			return
-		}
-		duration = time.Duration(*req.DurationSecs * float64(time.Second))
-	}
-
+	// The target is resolved before the payload is validated: an unknown
+	// controller 404s regardless of the (missing) animation fields.
 	lanURL := ""
 	if strings.TrimSpace(req.LANURL) != "" {
 		lanURL = normalizeControllerURL(req.LANURL)
@@ -1014,6 +1028,42 @@ func (s *HTTPServer) handleIdentifyLEDController(w http.ResponseWriter, r *http.
 			jsonResponse(w, 400, APIResponse{Success: false, Error: "controller has no LAN URL"})
 			return
 		}
+	}
+
+	for _, c := range []int{req.Colour, req.SecondColour} {
+		if c < 0 || c > 0xFFFFFF {
+			jsonResponse(w, 400, APIResponse{Success: false, Error: "colour values must be 0..0xFFFFFF"})
+			return
+		}
+	}
+	if req.Colour == 0 {
+		jsonResponse(w, 400, APIResponse{Success: false, Error: "the identify colour (c1) is required"})
+		return
+	}
+	if req.Palette < 0 || req.Palette > 100 {
+		jsonResponse(w, 400, APIResponse{Success: false, Error: "palette index out of range"})
+		return
+	}
+	duration := 15 * time.Second
+	holding := false
+	if req.DurationSecs != nil {
+		if *req.DurationSecs < 0 || *req.DurationSecs > 60 {
+			jsonResponse(w, 400, APIResponse{Success: false, Error: "duration_secs must be between 0 and 60"})
+			return
+		}
+		if *req.DurationSecs == 0 {
+			holding = true
+		} else {
+			duration = time.Duration(*req.DurationSecs * float64(time.Second))
+		}
+	}
+	if req.PixelStart != nil && *req.PixelStart < 1 {
+		jsonResponse(w, 400, APIResponse{Success: false, Error: "pixel_start must be >= 1"})
+		return
+	}
+	if req.PixelEnd != nil && *req.PixelEnd < 1 {
+		jsonResponse(w, 400, APIResponse{Success: false, Error: "pixel_end must be >= 1"})
+		return
 	}
 
 	output := -1
@@ -1037,26 +1087,177 @@ func (s *HTTPServer) handleIdentifyLEDController(w http.ResponseWriter, r *http.
 	}
 
 	const fade = 500 * time.Millisecond
+
+	parentCtx, cancelParent := context.WithCancel(context.Background())
+	ctx, cancel := parentCtx, cancelParent
+	if holding {
+		// A hold run persists until the stop endpoint; the backstop keeps a
+		// dead browser from leaving the strip lit.
+		var cancelBackstop context.CancelFunc
+		ctx, cancelBackstop = context.WithTimeout(parentCtx, wled.HeldBackstop)
+		cancel = func() { cancelBackstop(); cancelParent() }
+	}
+
+	runDuration := duration
+	if holding {
+		runDuration = 0
+	}
+	pixelStart, pixelEnd := 0, 0
+	if req.PixelStart != nil {
+		pixelStart = *req.PixelStart
+	}
+	if req.PixelEnd != nil {
+		pixelEnd = *req.PixelEnd
+	}
+
 	// The run supersedes any identify already in flight for this address (the
-	// user's repeated presses must not race — the older run's fade would kill
-	// the newer one), and the 200 returns immediately so the UI arms its own
-	// countdown.
-	ctx, cancel := context.WithCancel(context.Background())
-	cleanup := wled.SupersedeIdentify(lanURL, cancel)
+	// user's repeated presses — or a range change mid-run — must not race the
+	// older run's stop sequence), and the 200 returns immediately.
+	done := make(chan struct{})
+	cleanup, superseded := wled.SupersedeIdentify(lanURL, cancel, done)
 	go func() {
+		defer close(done)
 		defer cancel()
 		defer cleanup()
-		if err := wled.RunIdentify(ctx, deviceProbeClient, lanURL, info, output, duration, fade, wled.IdentifyOptions{
-			EffectName: req.Effect,
-			C1:         req.C1,
-			C2:         req.C2,
-			Palette:    req.Palette,
-		}); err != nil && ctx.Err() == nil {
-			log.Printf("WLED identify animation failed for %s: %v", lanURL, err)
+		// A superseded run's stop sequence runs on a FRESH context and
+		// outlives its cancellation: its neutral takeover disables every
+		// live segment, including a replacement that created its temp
+		// segment in the meantime. Wait for the superseded cleanup to
+		// finish before creating ours, so our segment is never killed by
+		// the older run (the range-resize glitch: the new band flashed,
+		// the whole strip went dark, the run kept "playing" on a dead
+		// segment).
+		if err := wled.WaitSuperseded(ctx, superseded); err != nil {
+			return // a stop or a newer press won the race; the superseded cleanup still runs
+		}
+		if err := wled.RunIdentify(ctx, deviceProbeClient, lanURL, info, output, runDuration, fade, wled.IdentifyOptions{
+			Colour:      req.Colour,
+			PixelStart:  pixelStart,
+			PixelEnd:    pixelEnd,
+			EffectName:  s.cfg.WLED.EffectIdentify,
+			NeutralName: s.cfg.WLED.EffectNeutral,
+			Speed:       s.cfg.WLED.IdentifySpeed,
+			Width:       s.cfg.WLED.IdentifyWidth,
+		}); err != nil && !errors.Is(err, context.Canceled) && !errors.Is(err, context.DeadlineExceeded) {
+			log.Printf("WLED identify run failed for %s: %v", lanURL, err)
 		}
 	}()
 
-	jsonResponse(w, 200, APIResponse{Success: true, Data: map[string]any{"duration": duration.Seconds()}})
+	jsonResponse(w, 200, APIResponse{Success: true, Data: map[string]any{
+		"duration": runDuration.Seconds(),
+		"hold":     holding,
+	}})
+}
+
+// handleStopIdentifyLEDController handles POST /api/led-controllers/identify/stop
+// — stops the in-flight identify run for a controller (the identify button's
+// re-press sends it as a toggle; the wizard sends it on step exit / modal
+// close / save). The run's stop sequence (fade + neutral takeover + temp-
+// segment deletion) then completes asynchronously on the server. 200 with
+// stopped=false when nothing was in flight (idempotent).
+func (s *HTTPServer) handleStopIdentifyLEDController(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		jsonResponse(w, 405, APIResponse{Success: false, Error: "method not allowed"})
+		return
+	}
+
+	var req struct {
+		ControllerUUID string `json:"controller_uuid"`
+		LANURL         string `json:"lan_url"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		jsonResponse(w, 400, APIResponse{Success: false, Error: "invalid JSON"})
+		return
+	}
+
+	lanURL := ""
+	if strings.TrimSpace(req.LANURL) != "" {
+		lanURL = normalizeControllerURL(req.LANURL)
+	}
+	if lanURL == "" {
+		if req.ControllerUUID == "" {
+			jsonResponse(w, 400, APIResponse{Success: false, Error: "controller_uuid or lan_url is required"})
+			return
+		}
+		ctrl, err := s.store.GetLEDControllerByUUID(r.Context(), req.ControllerUUID)
+		if err != nil {
+			jsonResponse(w, 404, APIResponse{Success: false, Error: "controller not found"})
+			return
+		}
+		lanURL = normalizeControllerURL(ctrl.LANURL)
+		if lanURL == "" {
+			jsonResponse(w, 400, APIResponse{Success: false, Error: "controller has no LAN URL"})
+			return
+		}
+	}
+
+	jsonResponse(w, 200, APIResponse{Success: true, Data: map[string]any{"stopped": wled.StopIdentify(lanURL)}})
+}
+
+// captureEffectTable reads the device's own /json/effects list into the
+// controller row (vendor builds reorder/rename the effect table relative to
+// official WLED, and effect selection is by name against it). The fetch is
+// NON-FATAL: an unreachable box or an unsupported endpoint leaves the stored
+// table untouched, and effect resolution degrades to the stock WLED table.
+func (s *HTTPServer) captureEffectTable(ctx context.Context, ctrl *models.LEDController) {
+	lanURL := normalizeControllerURL(ctrl.LANURL)
+	if lanURL == "" {
+		return
+	}
+	table, err := wled.FetchEffects(ctx, deviceProbeClient, lanURL)
+	if err != nil {
+		log.Printf("WLED effect-table capture for %s: %v (the stock table remains the resolution fallback)", ctrl.Name, err)
+		return
+	}
+	ctrl.EffectTable = table
+}
+
+// handleRefreshLEDEffectTable handles POST /api/led-controllers/effect-table/refresh
+// — re-reads the device's /json/effects and re-persists it on the controller
+// row (the wizard and the adopt modal call it on open: firmware updates
+// silently change the table, and the persisted copy is what resolution
+// consults). Also re-seeds the in-memory client's cached table so the next
+// effect write in this process uses the fresh one. 502 when the device
+// doesn't answer — the stored table keeps serving in the meantime.
+func (s *HTTPServer) handleRefreshLEDEffectTable(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		jsonResponse(w, 405, APIResponse{Success: false, Error: "method not allowed"})
+		return
+	}
+
+	var req struct {
+		ControllerUUID string `json:"controller_uuid"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || strings.TrimSpace(req.ControllerUUID) == "" {
+		jsonResponse(w, 400, APIResponse{Success: false, Error: "controller_uuid is required"})
+		return
+	}
+
+	ctrl, err := s.store.GetLEDControllerByUUID(r.Context(), req.ControllerUUID)
+	if err != nil {
+		jsonResponse(w, 404, APIResponse{Success: false, Error: "controller not found"})
+		return
+	}
+
+	lanURL := normalizeControllerURL(ctrl.LANURL)
+	table, err := wled.FetchEffects(r.Context(), deviceProbeClient, lanURL)
+	if err != nil {
+		jsonResponse(w, 502, APIResponse{Success: false, Error: "the controller didn't answer the effect-table read (its stored table keeps serving): " + err.Error()})
+		return
+	}
+
+	ctrl.EffectTable = table
+	if err := s.store.UpdateLEDController(r.Context(), ctrl); err != nil {
+		jsonResponse(w, 500, APIResponse{Success: false, Error: "could not persist the effect table: " + err.Error()})
+		return
+	}
+	// Re-seed the in-memory client (its cached table predates the refresh).
+	if s.wled != nil {
+		s.wled.SetEffectTable(req.ControllerUUID, table)
+	}
+	jsonResponse(w, 200, APIResponse{Success: true, Data: map[string]any{
+		"effect_table": ctrl.EffectTable,
+	}})
 }
 
 // handleGetWLEDStatus returns the live (in-memory) connection status of every

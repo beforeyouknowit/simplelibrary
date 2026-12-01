@@ -1,4 +1,4 @@
-/* Settings.css — dehydrated from <style> 2026-10-27: single-use styles, per-context modifier overrides, local keyframes. */
+/* Settings.css — dehydrated from \3c style> 2026-10-27: single-use styles, per-context modifier overrides, local keyframes. */
 
 .settings-page h2 {
     margin-bottom: 1.5rem;
@@ -81,7 +81,7 @@
 }
 
 /* re-scoped from the global layer: single-component rule */
- @media (max-width: 600px) {
+ @media (width <= 600px) {
   .settings-page .settings-section {
     padding: 1rem;
   }
@@ -105,7 +105,7 @@
 
 /* re-scoped from the global layer */
 .settings-page .section-header h3{
-    margin: 0 0 0.625rem 0;
+    margin: 0 0 0.625rem;
     font-size: 1.15rem;
   }
 

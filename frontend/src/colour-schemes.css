@@ -10,7 +10,7 @@
  *   - light → :root[data-theme="light"]
  *
  * Views and components must reference var(--color-…) tokens only —
- * no raw hex/rgba literals in <style> blocks or inline style
+ * no raw hex/rgba literals in \3c style> blocks or inline style
  * attributes. (Colours used from JavaScript — Konva canvas drawing,
  * gradient props — are intentionally not covered yet.)
  *
@@ -25,8 +25,8 @@
    ============================================================= */
 :root {
   /* Utilities */
-  --color-white:       #ffffff;
-  --color-black:       #000000;
+  --color-white:       #fff;
+  --color-black:       #000;
 
   /* Neutral scale (grays) */
   --color-gray-100:    #f8f9fa;
@@ -41,30 +41,30 @@
 
   /* Status colours (identical in both themes) */
   --color-success:         #21d760;
-  --color-success-dim:     rgba(33, 215, 96, 0.15);
-  --color-success-hover:   rgba(33, 215, 96, 0.30);
-  --color-success-border:  rgba(33, 215, 96, 0.35);
+  --color-success-dim:     rgb(33 215 96 / 15%);
+  --color-success-hover:   rgb(33 215 96 / 30%);
+  --color-success-border:  rgb(33 215 96 / 35%);
   --color-success-strong:  #1aac4d;                 /* solid hover state (green-600) */
   --color-warning:         #f0934e;
-  --color-warning-dim:     rgba(240, 147, 78, 0.15);
-  --color-warning-hover:   rgba(240, 147, 78, 0.30);
-  --color-warning-border:  rgba(240, 147, 78, 0.35);
+  --color-warning-dim:     rgb(240 147 78 / 15%);
+  --color-warning-hover:   rgb(240 147 78 / 30%);
+  --color-warning-border:  rgb(240 147 78 / 35%);
   --color-warning-strong:  #d97a35;                 /* solid hover state (orange-700) */
   --color-danger:          #ed321f;
-  --color-danger-dim:      rgba(237, 50, 31, 0.15);
-  --color-danger-hover:    rgba(237, 50, 31, 0.30);
-  --color-danger-border:   rgba(237, 50, 31, 0.35);
+  --color-danger-dim:      rgb(237 50 31 / 15%);
+  --color-danger-hover:    rgb(237 50 31 / 30%);
+  --color-danger-border:   rgb(237 50 31 / 35%);
   --color-danger-strong:   #bd2819;                 /* solid hover state (red-700) */
   --color-info:            #1ab0f8;
-  --color-info-dim:        rgba(26, 176, 248, 0.15);
-  --color-info-hover:      rgba(26, 176, 248, 0.30);
-  --color-info-border:     rgba(26, 176, 248, 0.35);
+  --color-info-dim:        rgb(26 176 248 / 15%);
+  --color-info-hover:      rgb(26 176 248 / 30%);
+  --color-info-border:     rgb(26 176 248 / 35%);
   --color-info-strong:     #1a8cec;                 /* solid hover state (cyan-700) */
 
   /* App-functional accents (kept from the existing UI) */
   --color-accent-locate:        #bf5000;               /* "Locate" button + flash */
-  --color-accent-locate-dim:    rgba(191, 80, 0, 0.15);
-  --color-accent-locate-hover:  rgba(191, 80, 0, 0.30);
+  --color-accent-locate-dim:    rgb(191 80 0 / 15%);
+  --color-accent-locate-hover:  rgb(191 80 0 / 30%);
 
   /* Books page accent (the "My Library" nav-icon gradient: #bf0000 → #800000).
      The search box outline uses the top (brighter) end. */
@@ -72,12 +72,12 @@
   --color-accent-books-bright:  #d40000;               /* search focus state */
 
   /* Modal/backdrop overlay */
-  --color-overlay:       rgba(0, 0, 0, 0.6);
+  --color-overlay:       rgb(0 0 0 / 60%);
 
   /* LED strip visualisation — physical representation, fixed in both themes */
-  --color-led-strip-body:      #ffffff;
-  --color-led-strip-dot:       #888888;
-  --color-led-strip-dot-edge:  #555555;
+  --color-led-strip-body:      #fff;
+  --color-led-strip-dot:       #888;
+  --color-led-strip-dot-edge:  #555;
 
   /* Book spine neutral fallback (no / missing / re-downloading cover).
      Same in both themes for now; JS reads this token for Konva canvas
@@ -95,8 +95,8 @@
   --color-spine-status-locating:        #FFD500;
   --color-spine-status-missing:         #BF0000;
   --color-spine-status-override:        #BF5000;
-  --color-spine-status-held-return:     #00FF66;
-  --color-spine-status-held-suggestion: #00FF66;
+  --color-spine-status-held-return:     #0F6;
+  --color-spine-status-held-suggestion: #0F6;
 
   /* Inbox status badges (the repurposed "Status" column) — each reuses a
      nav-button accent so the Inbox reads like its sidebar entry. The Missing
@@ -122,19 +122,19 @@
   --color-bg-surface:    #1d2329;
   --color-bg-elevated:   #242b33;
   --color-bg-inset:      #242b33;
-  --color-bg-hover:      rgba(255, 255, 255, 0.04);
-  --color-bg-stripe:     rgba(255, 255, 255, 0.02);
+  --color-bg-hover:      rgb(255 255 255 / 4%);
+  --color-bg-stripe:     rgb(255 255 255 / 2%);
 
   /* Ambient page glow tints */
-  --color-bg-glow-a:     rgba(33, 215, 96, 0.06);
-  --color-bg-glow-b:     rgba(26, 176, 248, 0.05);
+  --color-bg-glow-a:     rgb(33 215 96 / 6%);
+  --color-bg-glow-b:     rgb(26 176 248 / 5%);
 
   /* Text */
   --color-text:          #aab8c5;
   --color-text-heading:  #f1f1f1;
   --color-text-muted:    #8391a2;
-  --color-text-subtle:   rgba(131, 145, 162, 0.55);
-  --color-text-on-accent:#ffffff;
+  --color-text-subtle:   rgb(131 145 162 / 55%);
+  --color-text-on-accent:#fff;
 
   /* Borders & focus */
   --color-border:        #272f37;
@@ -143,22 +143,22 @@
 
   /* Brand accents (green / cyan) */
   --color-primary:           #21d760;
-  --color-primary-dim:       rgba(33, 215, 96, 0.10);
+  --color-primary-dim:       rgb(33 215 96 / 10%);
   --color-primary-strong:    #1aac4d;               /* solid hover (green-600) */
-  --color-primary-faint:     rgba(33, 215, 96, 0.05);
+  --color-primary-faint:     rgb(33 215 96 / 5%);
   --color-secondary:         #1ab0f8;
-  --color-secondary-dim:     rgba(26, 176, 248, 0.10);
+  --color-secondary-dim:     rgb(26 176 248 / 10%);
 
   /* Inbox "New" badge — the "Inbox" nav accent (reads ≈6:1 on the dark
      surfaces). */
   --color-status-new:              #4db8bf;
 
   /* Effects */
-  --shadow-sm:           0 1px 3px rgba(0, 0, 0, 0.4);
-  --shadow-md:           0 4px 16px rgba(0, 0, 0, 0.5);
-  --shadow-lg:           0 10px 40px rgba(0, 0, 0, 0.45);
-  --shadow-glow:         0 0 28px rgba(33, 215, 96, 0.22);
-  --glow-primary:        rgba(33, 215, 96, 0.22);
+  --shadow-sm:           0 1px 3px rgb(0 0 0 / 40%);
+  --shadow-md:           0 4px 16px rgb(0 0 0 / 50%);
+  --shadow-lg:           0 10px 40px rgb(0 0 0 / 45%);
+  --shadow-glow:         0 0 28px rgb(33 215 96 / 22%);
+  --glow-primary:        rgb(33 215 96 / 22%);
 }
 
 /* =============================================================
@@ -170,22 +170,22 @@
 
   /* Surfaces */
   --color-bg:            #f8f7fa;
-  --color-bg-surface:    #ffffff;
-  --color-bg-elevated:   #ffffff;
+  --color-bg-surface:    #fff;
+  --color-bg-elevated:   #fff;
   --color-bg-inset:      #f8f9fa;
-  --color-bg-hover:      rgba(33, 37, 46, 0.04);
-  --color-bg-stripe:     rgba(33, 37, 46, 0.03);
+  --color-bg-hover:      rgb(33 37 46 / 4%);
+  --color-bg-stripe:     rgb(33 37 46 / 3%);
 
   /* Ambient page glow tints */
-  --color-bg-glow-a:     rgba(27, 172, 77, 0.08);
-  --color-bg-glow-b:     rgba(26, 176, 248, 0.06);
+  --color-bg-glow-a:     rgb(27 172 77 / 8%);
+  --color-bg-glow-b:     rgb(26 176 248 / 6%);
 
   /* Text */
   --color-text:          #5d7186;
   --color-text-heading:  #424e5a;
   --color-text-muted:    #687d92;
-  --color-text-subtle:   rgba(104, 125, 146, 0.55);
-  --color-text-on-accent:#ffffff;
+  --color-text-subtle:   rgb(104 125 146 / 55%);
+  --color-text-on-accent:#fff;
 
   /* Borders & focus (input-border / input-focus-border) */
   --color-border:        #d8dfe7;
@@ -195,11 +195,11 @@
   /* Brand accents — green is shaded (green-600) so white
      button text stays readable on light surfaces */
   --color-primary:           #1aac4d;
-  --color-primary-dim:       rgba(26, 172, 77, 0.12);
+  --color-primary-dim:       rgb(26 172 77 / 12%);
   --color-primary-strong:    #14813a;               /* solid hover (green-700) */
-  --color-primary-faint:     rgba(26, 172, 77, 0.06);
+  --color-primary-faint:     rgb(26 172 77 / 6%);
   --color-secondary:         #1ab0f8;
-  --color-secondary-dim:     rgba(26, 176, 248, 0.10);
+  --color-secondary-dim:     rgb(26 176 248 / 10%);
 
   /* Inbox "New" badge — the "Inbox" nav accent, deepened for the light
      surfaces: the dark-theme teal (#4db8bf) reads ≈2:1 on a light surface
@@ -207,9 +207,9 @@
   --color-status-new:              #157379;
 
   /* Effects */
-  --shadow-sm:           0 1px 3px rgba(33, 37, 46, 0.10);
-  --shadow-md:           0 4px 16px rgba(33, 37, 46, 0.10);
-  --shadow-lg:           0 10px 40px rgba(33, 37, 46, 0.12);
-  --shadow-glow:         0 0 28px rgba(26, 172, 77, 0.18);
-  --glow-primary:        rgba(26, 172, 77, 0.18);
+  --shadow-sm:           0 1px 3px rgb(33 37 46 / 10%);
+  --shadow-md:           0 4px 16px rgb(33 37 46 / 10%);
+  --shadow-lg:           0 10px 40px rgb(33 37 46 / 12%);
+  --shadow-glow:         0 0 28px rgb(26 172 77 / 18%);
+  --glow-primary:        rgb(26 172 77 / 18%);
 }

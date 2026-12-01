@@ -21,7 +21,7 @@
     statusColoursFromSettings,
     heldStatusFill,
   } from '../lib/spine-colour.js';
-  import { dockedStripOrigin, isEdgePosition, isHorizontalLayout, stripBodyMM, stripPitchMM, dotCount, DEFAULT_PITCH_MM } from '../lib/led-geometry.js';
+  import { dockedStripOrigin, isEdgePosition, isHorizontalLayout, stripBodyMM, stripPitchMM, dotCount, dotRadius, containedStripSize, DEFAULT_PITCH_MM } from '../lib/led-geometry.js';
 
   // The installed Konva build exposes no `Konva.Ease` namespace — `to()`
   // needs an easing FUNCTION, so keep a local linear one for the frame/tint
@@ -1615,11 +1615,17 @@
     const stripW = mmToPx(horizontal ? lengthMM : thickMM);
     const stripH = mmToPx(horizontal ? thickMM : lengthMM);
 
+    // Containment (the shared rule — the Shelves summary canvas uses the
+    // same helper): the drawn body never extends past the container rect.
+    // An oversized strip CLAMPS to it (the dock rule then centres it) rather
+    // than overhang; a 144 px/m body wider than a narrow cell is contained.
+    const contained = containedStripSize(stripW, stripH, ghostW, ghostH, horizontal);
+
     // Position: mount_offset is from the PHYSICAL rect's top-left in mm —
     // the strip is attached to the container itself, not the virtual frame.
     // The rect's 10px floor applies to both the size and the docking geometry.
-    const effW = Math.max(stripW, 10);
-    const effH = Math.max(stripH, 10);
+    const effW = Math.max(contained.w, 10);
+    const effH = Math.max(contained.h, 10);
     let sx = ghostX + mmToPx(mapping.mount_offset_x || 0);
     let sy = ghostY + mmToPx(mapping.mount_offset_y || 0);
 
@@ -1679,7 +1685,7 @@
     group.add(stripRect);
 
     // Pixel circles
-    const minDim = Math.min(stripW, stripH);
+    const minDim = Math.min(effW, effH);
     for (let i = 0; i < count; i++) {
       let cx, cy;
       const spacing = horizontal ? effW / count : effH / count;
@@ -1690,9 +1696,11 @@
         cx = sx + effW / 2;
         cy = sy + spacing * i + spacing / 2;
       }
-      // Higher densities pack more dots: shrink toward a 1 px floor so the
-      // neighbours never overlap into a solid bar.
-      const radius = Math.min(Math.max(minDim * 0.3, 2), 5, Math.max(spacing * 0.45, 1));
+      // The shared dot rule (lib/led-geometry.js): each dot fills its cell
+      // minus a 1 px gutter — a tight even row, like the physical strip's
+      // LED elements — capped by the body's short side, a 10 px chunky cap,
+      // a 1 px visibility floor.
+      const radius = dotRadius(spacing, minDim);
       const dot = new Konva.Circle({
         x: cx, y: cy, radius,
         fill: '#888', stroke: '#555', strokeWidth: 0.5,

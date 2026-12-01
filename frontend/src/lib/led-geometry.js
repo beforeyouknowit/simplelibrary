@@ -145,3 +145,47 @@ export function dotCount(m, bodyMM) {
   }
   return pixelRange(m);
 }
+
+// ---------------------------------------------------------------------------
+// Canvas-space drawing rules (screen px — the one home for the dot geometry
+// so every canvas that draws strips renders them the same way).
+
+/**
+ * The radius of one pixel dot, in canvas px.
+ *
+ * The dot fills its cell (the body's long side ÷ the dot count) minus a 1 px
+ * gutter — a tight, even row, like the physical strip's LED elements — but
+ * never exceeds the strip's short side (the dots stay inside the body), a 10
+ * px chunky cap, or a 1 px visibility floor.
+ *
+ * @param {number} cellPx  one dot's share of the body's long side (canvas px)
+ * @param {number} minDimPx  the strip body's short side (canvas px)
+ * @returns {number} dot radius (canvas px)
+ */
+export function dotRadius(cellPx, minDimPx) {
+  const diameter = Math.min(Math.max(cellPx - 1, 1), minDimPx, 10);
+  return diameter / 2;
+}
+
+/**
+ * The strip body clamped to its container — the containment rule shared by
+ * the Shelves summary canvas and the ContainerDetail canvas: an oversized
+ * strip CLAMPS to the container (it stays centred by the dock rule) rather
+ * than overhang it, so the drawing never extends past the container rect.
+ *
+ * Unit-agnostic (mm or canvas px — whatever the caller's space is): the long
+ * side clamps to the container's corresponding side, the thickness to the
+ * other side.
+ *
+ * @param {number} lengthU  the body's long side (container units)
+ * @param {number} thickU  the body's short side (container units)
+ * @param {number} containerWU  the container's width (container units)
+ * @param {number} containerHU  the container's height (container units)
+ * @param {boolean} horizontal  true = the long axis is horizontal
+ * @returns {{w: number, h: number}} the clamped body size
+ */
+export function containedStripSize(lengthU, thickU, containerWU, containerHU, horizontal) {
+  const w = horizontal ? Math.min(lengthU, containerWU) : Math.min(thickU, containerWU);
+  const h = horizontal ? Math.min(thickU, containerHU) : Math.min(lengthU, containerHU);
+  return { w, h };
+}

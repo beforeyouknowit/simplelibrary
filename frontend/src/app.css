@@ -68,7 +68,7 @@
 /* Typography, spacing, radii — colour tokens are defined in colour-schemes.css */
 :root {
   /* Typography */
-  --font-primary: 'Inter Display', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-primary: 'Inter Display', -apple-system, blinkmacsystemfont, 'Segoe UI', roboto, sans-serif;
   --font-mono:    'Ubuntu Mono', 'Fira Code', monospace;
   --font-size-button: 0.9rem;   /* the one size for every button in the app */
 
@@ -206,7 +206,7 @@ h2 {
 button.btn-primary,
 button.btn-success,
 button.btn-danger {
-  text-shadow: 2px 3px 4px rgba(0, 0, 0, 0.5);
+  text-shadow: 2px 3px 4px rgb(0 0 0 / 50%);
 }
 
 /* =============================================================
@@ -352,7 +352,7 @@ button.btn-danger {
    ============================================================= */
 
 /* 1. Smartphone Portrait (< 600px) */
-@media (max-width: 600px) {
+@media (width <= 600px) {
   .app-layout {
     flex-direction: column;
   }
@@ -387,7 +387,7 @@ button.btn-danger {
 /* 2. Smartphone Landscape (601px - 767px)
    The old 601-1024 "7" touchscreen" bucket is split here so phones and
    tablets can be tuned independently. */
-@media (min-width: 601px) and (max-width: 767px) {
+@media (width >= 601px) and (width <= 767px) {
   .sidebar {
     width: 200px;
   }
@@ -408,7 +408,7 @@ button.btn-danger {
 }
 
 /* 3. Tablet Portrait (768px - 1023px) */
-@media (min-width: 768px) and (max-width: 1023px) {
+@media (width >= 768px) and (width <= 1023px) {
   .sidebar {
     width: 220px;
   }
@@ -429,7 +429,7 @@ button.btn-danger {
 }
 
 /* 4. Tablet Landscape (1024px - 1279px) */
-@media (min-width: 1024px) and (max-width: 1279px) {
+@media (width >= 1024px) and (width <= 1279px) {
   .sidebar {
     width: 240px;
   }
@@ -440,7 +440,7 @@ button.btn-danger {
 }
 
 /* 5. Laptop (1280px - 1440px) */
-@media (min-width: 1280px) and (max-width: 1440px) {
+@media (width >= 1280px) and (width <= 1440px) {
   .sidebar {
     width: 260px;
   }
@@ -451,7 +451,7 @@ button.btn-danger {
 }
 
 /* 6. Desktop Primary (1441px and up) */
-@media (min-width: 1441px) {
+@media (width >= 1441px) {
   .sidebar {
     width: 280px;
   }
@@ -463,7 +463,7 @@ button.btn-danger {
 
 /* =============================================================
    CONSOLIDATED DESIGN-SYSTEM STYLES — dehydrated from the per-
-   component <style> blocks on 2026-10-27. Single source of truth
+   component \3c style> blocks on 2026-10-27. Single source of truth
    for every class used by 2+ components. Per-context overrides
    live in each component's own .css file as modifier classes.
    ============================================================= */.esm-overlay.edit-led-strip-modal .btn-cancel:disabled, .modal-overlay.modal-overlay--book-modal .btn-cancel:disabled{
@@ -485,7 +485,7 @@ button.btn-danger {
   padding-bottom: 0.75rem;
   border-bottom: 1px solid var(--color-border);
 }.settings-section.settings-section--cover-cache-panel .section-header h3, .settings-page .section-header h3, .settings-section.settings-section--library-settings-panel .section-header h3, .settings-section.import-export-panel .section-header h3, .settings-section.settings-section--wled-settings-panel .section-header h3{
-  margin: 0 0 0.625rem 0;
+  margin: 0 0 0.625rem;
   font-size: 1.15rem;
 }.settings-section.settings-section--cover-cache-panel .settings-section.settings-section--cover-cache-panel .section-description, .settings-page .settings-section.settings-section--cover-cache-panel .section-description, .settings-section.settings-section--library-settings-panel .settings-section.settings-section--cover-cache-panel .section-description, .settings-section.import-export-panel .settings-section.settings-section--cover-cache-panel .section-description, .settings-section.settings-section--wled-settings-panel .settings-section.settings-section--cover-cache-panel .section-description, .settings-section.settings-section--cover-cache-panel .settings-section.import-export-panel .section-description, .settings-page .settings-section.import-export-panel .section-description, .settings-section.settings-section--library-settings-panel .settings-section.import-export-panel .section-description, .settings-section.import-export-panel .settings-section.import-export-panel .section-description, .settings-section.settings-section--wled-settings-panel .settings-section.import-export-panel .section-description, .settings-section.settings-section--cover-cache-panel .settings-section.settings-section--library-settings-panel .section-description, .settings-page .settings-section.settings-section--library-settings-panel .section-description, .settings-section.settings-section--library-settings-panel .settings-section.settings-section--library-settings-panel .section-description, .settings-section.import-export-panel .settings-section.settings-section--library-settings-panel .section-description, .settings-section.settings-section--wled-settings-panel .settings-section.settings-section--library-settings-panel .section-description, .settings-section.settings-section--cover-cache-panel .settings-page .section-description, .settings-page .settings-page .section-description, .settings-section.settings-section--library-settings-panel .settings-page .section-description, .settings-section.import-export-panel .settings-page .section-description, .settings-section.settings-section--wled-settings-panel .settings-page .section-description, .settings-section.settings-section--cover-cache-panel .settings-section.settings-section--wled-settings-panel .section-description, .settings-page .settings-section.settings-section--wled-settings-panel .section-description, .settings-section.settings-section--library-settings-panel .settings-section.settings-section--wled-settings-panel .section-description, .settings-section.import-export-panel .settings-section.settings-section--wled-settings-panel .section-description, .settings-section.settings-section--wled-settings-panel .settings-section.settings-section--wled-settings-panel .section-description{
   font-size: 0.85rem;
@@ -646,7 +646,7 @@ button.btn-danger {
 
 /* shared by 1 components (identical copies deduped) */
 
- @media (max-width: 600px) {.books-page .col-checkbox{
+ @media (width <= 600px) {.books-page .col-checkbox{
     display: table-cell !important;
     width: auto;
     min-width: auto;
@@ -659,7 +659,7 @@ button.btn-danger {
 
 /* shared by 1 components (identical copies deduped) */
 
- @media (max-width: 600px) {.books-page .col-cover{
+ @media (width <= 600px) {.books-page .col-cover{
     width: 60px;
   }
 }
@@ -668,7 +668,7 @@ button.btn-danger {
 
 /* shared by 1 components (identical copies deduped) */
 
- @media (max-width: 600px) {.books-page .locate-btn, .checkout-page .locate-btn{
+ @media (width <= 600px) {.books-page .locate-btn, .checkout-page .locate-btn{
     font-size: 0.75rem;
     padding: 0.35rem 0.6rem;
   }
@@ -676,7 +676,7 @@ button.btn-danger {
 
 /* shared by 1 components (identical copies deduped) */
 
- @media (max-width: 600px) {.checkin-page .book-row.selected, .modal-overlay.modal-overlay--container-details-modal .book-row.selected, .inbox-page .book-row.selected, .books-page .book-row.selected{
+ @media (width <= 600px) {.checkin-page .book-row.selected, .modal-overlay.modal-overlay--container-details-modal .book-row.selected, .inbox-page .book-row.selected, .books-page .book-row.selected{
     background: var(--color-secondary-dim);
   }
 }.checkin-page .description, .checkout-page .description, .inbox-page .description, .locate-page .description{
@@ -713,14 +713,14 @@ button.btn-danger {
 
 /* shared by 2 components (identical copies deduped) */
 
- @media (max-width: 640px) {.checkin-page .col-author, .inbox-page .col-author{
+ @media (width <= 640px) {.checkin-page .col-author, .inbox-page .col-author{
     display: none;
   }
 }
 
 /* shared by 2 components (identical copies deduped) */
 
- @media (max-width: 640px) {.checkin-page .col-checkbox, .inbox-page .col-checkbox{
+ @media (width <= 640px) {.checkin-page .col-checkbox, .inbox-page .col-checkbox{
     display: table-cell !important;
     width: auto;
     min-width: auto;
@@ -735,28 +735,28 @@ button.btn-danger {
 }.checkout-page .warning-icon, .locate-page .warning-icon{
   width: 16px;
   height: 16px;
-  fill: currentColor;
+  fill: currentcolor;
   flex-shrink: 0;
 }
 
 
 /* shared by 1 components (identical copies deduped) */
 
- @media (max-width: 640px) {.inbox-page .btn-text-desktop{
+ @media (width <= 640px) {.inbox-page .btn-text-desktop{
     display: none;
   }
 }
 
 /* shared by 1 components (identical copies deduped) */
 
- @media (max-width: 640px) {.inbox-page .btn-text-mobile{
+ @media (width <= 640px) {.inbox-page .btn-text-mobile{
     display: inline;
   }
 }
 
 /* shared by 1 components (identical copies deduped) */
 
- @media (max-width: 640px) {.inbox-page .page-size-group{
+ @media (width <= 640px) {.inbox-page .page-size-group{
     margin-left: 0;
     flex: 1 1 100%;
   }
@@ -911,7 +911,7 @@ color: var(--color-text-muted);
 }.books-page .col-locate, .locate-page .col-locate{
 text-align: center;
 }.books-page .edit-icon-inline, .inbox-page .edit-icon-inline{
-fill: currentColor;
+fill: currentcolor;
   flex-shrink: 0;
 }.checkin-page .remove-btn, .checkout-page .remove-btn{
 color: var(--color-text-muted);
@@ -942,7 +942,7 @@ color: var(--color-danger);
 
 /* App.svelte — completes the shared `.content` definition */
 
- @media (max-width: 600px) {
+ @media (width <= 600px) {
   .content {
     padding: 4px;
   }
@@ -950,7 +950,7 @@ color: var(--color-danger);
 
 /* App.svelte — completes the shared `.sidebar` definition */
 
- @media (max-width: 600px) {
+ @media (width <= 600px) {
   .sidebar {
     width: 100% !important;
     min-width: 100% !important;
@@ -959,7 +959,7 @@ color: var(--color-danger);
 
 /* App.svelte — completes the shared `.sidebar` definition */
 
- @media (max-width: 600px) {
+ @media (width <= 600px) {
   .sidebar {
     display: grid !important;
     grid-template-columns: auto 1fr auto;

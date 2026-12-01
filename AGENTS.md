@@ -18,9 +18,9 @@ as `Status:` lines. See `agent-notes/agents/triage-labels.md`.
 
 ### Coding standards
 
-Explicitly out of scope: no style rules bind — only gate discipline +
-no-`agent-notes`-pollution. `code-review` runs Spec-axis + those two checks. Ticket 76 will develop a
-real manual. See `agent-notes/agents/code-standards.md`.
+Binding rules (gate discipline, Go/Svelte/CSS conventions, spelling,
+single-responsibility, linting intent). The `code-review` skill's Standards
+axis enforces these. See `agent-notes/agents/code-standards.md`.
 
 ### Domain docs
 

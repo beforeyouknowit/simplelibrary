@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"log"
 	"math"
+	"regexp"
 	"sort"
 	"strings"
 	"time"
@@ -896,10 +897,23 @@ func (s *ShelfService) UpdateShelf(ctx context.Context, uuid string, letter stri
 		return fmt.Errorf("shelf not found: %w", err)
 	}
 
+	letterChanged := !strings.EqualFold(letter, shelf.Letter)
+
 	// Validate letter change if different from current
-	if strings.ToUpper(letter) != strings.ToUpper(shelf.Letter) {
+	if letterChanged {
 		if err := s.validateShelfLetter(ctx, letter); err != nil {
 			return fmt.Errorf("shelf letter change: %w", err)
+		}
+	}
+
+	// Relabel the shelf's containers to follow the renamed prefix, BEFORE
+	// persisting the shelf (the ordering rationale lives in
+	// relabelContainersForLetter). It re-points every auto letter-number label
+	// (in-sync or already stranded) at the new letter; a custom label is left
+	// alone.
+	if letterChanged {
+		if err := s.relabelContainersForLetter(ctx, uuid, letter); err != nil {
+			return fmt.Errorf("re-labelling the shelf's containers for letter %q: %w", letter, err)
 		}
 	}
 
@@ -973,6 +987,51 @@ func (s *ShelfService) invalidateContainerCanvasPositions(ctx context.Context, s
 		c.CanvasY = 0
 		if err := s.store.UpdateContainer(ctx, c); err != nil {
 			return fmt.Errorf("clear container %s: %w", c.DisplayLabel, err)
+		}
+	}
+	return nil
+}
+
+// autoLabelRe matches an auto-generated container label: a 1-2 letter shelf
+// prefix, a dash, and a numeric fill-order suffix ("E-2", "Aa-14"). The numeric
+// suffix is the container's stable identity; the prefix is whatever shelf letter
+// was current when the label was last derived. It can be STALE — a shelf renamed
+// before the cascade existed leaves its containers on the old prefix — so we
+// match on the SHAPE, not on the shelf's current letter, and re-prefix with the
+// new letter (preserving the number). That repairs both in-sync and already-
+// stranded containers on the next rename.
+var autoLabelRe = regexp.MustCompile(`^[A-Za-z]{1,2}-(\d+)$`)
+
+// relabelContainersForLetter re-points the shelf's containers at a renamed
+// prefix (e.g. D→E turns "D-2" into "E-2", and repairs stranded "E-2" labels on
+// a shelf that is now D). Only labels in the auto letter-number shape are
+// rewritten (the number is preserved); a genuinely custom label ("MyShelf",
+// "My-Label") has no such shape and is left alone.
+//
+// Ordering: the caller runs this BEFORE persisting the shelf row. If a container
+// write fails the shelf is left unchanged, so a retry re-derives cleanly (the
+// shape match is idempotent — an already-relabelled container is a no-op).
+func (s *ShelfService) relabelContainersForLetter(ctx context.Context, shelfUUID, newLetter string) error {
+	containers, err := s.store.ListContainers(ctx)
+	if err != nil {
+		return fmt.Errorf("list containers: %w", err)
+	}
+	for i := range containers {
+		c := &containers[i]
+		if c.BelongsToShelf != shelfUUID {
+			continue
+		}
+		m := autoLabelRe.FindStringSubmatch(c.DisplayLabel)
+		if m == nil {
+			continue // custom / non-pattern label — leave alone
+		}
+		newLabel := newLetter + "-" + m[1]
+		if newLabel == c.DisplayLabel {
+			continue // already on the new prefix — skip the write
+		}
+		c.DisplayLabel = newLabel
+		if err := s.store.UpdateContainer(ctx, c); err != nil {
+			return fmt.Errorf("relabel container %q: %w", newLabel, err)
 		}
 	}
 	return nil

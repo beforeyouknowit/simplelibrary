@@ -107,7 +107,7 @@
   import { touchDistance, touchMidpoint, pinchScale } from '../lib/pinch-zoom.js';
   import { saveShelfLayout, getSettings, getWLEDLocateState, duplicateShelf } from '../lib/api.js';
   import { packSpines } from '../lib/shelf-spines.js';
-  import { dockedStripOrigin, isHorizontalLayout, stripBodyMM } from '../lib/led-geometry.js';
+  import { dockedStripOrigin, isHorizontalLayout, stripBodyMM, containedStripSize } from '../lib/led-geometry.js';
 
   let {
     shelves = [],
@@ -1162,14 +1162,10 @@
     // ContainerDetail canvas draws: a confirmed strip length wins, else the
     // span × the effective pitch (a confirmed spec density implies it).
     const length = stripBodyMM(mapping);
-    let w, h;
-    if (isHorizontalLayout(mapping.layout)) {
-      w = Math.min(length, cellW);
-      h = Math.min(thick, cellH);
-    } else {
-      w = Math.min(thick, cellW);
-      h = Math.min(length, cellH);
-    }
+    // The shared containment rule (lib/led-geometry.js): the body clamps to
+    // the cell (the long side to its edge, the thickness to the other) —
+    // the same rule the ContainerDetail canvas applies to the ghost rect.
+    const { w, h } = containedStripSize(length, thick, cellW, cellH, isHorizontalLayout(mapping.layout));
     const origin = dockedStripOrigin(mapping.position || 'top', cellW, cellH, w, h);
     return { x: origin.x, y: origin.y, w, h };
   }

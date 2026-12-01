@@ -1,4 +1,4 @@
-/* SidebarButton.css — dehydrated from <style> 2026-10-27: single-use styles, per-context modifier overrides, local keyframes. */
+/* SidebarButton.css — dehydrated from \3c style> 2026-10-27: single-use styles, per-context modifier overrides, local keyframes. */
 
 .sidebar-btn {
     display: flex;
@@ -16,7 +16,7 @@
 
 .sidebar-btn:hover {
     transform: scale(1.03);
-    box-shadow: 0 0 16px rgba(255, 255, 255, 0.15);
+    box-shadow: 0 0 16px rgb(255 255 255 / 15%);
 }
 
 .sidebar-btn:active {
@@ -24,8 +24,8 @@
 }
 
 .sidebar-btn.active {
-    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.4),
-                0 0 20px rgba(255, 255, 255, 0.1);
+    box-shadow: 0 2px 12px rgb(0 0 0 / 40%),
+                0 0 20px rgb(255 255 255 / 10%);
     border-right: 3px solid var(--color-white);
 }
 
@@ -37,7 +37,7 @@
     padding-right: 0;
 }
 
- @media (max-width: 600px) {
+ @media (width <= 600px) {
   .sidebar-btn.collapsed {
         flex: 1 1 0;
         width: auto;
@@ -52,12 +52,12 @@
     font-weight: 900;
     font-size: 20px;
     color: var(--color-white);
-    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+    text-shadow: 0 1px 4px rgb(0 0 0 / 50%);
     white-space: nowrap;
     pointer-events: none;
 }
 
- @media (max-width: 600px) {
+ @media (width <= 600px) {
   .sidebar-btn.active {
         border-right: none !important;
         border-bottom: 3px solid var(--color-white) !important;

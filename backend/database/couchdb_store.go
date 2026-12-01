@@ -1484,6 +1484,7 @@ func ledControllerToMap(ctrl *models.LEDController) map[string]any {
 		"pixel_count":       ctrl.PixelCount,
 		"configured":        ctrl.Configured,
 		"confirmed_outputs": ctrl.ConfirmedOutputs,
+		"effect_table":      ctrl.EffectTable,
 		"created_at":        ctrl.CreatedAt.Format(time.RFC3339),
 		"updated_at":        ctrl.UpdatedAt.Format(time.RFC3339),
 	}

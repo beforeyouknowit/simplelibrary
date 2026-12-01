@@ -1,4 +1,4 @@
-/* ContainerDetailsModal.css — dehydrated from <style> 2026-10-27: single-use styles, .modal-overlay--container-details-modal per-context modifier overrides, .modal-overlay--container-details-modal local keyframes. */
+/* ContainerDetailsModal.css — dehydrated from \3c style> 2026-10-27: single-use styles, .modal-overlay--container-details-modal per-context modifier overrides, .modal-overlay--container-details-modal local keyframes. */
 
 .modal-overlay--container-details-modal .container-modal {
     background: var(--color-bg-elevated);
@@ -26,7 +26,6 @@
     cursor: ns-resize;
     touch-action: none;
     user-select: none;
-    -webkit-user-select: none;
 }
 
 .modal-overlay--container-details-modal .panel-resize-grip {
@@ -310,13 +309,9 @@
    dismisses it (handled in the component). */
 .modal-overlay--container-details-modal .wizard-overlay {
     position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background: rgba(0, 0, 0, 0.55);
+    inset: 0;
+    background: rgb(0 0 0 / 55%);
     backdrop-filter: blur(3px);
-    -webkit-backdrop-filter: blur(3px);
     z-index: 1001;
     display: flex;
     align-items: center;
@@ -454,32 +449,32 @@
     margin-bottom: 0.25rem;
 }
 
- @media (max-width: 600px) {
+ @media (width <= 600px) {
   .modal-overlay--container-details-modal .container-modal {
         width: 95%;
         max-height: 90vh;
   }
 }
 
- @media (max-width: 600px) {
+ @media (width <= 600px) {
   .modal-overlay--container-details-modal .modal-content {
         padding: 1rem;
   }
 }
 
- @media (max-width: 600px) {
+ @media (width <= 600px) {
   .modal-overlay--container-details-modal .container-overlay {
         display: none;
   }
 }
 
- @media (max-width: 600px) {
+ @media (width <= 600px) {
   .modal-overlay--container-details-modal .wled-grid {
         grid-template-columns: 1fr;
   }
 }
 
- @media (max-width: 600px) {
+ @media (width <= 600px) {
   .modal-overlay--container-details-modal .wled-grid .led-mappings-list {
         grid-column: 1;
         grid-row: auto;
@@ -487,7 +482,7 @@
   }
 }
 
- @media (max-width: 600px) {
+ @media (width <= 600px) {
   .modal-overlay--container-details-modal .wled-grid-add {
         grid-column: 1;
         grid-row: auto;
@@ -495,7 +490,7 @@
   }
 }
 
- @media (max-width: 600px) {
+ @media (width <= 600px) {
   .modal-overlay--container-details-modal .wled-grid-locate {
         grid-column: 1;
         grid-row: auto;
@@ -505,11 +500,8 @@
 
 .modal-overlay--container-details-modal .overflow-overlay {
     position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background: rgba(0, 0, 0, 0.55);
+    inset: 0;
+    background: rgb(0 0 0 / 55%);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -522,7 +514,7 @@
     background: var(--color-bg-elevated, var(--color-bg-surface));
     border: 1px solid var(--color-warning-border);
     border-radius: 12px;
-    box-shadow: var(--shadow-lg, 0 20px 60px rgba(0, 0, 0, 0.5));
+    box-shadow: var(--shadow-lg, 0 20px 60px rgb(0 0 0 / 50%));
     width: min(440px, 100%);
     max-height: 90%;
     overflow-y: auto;
@@ -634,8 +626,8 @@
     display: inline-block;
     width: 12px;
     height: 12px;
-    border: 2px solid rgba(255, 255, 255, 0.3);
-    border-top-color: currentColor;
+    border: 2px solid rgb(255 255 255 / 30%);
+    border-top-color: currentcolor;
     border-radius: 50%;
     animation: overflow-spin 0.7s linear infinite;
 }
@@ -690,10 +682,7 @@
 /* re-scoped from the global layer */
 .modal-overlay.modal-overlay--container-details-modal{
     position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
+    inset: 0;
     background: var(--color-overlay);
     display: flex;
     align-items: center;
@@ -707,7 +696,7 @@
    the top and steadily reveals the canvas ABOVE it. (Desktop keeps centred.)
    Two-class selector on purpose: it must tie the base rule above to win by
    source order (a one-class selector would lose on specificity). */
-@media (max-width: 600px) {
+@media (width <= 600px) {
   .modal-overlay.modal-overlay--container-details-modal {
     align-items: flex-end;
   }
@@ -799,10 +788,7 @@
 /* restored bem override (pre-consolidation form) */
 .modal-overlay--container-details-modal {
   position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  inset: 0;
 
 }
 /* restored bem override (pre-consolidation form) */

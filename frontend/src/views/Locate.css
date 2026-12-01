@@ -1,4 +1,4 @@
-/* Locate.css — dehydrated from <style> 2026-10-27: single-use styles, .locate-page per-context modifier overrides, .locate-page local keyframes. */
+/* Locate.css — dehydrated from \3c style> 2026-10-27: single-use styles, .locate-page per-context modifier overrides, .locate-page local keyframes. */
 
 .locate-page .locate-table {
     width: 100%;
@@ -25,50 +25,50 @@
  color: var(--color-text-subtle);
 }
 
- @media (max-width: 600px) {
+ @media (width <= 600px) {
   .locate-page .locate-table {
         display: block;
   }
 }
 
- @media (max-width: 600px) {
+ @media (width <= 600px) {
   .locate-page .locate-table thead {
         display: block;
   }
 }
 
- @media (max-width: 600px) {
+ @media (width <= 600px) {
   .locate-page .locate-table tbody {
         display: block;
   }
 }
 
- @media (max-width: 600px) {
+ @media (width <= 600px) {
   .locate-page .locate-table tr {
         display: block;
   }
 }
 
- @media (max-width: 600px) {
+ @media (width <= 600px) {
   .locate-page .locate-table td {
         display: block;
   }
 }
 
- @media (max-width: 600px) {
+ @media (width <= 600px) {
   .locate-page .locate-table thead {
         display: none;
   }
 }
 
- @media (max-width: 600px) {
+ @media (width <= 600px) {
   .locate-page .locate-table tbody tr {
         padding: 0.75rem 1rem;
         border-bottom: 1px solid var(--color-border);
   }
 }
 
- @media (max-width: 600px) {
+ @media (width <= 600px) {
   .locate-page .locate-table td {
         padding: 0.25rem 0;
         border-bottom: none;
@@ -143,7 +143,7 @@
 .locate-page .warning-icon{
     width: 16px;
     height: 16px;
-    fill: currentColor;
+    fill: currentcolor;
     flex-shrink: 0;
   }
 
@@ -511,8 +511,8 @@
   white-space: nowrap;
 }
 
-/* restored bem override (media context per pre-dehydration <style>) */
-@media (max-width: 600px) {
+/* restored bem override (media context per pre-dehydration \3c style>) */
+@media (width <= 600px) {
   /* restored bem override (pre-consolidation form) */
 .btn-text-mobile--locate {
   display: inline;
@@ -521,7 +521,7 @@
 }
 
 /* restored lost rule */
-@media (max-width: 600px) {
+@media (width <= 600px) {
   .locate-page .btn-text-desktop {
     display: none;
   }

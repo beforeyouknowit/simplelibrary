@@ -282,7 +282,7 @@ func (c *OpenLibraryClient) parseSearchDoc(doc map[string]any, isbn13 string) (*
 }
 
 // convertISBN10to13 converts an ISBN-10 to ISBN-13.
-func convertISBN10to13(isbn10 string) string {
+func convertISBN10to13(isbn10 string) string { //nolint:unused // ISBN-10→13 conversion not yet called; kept for the scanner fallback
 	isbn10 = strings.ReplaceAll(isbn10, "-", "")
 	if len(isbn10) != 10 {
 		return ""

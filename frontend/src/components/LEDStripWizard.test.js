@@ -100,7 +100,8 @@ vi.mock('../lib/api.js', () => ({
   scanNetworkDevices: vi.fn(),
   listLEDMappings: vi.fn(),
   identifyWLEDController: vi.fn(),
-  stopAllAnimations: vi.fn(),
+  stopIdentifyLEDController: vi.fn(),
+  refreshLEDEffectTable: vi.fn(),
   getSettings: vi.fn(),
   getWLEDLocateState: vi.fn(),
 }));
@@ -114,7 +115,8 @@ import {
   scanNetworkDevices,
   listLEDMappings,
   identifyWLEDController,
-  stopAllAnimations,
+  stopIdentifyLEDController,
+  refreshLEDEffectTable,
   getSettings,
   getWLEDLocateState,
 } from '../lib/api.js';
@@ -228,7 +230,7 @@ describe('LEDStripWizard', () => {
     scanNetworkDevices.mockResolvedValue({ success: true });
     listLEDMappings.mockResolvedValue({ success: true, data: [] });
     identifyWLEDController.mockResolvedValue({ success: true, status: 200, data: { duration: 15 } });
-    stopAllAnimations.mockResolvedValue({ success: true });
+    stopIdentifyLEDController.mockResolvedValue({ success: true, status: 200, data: { stopped: false } });
     getSettings.mockResolvedValue({ success: true, data: {} });
     getWLEDLocateState.mockResolvedValue({ success: true, data: [] });
   });
@@ -517,11 +519,15 @@ describe('LEDStripWizard', () => {
           expect.objectContaining({
             controller_uuid: 'ctrl-1',
             output: 0,
-            effect: 'Rainbow',
-            palette: 2,
+            duration_secs: 0, // countless: the run holds until [Next]
           })
         );
       });
+      // Per-output step-1 run: no pixel range — absence means "whole output".
+      expect(identifyWLEDController.mock.calls[0][0]).not.toHaveProperty('pixel_start');
+      expect(identifyWLEDController.mock.calls[0][0]).not.toHaveProperty('pixel_end');
+      const call = identifyWLEDController.mock.calls[0][0];
+      expect(call.c1).toBeGreaterThan(0); // the identify hue is always sent
     });
   });
 
@@ -1461,6 +1467,107 @@ describe('LEDStripWizard', () => {
           expect.objectContaining({ leds_per_m: 60, px_per_m: 10 })
         );
       });
+    });
+  });
+
+  describe('Range anchor entry — the debounced fit (the 300 ms quiet window)', () => {
+    // The ground truth from the bench: on the range step, entering a new End
+    // that passes through a partial below Start must not drag Start onto the
+    // partial — the completed number wins. Fake timers make the quiet window
+    // observable mid-keystroke; the wizard's real-timer setup (render + step
+    // travel) happens first, above the switch.
+    const FAKE = ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date'];
+
+    it('typing "60" into End mid-entry does not drag Start onto the partial', async () => {
+      const { container } = renderWizard(); // output 0: 1..400
+      await reachStep(container, 1);
+      const inputs = container.querySelectorAll('.range-input');
+
+      // Settle on 41..80 with real timers (the fit allowed to run).
+      fireEvent.input(inputs[1], { target: { value: '80' } });
+      await waitFor(() => expect(inputs[1].value).toBe('80'));
+      fireEvent.input(inputs[0], { target: { value: '41' } });
+      await waitFor(() => expect(inputs[0].value).toBe('41'));
+
+      vi.useFakeTimers({ toFake: FAKE });
+      try {
+        // "6" — the partial of "60": crossed, but the quiet window is open.
+        fireEvent.input(inputs[1], { target: { value: '6' } });
+        await vi.advanceTimersByTimeAsync(100);
+        expect(inputs[0].value).toBe('41'); // Start never moved
+        expect(inputs[1].value).toBe('6');
+
+        // "60" completes before the window closes: the fit finds a
+        // consistent range and has nothing to correct.
+        fireEvent.input(inputs[1], { target: { value: '60' } });
+        await vi.advanceTimersByTimeAsync(400);
+        expect(inputs[0].value).toBe('41');
+        expect(inputs[1].value).toBe('60');
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('collapses a committed cross once the quiet window closes (the old resolution, deferred)', async () => {
+      const { container } = renderWizard(); // output 0: 1..400
+      await reachStep(container, 1);
+      const inputs = container.querySelectorAll('.range-input');
+
+      // Settle on 41..80 first (a cross needs Start above 1).
+      fireEvent.input(inputs[1], { target: { value: '80' } });
+      await waitFor(() => expect(inputs[1].value).toBe('80'));
+      fireEvent.input(inputs[0], { target: { value: '41' } });
+      await waitFor(() => expect(inputs[0].value).toBe('41'));
+
+      vi.useFakeTimers({ toFake: FAKE });
+      try {
+        // Enter an End BELOW Start and pause past the quiet window: the fit
+        // runs and collapses Start onto End (a 1-pixel range — the same
+        // resolution the instant fit always used, only deferred).
+        fireEvent.input(inputs[1], { target: { value: '6' } });
+        await vi.advanceTimersByTimeAsync(350);
+        expect(inputs[0].value).toBe('6');
+        expect(inputs[1].value).toBe('6');
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('defers an out-of-space keystroke, then clamps to the output length', async () => {
+      const { container } = renderWizard(); // output 0: 1..400
+      await reachStep(container, 1);
+      const inputs = container.querySelectorAll('.range-input');
+
+      vi.useFakeTimers({ toFake: FAKE });
+      try {
+        fireEvent.input(inputs[1], { target: { value: '999' } });
+        await vi.advanceTimersByTimeAsync(100);
+        expect(inputs[1].value).toBe('999'); // the partial shows, uncorrected
+        await vi.advanceTimersByTimeAsync(250);
+        expect(inputs[1].value).toBe('400'); // the fit clamped at the close
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('keeps the INSTANT fit for slider thumbs (a drag never waits on the window)', async () => {
+      const { container } = renderWizard(); // output 0: 1..400, range 1..10
+      await reachStep(container, 1);
+      const inputs = container.querySelectorAll('.range-input');
+      const startThumb = container.querySelector('.slider-start');
+      expect(startThumb).not.toBeNull();
+
+      vi.useFakeTimers({ toFake: FAKE });
+      try {
+        // Drag the Start thumb PAST End: pointer input fits instantly — no
+        // debounce window, the anchor stops at the other one.
+        fireEvent.input(startThumb, { target: { value: '20' } });
+        await vi.advanceTimersByTimeAsync(0);
+        expect(startThumb.value).toBe('10');
+        expect(inputs[0].value).toBe('10');
+      } finally {
+        vi.useRealTimers();
+      }
     });
   });
 });

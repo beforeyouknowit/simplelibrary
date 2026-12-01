@@ -516,7 +516,7 @@ func (s *CSVService) exportLEDControllersSection(ctx context.Context, w *csv.Wri
 	w.Write([]string{
 		"controller_uuid", "name", "avahi_name", "lan_url",
 		"controller_type", "connection_type", "connected", "pixel_count",
-		"configured", "confirmed_outputs",
+		"configured", "confirmed_outputs", "effect_table",
 	})
 
 	for _, c := range controllers {
@@ -531,6 +531,7 @@ func (s *CSVService) exportLEDControllersSection(ctx context.Context, w *csv.Wri
 			strconv.Itoa(c.PixelCount),
 			boolToStr(c.Configured),
 			confirmedOutputsCSV(c.ConfirmedOutputs),
+			effectTableCSV(c.EffectTable),
 		})
 	}
 
@@ -927,6 +928,14 @@ func (s *CSVService) importLEDControllerRow(ctx context.Context, record []string
 			ctrl.ConfirmedOutputs = bindings
 		}
 	}
+	// Same degrade-to-empty rule for the effect table (old archives lack the
+	// column entirely, which csvField already reads as "").
+	if raw := csvField(record, colIndex, "effect_table"); strings.TrimSpace(raw) != "" {
+		var table []string
+		if err := json.Unmarshal([]byte(raw), &table); err == nil {
+			ctrl.EffectTable = table
+		}
+	}
 
 	if existing, err := s.store.GetLEDControllerByUUID(ctx, ctrl.ControllerUUID); err == nil {
 		*existing = *ctrl
@@ -1023,6 +1032,19 @@ func boolToStr(b bool) string {
 		return "true"
 	}
 	return "false"
+}
+
+// effectTableCSV renders the captured effect table for the CSV cell; empty
+// when never captured (old archives carry no such column).
+func effectTableCSV(table []string) string {
+	if len(table) == 0 {
+		return ""
+	}
+	b, err := json.Marshal(table)
+	if err != nil {
+		return ""
+	}
+	return string(b)
 }
 
 // confirmedOutputsCSV renders the confirmed-output snapshot as a single JSON

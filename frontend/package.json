@@ -7,15 +7,26 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "lint": "eslint src/",
+    "lint:css": "stylelint 'src/**/*.css'",
+    "lint:all": "npm run lint && npm run lint:css"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "@sveltejs/vite-plugin-svelte": "^4.0.0",
     "@testing-library/jest-dom": "^7.0.1",
     "@testing-library/svelte": "^4.2.3",
     "@testing-library/user-event": "^14.6.7",
+    "eslint": "^10.16.0",
+    "eslint-config-prettier": "^10.1.9",
+    "eslint-plugin-svelte": "^3.24.1",
+    "globals": "^17.14.0",
     "jsdom": "^30.1.1",
-    "svelte": "^5.0.0",
+    "prettier": "^3.10.1",
+    "stylelint": "^18.1.0",
+    "stylelint-config-standard": "^41.1.0",
+    "svelte": "^5.59.2",
     "vite": "^5.4.0",
     "vitest": "^1.6.0"
   },

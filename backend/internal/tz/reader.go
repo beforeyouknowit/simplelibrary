@@ -47,7 +47,7 @@ func (z *tzif) offsetAt(unixSec int64) int {
 
 // abbrAt returns the abbreviation (e.g. "PDT") for the zone in force at
 // unixSec, or "" if it cannot be determined.
-func (z *tzif) abbrAt(unixSec int64) string {
+func (z *tzif) abbrAt(unixSec int64) string { //nolint:unused // kept for future tz abbreviation support
 	if len(z.types) == 0 {
 		return ""
 	}
@@ -122,7 +122,7 @@ func parseTZIf(data []byte) (*tzif, error) {
 	if len(data) < 20 || string(data[:4]) != "TZif" {
 		return nil, errBadTZif
 	}
-	version := 1
+	var version int
 	switch data[4] {
 	case 0:
 		version = 1

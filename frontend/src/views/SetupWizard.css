@@ -1,4 +1,4 @@
-/* SetupWizard.css — dehydrated from <style> 2026-10-27: single-use styles, per-context modifier overrides, local keyframes. */
+/* SetupWizard.css — dehydrated from \3c style> 2026-10-27: single-use styles, per-context modifier overrides, local keyframes. */
 
 .wizard-page {
  max-width: 600px; margin: 0 auto;
@@ -75,7 +75,7 @@
 }
 
 .wizard-page .checkbox-hint {
-    margin: -1rem 0 1.5rem 0;
+    margin: -1rem 0 1.5rem;
     font-size: 0.8rem;
     color: var(--color-text-muted);
     line-height: 1.4;

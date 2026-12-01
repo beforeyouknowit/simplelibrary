@@ -215,6 +215,7 @@ func (s *SQLiteStore) createSchema(ctx context.Context, skipMigrations bool) err
 		pixel_count INTEGER DEFAULT 0,
 		configured INTEGER NOT NULL DEFAULT 0,
 		confirmed_outputs TEXT DEFAULT '[]',
+		effect_table TEXT DEFAULT '[]',
 		created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 		updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 	);
@@ -366,6 +367,7 @@ var schemaMigrations = []schemaMigration{
 	{"led_mappings", "output", "ALTER TABLE led_mappings ADD COLUMN output INTEGER NOT NULL DEFAULT 0"},
 	{"led_controllers", "configured", "ALTER TABLE led_controllers ADD COLUMN configured INTEGER NOT NULL DEFAULT 0"},
 	{"led_controllers", "confirmed_outputs", "ALTER TABLE led_controllers ADD COLUMN confirmed_outputs TEXT DEFAULT '[]'"},
+	{"led_controllers", "effect_table", "ALTER TABLE led_controllers ADD COLUMN effect_table TEXT DEFAULT '[]'"},
 	{"led_mappings", "strip_length_mm", "ALTER TABLE led_mappings ADD COLUMN strip_length_mm REAL DEFAULT 0.0"},
 	{"led_mappings", "leds_per_m", "ALTER TABLE led_mappings ADD COLUMN leds_per_m REAL DEFAULT 0.0"},
 	{"led_mappings", "px_per_m", "ALTER TABLE led_mappings ADD COLUMN px_per_m REAL DEFAULT 0.0"},
@@ -1182,18 +1184,19 @@ func (s *SQLiteStore) CreateLEDController(ctx context.Context, ctrl *models.LEDC
 	_, err := s.db.ExecContext(ctx, `
 		INSERT OR IGNORE INTO led_controllers (controller_uuid, name, avahi_name, lan_url,
 			controller_type, connection_type, connected, pixel_count, configured, confirmed_outputs,
-			created_at, updated_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+			effect_table, created_at, updated_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
 	`, ctrl.ControllerUUID, ctrl.Name, ctrl.AvahiName, ctrl.LANURL,
 		ctrl.ControllerType, ctrl.ConnectionType, connected, ctrl.PixelCount,
-		boolToInt(ctrl.Configured), confirmedOutputsJSON(ctrl.ConfirmedOutputs))
+		boolToInt(ctrl.Configured), confirmedOutputsJSON(ctrl.ConfirmedOutputs),
+		effectTableJSON(ctrl.EffectTable))
 	return err
 }
 
 func (s *SQLiteStore) GetLEDControllerByUUID(ctx context.Context, uuidStr string) (*models.LEDController, error) {
 	row := s.db.QueryRowContext(ctx, `
 		SELECT controller_uuid, name, avahi_name, lan_url, controller_type, connection_type, connected,
-			pixel_count, configured, confirmed_outputs, created_at, updated_at FROM led_controllers WHERE controller_uuid = ?
+			pixel_count, configured, confirmed_outputs, effect_table, created_at, updated_at FROM led_controllers WHERE controller_uuid = ?
 	`, uuidStr)
 	return scanLEDController(row)
 }
@@ -1201,7 +1204,7 @@ func (s *SQLiteStore) GetLEDControllerByUUID(ctx context.Context, uuidStr string
 func (s *SQLiteStore) ListLEDControllers(ctx context.Context) ([]models.LEDController, error) {
 	rows, err := s.db.QueryContext(ctx, `
 		SELECT controller_uuid, name, avahi_name, lan_url, controller_type, connection_type, connected,
-			pixel_count, configured, confirmed_outputs, created_at, updated_at FROM led_controllers WHERE controller_type = 'wled' ORDER BY name ASC
+			pixel_count, configured, confirmed_outputs, effect_table, created_at, updated_at FROM led_controllers WHERE controller_type = 'wled' ORDER BY name ASC
 	`)
 	if err != nil {
 		return nil, err
@@ -1227,10 +1230,12 @@ func (s *SQLiteStore) UpdateLEDController(ctx context.Context, ctrl *models.LEDC
 
 	_, err := s.db.ExecContext(ctx, `
 		UPDATE led_controllers SET name = ?, avahi_name = ?, lan_url = ?, controller_type = ?, connection_type = ?,
-			connected = ?, pixel_count = ?, configured = ?, confirmed_outputs = ?, updated_at = CURRENT_TIMESTAMP
+			connected = ?, pixel_count = ?, configured = ?, confirmed_outputs = ?, effect_table = ?,
+			updated_at = CURRENT_TIMESTAMP
 		WHERE controller_uuid = ?
 	`, ctrl.Name, ctrl.AvahiName, ctrl.LANURL, ctrl.ControllerType, ctrl.ConnectionType,
-		connected, ctrl.PixelCount, boolToInt(ctrl.Configured), confirmedOutputsJSON(ctrl.ConfirmedOutputs), ctrl.ControllerUUID)
+		connected, ctrl.PixelCount, boolToInt(ctrl.Configured), confirmedOutputsJSON(ctrl.ConfirmedOutputs),
+		effectTableJSON(ctrl.EffectTable), ctrl.ControllerUUID)
 	return err
 }
 
@@ -1565,12 +1570,12 @@ func scanLEDController(row scanner) (*models.LEDController, error) {
 func scanLEDControllerRow(row scanner) (*models.LEDController, error) {
 	var ctrl models.LEDController
 	var connected, configured int64
-	var confirmedJSON string
+	var confirmedJSON, effectJSON string
 
 	err := row.Scan(
 		&ctrl.ControllerUUID, &ctrl.Name, &ctrl.AvahiName, &ctrl.LANURL,
 		&ctrl.ControllerType, &ctrl.ConnectionType, &connected, &ctrl.PixelCount,
-		&configured, &confirmedJSON, &ctrl.CreatedAt, &ctrl.UpdatedAt,
+		&configured, &confirmedJSON, &effectJSON, &ctrl.CreatedAt, &ctrl.UpdatedAt,
 	)
 	if err != nil {
 		return nil, err
@@ -1583,6 +1588,11 @@ func scanLEDControllerRow(row scanner) (*models.LEDController, error) {
 	if strings.TrimSpace(confirmedJSON) != "" {
 		_ = json.Unmarshal([]byte(confirmedJSON), &ctrl.ConfirmedOutputs)
 	}
+	// Same degrade-to-empty rule for the effect table: a corrupt value simply
+	// means the stock WLED table is the resolution fallback.
+	if strings.TrimSpace(effectJSON) != "" && strings.TrimSpace(effectJSON) != "[]" {
+		_ = json.Unmarshal([]byte(effectJSON), &ctrl.EffectTable)
+	}
 	return &ctrl, nil
 }
 
@@ -1592,6 +1602,20 @@ func boolToInt(b bool) int {
 		return 1
 	}
 	return 0
+}
+
+// effectTableJSON serializes the captured effect table for the TEXT column;
+// nil (never captured) is stored as an empty JSON array so every row carries
+// valid JSON.
+func effectTableJSON(table []string) string {
+	if len(table) == 0 {
+		return "[]"
+	}
+	b, err := json.Marshal(table)
+	if err != nil {
+		return "[]"
+	}
+	return string(b)
 }
 
 // confirmedOutputsJSON serializes the confirmed-output snapshot for the TEXT

@@ -198,7 +198,7 @@ function renderEditor(overrides = {}) {
     onMappingChange,
     onMappingSave,
     onEditRequest,
-    onBookClick,
+    onBookClick, // eslint-disable-line no-dupe-keys
     ...overrides,
   });
 
@@ -806,8 +806,8 @@ describe('ContainerCanvas', () => {
       const group = groups[groups.length - 1];
       const dots = group.children.filter((c) => String(c.name || '').startsWith('strip-dot-'));
       expect(dots.length).toBe(6);
-      // Dense strips shrink their dots (never below 1 px) so they don't overlap.
-      dots.forEach((d) => expect(d.radius).toBeGreaterThanOrEqual(1));
+      // The tight-row rule: a 1px-diameter visibility floor, a 10px cap.
+      dots.forEach((d) => expect(d.radius).toBeGreaterThanOrEqual(0.5));
       dots.forEach((d) => expect(d.radius).toBeLessThanOrEqual(5));
     });
 
@@ -841,8 +841,12 @@ describe('ContainerCanvas', () => {
     it('follows a confirmed strip length over the range × default pitch', () => {
       // The user's case: a 40-px range (10 mm default pitch would draw 400 mm)
       // with a confirmed 280 mm length and 100 px/m → the body is 280 mm and
-      // the dots are 280 mm × 100 = 28 — not the range's 40.
+      // the dots are 280 mm × 100 = 28 — not the range's 40. The container is
+      // widened to 500 mm so NEITHER body trips the containment clamp (the
+      // width assertion must measure the length model, not the clamp).
+      const wideContainer = { container_uuid: 'container-uuid-123', display_label: 'A-1', width: 500, height: 200, depth: 150 };
       renderEditor({
+        container: wideContainer,
         mappings: [
           {
             mapping_uuid: 'map-1',
@@ -870,6 +874,7 @@ describe('ContainerCanvas', () => {
       // The body is the confirmed 280 mm, not the 400 mm the range × 10 mm
       // default pitch would draw: the same mapping WITHOUT the length is wider.
       renderEditor({
+        container: wideContainer,
         mappings: [
           {
             mapping_uuid: 'map-1',
@@ -889,6 +894,37 @@ describe('ContainerCanvas', () => {
       const rectDefault = latestInstance('strip-rect-map-1');
       // Same canvas scale in both renders, so the width ratio is exact.
       expect(rect.width() / rectDefault.width()).toBeCloseTo(280 / 400, 1);
+    });
+
+    it('clamps an oversized body to the container rect (no overhang)', () => {
+      // A 350 mm body docked to the top of the 300 mm default container: the
+      // drawn body clamps to the container's width (the dock then centres it
+      // — equal widths mean it spans exactly the footprint) — the same rule
+      // the Shelves summary canvas has always used.
+      renderEditor({
+        mappings: [
+          {
+            mapping_uuid: 'map-1',
+            controller_uuid: 'ctrl-1',
+            pixel_start: 0,
+            pixel_end: 39,
+            strip_width_mm: 12,
+            strip_length_mm: 350,
+            mount_offset_x: 0,
+            mount_offset_y: 0,
+            position: 'top',
+            layout: 'horizontal-lefttoright',
+            px_per_m: 144,
+          },
+        ],
+      });
+      const ghost = latestInstance('container-ghost');
+      const rect = latestInstance('strip-rect-map-1');
+      expect(ghost).not.toBeNull();
+      expect(rect).not.toBeNull();
+      expect(rect.width()).toBeCloseTo(ghost.width(), 5);
+      expect(rect.x()).toBeCloseTo(ghost.x(), 5);
+      expect(rect.y()).toBeCloseTo(ghost.y(), 5);
     });
 
     it('scales the body from the spec density when no length is confirmed', () => {

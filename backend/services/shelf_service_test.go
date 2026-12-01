@@ -357,6 +357,132 @@ func TestUpdateShelf_FootprintChangeInvalidatesContainerPositions(t *testing.T) 
 	}
 }
 
+// TestUpdateShelf_RenameRelabelsContainers covers the shelf-global-rename
+// bug: renaming a shelf's letter re-labels its containers to follow the new
+// prefix (D-2 → F-2), while leaving a user's fully custom label alone and
+// not touching other shelves' containers.
+func TestUpdateShelf_RenameRelabelsContainers(t *testing.T) {
+	store := newTestStore(t)
+	svc := services.NewShelfService(store)
+	ctx := context.Background()
+
+	shelf, containers, err := svc.CreateShelfWithGrid(ctx, "D", "Test shelf",
+		2400, 200, 120, 2, 2, "reading", 200, 60, 230, nil, nil, nil)
+	if err != nil {
+		t.Fatalf("CreateShelfWithGrid (D) failed: %v", err)
+	}
+	if len(containers) != 4 {
+		t.Fatalf("Expected 4 containers, got %d", len(containers))
+	}
+
+	// One fully custom label (the user-renamed case) — must survive the
+	// shelf rename untouched.
+	custom := containers[0]
+	custom.DisplayLabel = "MyShelf"
+	if err := store.UpdateContainer(ctx, &custom); err != nil {
+		t.Fatalf("seed custom label: %v", err)
+	}
+
+	// A second shelf (E) whose containers must not be touched by D's rename.
+	_, otherContainers, err := svc.CreateShelfWithGrid(ctx, "E", "Other shelf",
+		800, 400, 100, 1, 2, "reading", 100, 180, 90, nil, nil, nil)
+	if err != nil {
+		t.Fatalf("CreateShelfWithGrid (E) failed: %v", err)
+	}
+
+	// Rename D → F (F is free; E is taken, so no letter collision).
+	err = svc.UpdateShelf(ctx, shelf.ShelfUUID, "F", "Test shelf", shelf.Width, shelf.Height,
+		shelf.Depth, shelf.GridRows, shelf.GridColumns, shelf.FillOrder,
+		shelf.ContainerWidth, shelf.ContainerHeight, shelf.ContainerDepth, "")
+	if err != nil {
+		t.Fatalf("UpdateShelf (rename D→F) failed: %v", err)
+	}
+
+	gotShelf, err := store.GetShelfByUUID(ctx, shelf.ShelfUUID)
+	if err != nil {
+		t.Fatalf("GetShelfByUUID: %v", err)
+	}
+	if gotShelf.Letter != "F" {
+		t.Errorf("shelf letter after rename = %q, want F", gotShelf.Letter)
+	}
+
+	want := map[string]string{
+		containers[0].ContainerUUID: "MyShelf", // custom — unchanged
+		containers[1].ContainerUUID: "F-2",
+		containers[2].ContainerUUID: "F-3",
+		containers[3].ContainerUUID: "F-4",
+	}
+	for uuid, wantLabel := range want {
+		got, err := store.GetContainerByUUID(ctx, uuid)
+		if err != nil {
+			t.Fatalf("GetContainerByUUID(%s): %v", uuid, err)
+		}
+		if got.DisplayLabel != wantLabel {
+			t.Errorf("container %s label = %q, want %q", uuid, got.DisplayLabel, wantLabel)
+		}
+	}
+
+	// The other shelf's container keeps its own prefix.
+	if otherContainers[0].DisplayLabel != "E-1" {
+		got, _ := store.GetContainerByUUID(ctx, otherContainers[0].ContainerUUID)
+		t.Errorf("other shelf's container label = %q, want E-1 (untouched)", got.DisplayLabel)
+	}
+}
+
+// TestUpdateShelf_RenameRepairsStrandedPrefixes reproduces the field-test bug:
+// a shelf that is now "D" but whose containers still carry a stale "E-" prefix
+// (from a rename made before the cascade existed). Renaming the shelf must
+// re-prefix them on the new letter (E-2 → F-2), while a custom label survives.
+func TestUpdateShelf_RenameRepairsStrandedPrefixes(t *testing.T) {
+	store := newTestStore(t)
+	svc := services.NewShelfService(store)
+	ctx := context.Background()
+
+	shelf, containers, err := svc.CreateShelfWithGrid(ctx, "D", "Test shelf",
+		2400, 200, 120, 2, 2, "reading", 200, 60, 230, nil, nil, nil)
+	if err != nil {
+		t.Fatalf("CreateShelfWithGrid failed: %v", err)
+	}
+
+	// Simulate the stranded state: the shelf is D, but this container was
+	// labelled back when it was E.
+	stranded := containers[1]
+	stranded.DisplayLabel = "E-2"
+	if err := store.UpdateContainer(ctx, &stranded); err != nil {
+		t.Fatalf("seed stranded label: %v", err)
+	}
+	// A genuinely custom label must survive the rename.
+	custom := containers[2]
+	custom.DisplayLabel = "My Label"
+	if err := store.UpdateContainer(ctx, &custom); err != nil {
+		t.Fatalf("seed custom label: %v", err)
+	}
+
+	err = svc.UpdateShelf(ctx, shelf.ShelfUUID, "F", "Test shelf", shelf.Width, shelf.Height,
+		shelf.Depth, shelf.GridRows, shelf.GridColumns, shelf.FillOrder,
+		shelf.ContainerWidth, shelf.ContainerHeight, shelf.ContainerDepth, "")
+	if err != nil {
+		t.Fatalf("UpdateShelf (rename D→F) failed: %v", err)
+	}
+
+	// D-1 (in-sync) → F-1; E-2 (stranded) → F-2; custom → unchanged; D-4 → F-4.
+	want := map[string]string{
+		containers[0].ContainerUUID: "F-1",
+		containers[1].ContainerUUID: "F-2",
+		containers[2].ContainerUUID: "My Label",
+		containers[3].ContainerUUID: "F-4",
+	}
+	for uuid, wantLabel := range want {
+		got, err := store.GetContainerByUUID(ctx, uuid)
+		if err != nil {
+			t.Fatalf("GetContainerByUUID(%s): %v", uuid, err)
+		}
+		if got.DisplayLabel != wantLabel {
+			t.Errorf("container %s label = %q, want %q", uuid, got.DisplayLabel, wantLabel)
+		}
+	}
+}
+
 // --- SuggestCanvasPosition: new-shelf auto-placement ---
 
 func assertPoint(t *testing.T, gotX, gotY, wantX, wantY float64) {

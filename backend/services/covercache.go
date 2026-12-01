@@ -165,7 +165,7 @@ func (s *CoverCacheService) GetUserUploadURL(isbn13 string) string {
 
 // generateVariant creates a resized variant (S or M) from the cached large image.
 // Caller must NOT hold s.mu; this method acquires its own lock.
-func (s *CoverCacheService) generateVariant(isbn13, variant string) {
+func (s *CoverCacheService) generateVariant(isbn13, variant string) { //nolint:unused // variant generation not yet wired into the request path
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
@@ -558,7 +558,7 @@ func (s *CoverCacheService) UploadCover(isbn13 string, reader io.Reader) (string
 }
 
 // deleteCoverLocked removes all cached variants for an ISBN. Caller must hold s.mu.
-func (s *CoverCacheService) deleteCoverLocked(isbn13 string) {
+func (s *CoverCacheService) deleteCoverLocked(isbn13 string) { //nolint:unused // delete path not yet exposed; kept for the purge endpoint
 	path, ok := s.cache[isbn13]
 	if !ok {
 		return

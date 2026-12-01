@@ -1,4 +1,4 @@
-/* LocationSuggestionModal.css — dehydrated from <style> 2026-10-27: single-use styles, .location-suggestion-modal per-context modifier overrides, .location-suggestion-modal local keyframes. */
+/* LocationSuggestionModal.css — dehydrated from \3c style> 2026-10-27: single-use styles, .location-suggestion-modal per-context modifier overrides, .location-suggestion-modal local keyframes. */
 
 .location-suggestion-modal.lsm-overlay {
     position: fixed;
@@ -13,9 +13,9 @@
 
 .location-suggestion-modal .lsm-dialog {
     background: var(--color-bg-surface);
-    border: 1px solid var(--color-border, rgba(255, 255, 255, 0.1));
+    border: 1px solid var(--color-border, rgb(255 255 255 / 10%));
     border-radius: 12px;
-    box-shadow: var(--shadow-lg, 0 20px 60px rgba(0, 0, 0, 0.5));
+    box-shadow: var(--shadow-lg, 0 20px 60px rgb(0 0 0 / 50%));
     width: 100%;
     max-width: 460px;
     padding: 1.25rem 1.5rem 1.5rem;
@@ -85,7 +85,7 @@
     width: 100%;
     box-sizing: border-box;
     background: var(--color-bg-inset);
-    border: 1px solid var(--color-border, rgba(255, 255, 255, 0.12));
+    border: 1px solid var(--color-border, rgb(255 255 255 / 12%));
     border-radius: 8px;
     color: var(--color-text, #e6ecf3);
     font-size: 1rem;
@@ -118,7 +118,7 @@
 
 .location-suggestion-modal .lsm-former-chip {
     background: var(--color-bg-inset);
-    border: 1px dashed var(--color-border, rgba(255, 255, 255, 0.12));
+    border: 1px dashed var(--color-border, rgb(255 255 255 / 12%));
     color: var(--color-text, #e6ecf3);
     border-radius: 999px;
     padding: 0.3rem 0.8rem;
@@ -175,7 +175,7 @@
     border-radius: 8px;
     font-size: 0.9rem;
     cursor: pointer;
-    border: 1px solid var(--color-border, rgba(255, 255, 255, 0.12));
+    border: 1px solid var(--color-border, rgb(255 255 255 / 12%));
     background: var(--color-bg-inset);
     color: var(--color-text, #e6ecf3);
     display: inline-flex;
@@ -212,7 +212,7 @@
 /* re-scoped from the global layer */
 .location-suggestion-modal .spinner{
     display: inline-block;
-    border: 2px solid rgba(255, 255, 255, 0.3);
+    border: 2px solid rgb(255 255 255 / 30%);
     border-top-color: var(--color-white);
     border-radius: 50%;
     animation: lsm-spin 0.7s linear infinite;
@@ -220,7 +220,7 @@
 /* restored bem override (pre-consolidation form) */
 .spinner--location-suggestion-modal {
   display: inline-block;
-  border: 2px solid rgba(255, 255, 255, 0.3);
+  border: 2px solid rgb(255 255 255 / 30%);
   border-top-color: var(--color-white);
   animation: lsm-spin 0.7s linear infinite;
 

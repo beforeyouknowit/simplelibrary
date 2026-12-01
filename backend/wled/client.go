@@ -2,7 +2,9 @@
 package wled
 
 import (
+	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log"
 	"net/http"
@@ -12,6 +14,9 @@ import (
 	"time"
 
 	"github.com/gorilla/websocket"
+
+	simplelib "simplelibrary/config"
+	"simplelibrary/models"
 )
 
 // WLEDState represents the current state of a WLED controller.
@@ -44,6 +49,11 @@ type WLEDInstance struct {
 	Connected  atomic.Bool // WebSocket connection status
 	wsConn     *websocket.Conn
 	lastState  *WLEDState
+	// effectMu guards effectTable: the build's /json/effects list, fetched
+	// once per instance (vendor builds rename/reorder effects, so lookups
+	// must use this table, not a baked-in number).
+	effectMu    sync.Mutex
+	effectTable EffectTable
 }
 
 // WLEDClient handles HTTP and WebSocket communication with a single WLED controller.
@@ -52,6 +62,9 @@ type WLEDClient struct {
 	httpClient        *http.Client
 	reconnectInterval time.Duration
 	stopChan          chan struct{}
+	// cfg carries the effect names / parameters; nil in bare test clients
+	// (wledSettings then yields the built-in defaults).
+	cfg *simplelib.Config
 	// onStatusChange fires (from the client's own goroutines, never while the
 	// manager lock is held) when the connection state transitions. The manager
 	// wires it to broadcast a live status snapshot to connected clients.
@@ -68,6 +81,52 @@ type WLEDClient struct {
 	// the close of a SUPERSEDED conn must exit quietly instead of spawning
 	// another reconnect (which would churn connections forever).
 	connGen int
+}
+
+// SetConfig injects the process configuration (effect names and parameters
+// are read from it). Clients created without one (bare tests) fall back to
+// the built-in defaults.
+func (c *WLEDClient) SetConfig(cfg *simplelib.Config) {
+	c.cfg = cfg
+}
+
+// SetEffectTable seeds (or replaces) the cached effect table from the
+// persisted controller row, so effect-by-name resolution needs no runtime
+// fetch for a box whose table was captured at adoption.
+func (c *WLEDClient) SetEffectTable(table EffectTable) {
+	c.instance.effectMu.Lock()
+	c.instance.effectTable = table
+	c.instance.effectMu.Unlock()
+}
+
+// wledSettings returns the WLED section of the injected config, with any
+// empty name filled from the built-in defaults (a zero-value config must
+// behave exactly like the defaults), or the defaults outright when no config
+// was injected.
+func (c *WLEDClient) wledSettings() simplelib.WLEDConfig {
+	var w simplelib.WLEDConfig
+	if c.cfg != nil {
+		w = c.cfg.WLED
+	}
+	if w.EffectIdentify == "" {
+		w.EffectIdentify = models.DefaultWLEDEffectIdentify
+	}
+	if w.EffectLocate == "" {
+		w.EffectLocate = models.DefaultWLEDEffectLocate
+	}
+	if w.EffectStartup == "" {
+		w.EffectStartup = models.DefaultWLEDEffectStartup
+	}
+	if w.EffectNeutral == "" {
+		w.EffectNeutral = models.DefaultWLEDEffectNeutral
+	}
+	if w.IdentifySpeed <= 0 {
+		w.IdentifySpeed = models.DefaultWLEDIdentifySpeed
+	}
+	if w.IdentifyWidth <= 0 {
+		w.IdentifyWidth = models.DefaultWLEDIdentifyWidth
+	}
+	return w
 }
 
 // NewWLEDClient creates a new client for a WLED controller.
@@ -344,7 +403,11 @@ func (c *WLEDClient) SetSegment(segmentID int, on bool, bri uint8, colorHex stri
 	}, out)
 
 	if c.instance.Connected.Load() && c.instance.wsConn != nil {
-		msg, _ := json.Marshal(seg)
+		// The segment object must be wrapped in a "seg" array: WLED applies
+		// a bare top-level object as MASTER state, and vendor builds (the
+		// 2026-11-30 bench box) silently ignore the master fx/col — the
+		// segment would never change.
+		msg, _ := json.Marshal(map[string]any{"seg": seg})
 		return c.SendWebSocketMessage(string(msg))
 	}
 	return c.SendHTTPState(map[string]any{"seg": seg})
@@ -457,103 +520,203 @@ func (c *WLEDClient) StopAnimations() error {
 	return c.SendHTTPState(map[string]any{"fx": 0})
 }
 
-// playLocateFadeOut fades a segment's brightness from 255 to 0 over ~2 seconds
-// (10 steps of 200 ms), then turns the segment off, and finally closes done to
-// signal that the locate animation has fully finished.
+// ResetToNeutral stops every animation on the controller and returns it to
+// the canonical resting state: master powered at full brightness with a
+// solid black colour, every segment disabled, Solid (fx 0) and black.
 //
-// send transmits one state payload: the WebSocket transport stringifies it, the
-// HTTP transport POSTs it to /state. The caller keeps the duration sleep outside
-// so both transports share the fade steps.
+// Disabled segments and Solid effects release the box's effect RAM, so this
+// gracefully takes over from whatever the user (or a stale run) left
+// playing instead of fighting it. The write is one atomic state; it is
+// verified by read-back (every segment must report off) and retried, because
+// a concurrently open WLED web UI re-asserts its own model and can clobber a
+// single write.
 //
-// The loop is step-INDEXED on purpose. The earlier
-// `for bri := uint8(255); bri > 0; bri -= 26` form wrapped on uint8
-// underflow (0-26 = 230) and looped forever: `close(done)` was unreachable,
-// so the locate `done` channel never closed, the highlight stayed tracked in
-// the manager's registry until its TTL prune, `led_highlight_done` never
-// broadcast, the canvas glow could only be cleared by the client safety
-// timer, and — on real hardware — the strip's brightness cycled endlessly
-// instead of fading out.
-func (c *WLEDClient) playLocateFadeOut(segmentID int, out int, done chan<- struct{}, send func(state map[string]any)) {
-	for step := 0; step < 10; step++ {
-		bri := uint8((9 - step) * 255 / 9) // 255, 226, 198, …, 26, 0
-		send(map[string]any{
-			"seg": addOut(map[string]any{
-				"id":  segmentID,
-				"on":  true,
-				"bri": bri,
-			}, out),
-		})
-		time.Sleep(200 * time.Millisecond)
+// It returns an error if the neutral state never confirms; callers should
+// treat that as "the controller is not safely ours" rather than assuming
+// the animation ran.
+func (c *WLEDClient) ResetToNeutral() error {
+	var lastErr error
+	for attempt := 0; attempt < 3; attempt++ {
+		if attempt > 0 {
+			time.Sleep(300 * time.Millisecond)
+		}
+		if _, err := c.applyNeutral(); err != nil {
+			lastErr = fmt.Errorf("%s: neutral reset: %w", c.instance.Name, err)
+			continue
+		}
+		if err := c.verifyNeutral(); err != nil {
+			lastErr = fmt.Errorf("%s: neutral reset not confirmed: %w", c.instance.Name, err)
+			continue
+		}
+		return nil
 	}
-	// Final: turn the segment off, then signal completion
-	send(map[string]any{
-		"seg": addOut(map[string]any{
-			"id": segmentID,
-			"on": false,
-		}, out),
-	})
-	close(done)
+	return lastErr
 }
 
-// PlayLocateAnimation plays a color wave animation on a specific segment for the locate feature.
-// Animation: wave effect in the given color for durationSecs, then fade brightness to 0 over 2 seconds.
-//
-// It returns a done channel that is closed when the animation has fully finished
-// (duration + fade + final off state). The channel is pre-closed when the
-// initial start command fails, so callers can always block on it safely.
-func (c *WLEDClient) PlayLocateAnimation(segmentID int, pixelStart, pixelEnd int, colorHex string, durationSecs int, out int) (<-chan struct{}, error) {
-	r, g, b := parseHexColor(colorHex)
-
+// applyNeutral reads the box's live state and writes the neutral payload
+// (WebSocket when connected, HTTP otherwise).
+func (c *WLEDClient) applyNeutral() (map[string]any, error) {
+	state, err := c.getStateRaw()
+	if err != nil {
+		return nil, err
+	}
+	neutralFx := c.ResolveEffectIndex(c.wledSettings().EffectNeutral, 0)
+	payload := neutralPayload(state, neutralFx)
 	if c.instance.Connected.Load() && c.instance.wsConn != nil {
-		// Set the segment color and wave effect
-		seg := addOut(map[string]any{
-			"id":  segmentID,
-			"on":  true,
-			"bri": uint8(255),
-			"col": [][3]uint8{{r, g, b}},
-			"fx":  13, // Color Wave effect
-		}, out)
-		msg, _ := json.Marshal(seg)
-		if err := c.SendWebSocketMessage(string(msg)); err != nil {
-			done := make(chan struct{})
-			close(done)
-			return done, err
+		msg, err := json.Marshal(payload)
+		if err != nil {
+			return nil, err
 		}
+		return payload, c.SendWebSocketMessage(string(msg))
+	}
+	return payload, c.SendHTTPState(payload)
+}
 
-		// After duration, fade brightness to 0 over 2 seconds
-		done := make(chan struct{})
-		go func() {
-			time.Sleep(time.Duration(durationSecs) * time.Second)
-			c.playLocateFadeOut(segmentID, out, done, func(state map[string]any) {
-				msg, _ := json.Marshal(state)
-				c.SendWebSocketMessage(string(msg))
-			})
-		}()
-		return done, nil
-	} else {
-		// HTTP fallback
-		seg := addOut(map[string]any{
-			"id":  segmentID,
-			"on":  true,
-			"bri": uint8(255),
-			"col": [][3]uint8{{r, g, b}},
-			"fx":  13,
-		}, out)
-		if err := c.SendHTTPState(map[string]any{"seg": seg}); err != nil {
-			done := make(chan struct{})
-			close(done)
-			return done, err
+// getStateRaw reads /json/state as a raw map. The neutral reset needs the
+// box's segment list and per-segment channel counts verbatim; the typed
+// WLEDState model predates multi-channel strips and would lose both.
+func (c *WLEDClient) getStateRaw() (map[string]any, error) {
+	resp, err := c.httpClient.Get(fmt.Sprintf("%s/json/state", c.instance.URL))
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("GET /json/state returned status %d", resp.StatusCode)
+	}
+	var state map[string]any
+	if err := json.NewDecoder(resp.Body).Decode(&state); err != nil {
+		return nil, err
+	}
+	return state, nil
+}
+
+// verifyNeutral re-reads the box and confirms every segment is disabled.
+func (c *WLEDClient) verifyNeutral() error {
+	state, err := c.getStateRaw()
+	if err != nil {
+		return err
+	}
+	segsRaw, _ := state["seg"].([]any)
+	for _, raw := range segsRaw {
+		seg, ok := raw.(map[string]any)
+		if !ok {
+			continue
 		}
+		if on, _ := seg["on"].(bool); on {
+			return fmt.Errorf("a segment is still enabled")
+		}
+	}
+	return nil
+}
 
-		done := make(chan struct{})
-		go func() {
-			time.Sleep(time.Duration(durationSecs) * time.Second)
-			c.playLocateFadeOut(segmentID, out, done, func(state map[string]any) {
-				c.SendHTTPState(state)
-			})
-		}()
+// neutralPayload builds the one-shot neutral state from a live box state:
+// master on, full brightness, Solid, black; every reported segment
+// disabled, Solid (fx 0), black. Each colour carries as many zero channels
+// as the box reports for it (its lc — RGB 3, RGBW 4, RGBWW 5), so the
+// neutral is exact for whatever LED type the user configured.
+func neutralPayload(state map[string]any, neutralFx int) map[string]any {
+	lc := 3
+	if lcRaw, ok := state["lc"].(float64); ok && lcRaw > 0 {
+		lc = int(lcRaw)
+	}
+	segsRaw, _ := state["seg"].([]any)
+	segs := make([]any, 0, len(segsRaw))
+	for _, raw := range segsRaw {
+		seg, ok := raw.(map[string]any)
+		if !ok {
+			continue
+		}
+		id := 0
+		if idRaw, ok := seg["id"].(float64); ok {
+			id = int(idRaw)
+		}
+		segLC := lc
+		if lcRaw, ok := seg["lc"].(float64); ok && lcRaw > 0 {
+			segLC = int(lcRaw)
+		}
+		segs = append(segs, map[string]any{
+			"id":  id,
+			"on":  false,
+			"fx":  neutralFx, // Solid — releases the effect RAM held by this segment
+			"col": []any{zeroCol(segLC)},
+		})
+	}
+	return map[string]any{
+		"on":  true,
+		"bri": 255,
+		"fx":  neutralFx, // honoured where builds apply master fx; inert where ignored
+		"col": []any{zeroCol(lc)},
+		"seg": segs,
+	}
+}
 
-		return done, nil
+// zeroCol returns a fully-dark colour with n channels.
+func zeroCol(n int) []int {
+	if n < 1 {
+		n = 3
+	}
+	z := make([]int, n)
+	return z
+}
+
+// runLocateAnimation plays the locate animation on the mapping's OWN pixel
+// range. It re-expresses locate as the vendor-proof identify lifecycle (a
+// TEMPORARY segment whose span is exactly the range; the user's own WLED
+// segments are never written; the stop sequence fades, takes every segment
+// back to neutral, and deletes the temp segment) — the mapping range is the
+// only difference from an identify run. The previous implementation wrote the
+// wave onto the user's segment 0 with the pixel range silently dropped, so the
+// effect played across the whole strip.
+//
+// The mapping's pixel_start/pixel_end are 0-based GLOBAL device pixels; the
+// identify machinery addresses 1-based pixels WITHIN a declared output, so the
+// range is re-based onto the output whose declared span contains it (found by
+// scanning the hardware report rather than trusting the stored output index —
+// the stored 0 means "device routing" on single-strip controllers). Without a
+// readable hardware report the run degrades to the whole device in the locate
+// colour — still better than the old whole-segment wave.
+//
+// It blocks until the run has fully settled. The identify stop sequence IS the
+// neutral settle, so the caller needs no post-takeover of its own; it is
+// expected to have taken the device over to neutral first.
+func (c *WLEDClient) runLocateAnimation(ctx context.Context, m models.LEDMapping, colorHex string, durationSecs int) {
+	r, g, b := parseHexColor(colorHex)
+	set := c.wledSettings()
+
+	opts := IdentifyOptions{
+		Colour:      (int(r) << 16) | (int(g) << 8) | int(b),
+		EffectName:  set.EffectLocate,
+		NeutralName: set.EffectNeutral,
+		Speed:       set.IdentifySpeed,
+		Width:       set.IdentifyWidth,
 	}
 
+	info, err := FetchOutputsInfo(ctx, c.httpClient, c.instance.URL)
+	if err != nil {
+		log.Printf("WLED locate: hardware report from %s unavailable: %v — running across the whole device in the locate colour", c.instance.Name, err)
+	}
+	outputIdx := -1
+	if info != nil {
+		// Find the declared output whose pixel span contains the mapping's
+		// 0-based global range, then re-base the range onto 1-based local.
+		for i := range info.Outputs {
+			out := &info.Outputs[i]
+			if out.PixelLen <= 0 {
+				continue
+			}
+			spanStart := out.PixelStart
+			spanEnd := out.PixelStart + out.PixelLen - 1
+			if m.PixelStart >= spanStart && m.PixelEnd <= spanEnd {
+				outputIdx = out.Index
+				opts.PixelStart = m.PixelStart - out.PixelStart + 1
+				opts.PixelEnd = m.PixelEnd - out.PixelStart + 1
+				break
+			}
+		}
+	}
+
+	if err := RunIdentify(ctx, c.httpClient, c.instance.URL, info, outputIdx, time.Duration(durationSecs)*time.Second, 500*time.Millisecond, opts); err != nil && !errors.Is(err, context.Canceled) && !errors.Is(err, context.DeadlineExceeded) {
+		log.Printf("WLED locate run for mapping %s on %s: %v", m.MappingUUID, c.instance.Name, err)
+	}
 }

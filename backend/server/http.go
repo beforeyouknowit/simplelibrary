@@ -244,6 +244,8 @@ func (s *HTTPServer) registerRoutes() {
 	s.mux.HandleFunc("/api/led-controllers/adopt", s.handleAdoptLEDController)
 	s.mux.HandleFunc("/api/led-controllers/abandon", s.handleAbandonLEDController)
 	s.mux.HandleFunc("/api/led-controllers/identify", s.handleIdentifyLEDController)
+	s.mux.HandleFunc("/api/led-controllers/identify/stop", s.handleStopIdentifyLEDController)
+	s.mux.HandleFunc("/api/led-controllers/effect-table/refresh", s.handleRefreshLEDEffectTable)
 	s.mux.HandleFunc("/api/stats", s.handleStats)
 
 	// Serve cached cover images and shelf photos from the local covers directory

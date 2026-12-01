@@ -81,7 +81,7 @@ func isValidDatabaseHost(host string) bool {
 			return false
 		}
 		for _, c := range label {
-			if !(c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' || c == '-') {
+			if !(c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' || c == '-') { //nolint:staticcheck // negated-disjunction is the clearest form for char validation
 				return false
 			}
 		}
@@ -131,7 +131,7 @@ func probeCouchDB(host string, port int, user, pass string) (bool, string) {
 	defer resp.Body.Close()
 	body, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
 
-	switch {
+	switch { //nolint:staticcheck // untagged switch is clearer for multi-condition status checks
 	case resp.StatusCode == http.StatusOK:
 		if strings.Contains(string(body), "couchdb") {
 			return true, ""

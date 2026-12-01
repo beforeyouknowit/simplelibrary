@@ -715,6 +715,7 @@ func TestSQLiteStore_LEDControllerCRUD(t *testing.T) {
 		ControllerType: models.LEDControllerWLED,
 		ConnectionType: "websocket",
 		PixelCount:     300,
+		EffectTable:    []string{"Solid", "Rainbow", "Running"},
 	}
 
 	if err := store.CreateLEDController(context.Background(), ctrl); err != nil {
@@ -752,6 +753,12 @@ func TestSQLiteStore_LEDControllerCRUD(t *testing.T) {
 
 	if !updated.Connected {
 		t.Error("Updated Connected = false, want true")
+	}
+
+	// The effect table column round-trips (the JSON cell degrades to empty,
+	// never a failing row, when the value is missing or corrupt).
+	if len(updated.EffectTable) != 3 || updated.EffectTable[2] != "Running" {
+		t.Errorf("Updated EffectTable = %v, want the 3-entry table", updated.EffectTable)
 	}
 }
 

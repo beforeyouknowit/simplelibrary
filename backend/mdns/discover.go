@@ -498,7 +498,7 @@ func (d *Discoverer) handleEntry(entry *mdns.ServiceEntry) {
 	hostname := strings.TrimSuffix(entry.Host, ".")
 
 	// Pick the best available IP.
-	var ip net.IP = entry.AddrV4
+	ip := entry.AddrV4
 	if ip == nil {
 		ip = entry.AddrV6
 	}

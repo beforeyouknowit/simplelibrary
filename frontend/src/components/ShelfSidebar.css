@@ -1,4 +1,4 @@
-/* ShelfSidebar.css — dehydrated from <style> 2026-10-27: single-use styles, per-context modifier overrides, local keyframes. */
+/* ShelfSidebar.css — dehydrated from \3c style> 2026-10-27: single-use styles, per-context modifier overrides, local keyframes. */
 
 /* Docked-panel size: kept in sync with ShelvesCanvas.svelte's sidebarInset()
    occlusion math (SIDEBAR_COLUMN / SIDEBAR_SHEET_*). */
@@ -248,8 +248,7 @@
 
 .shelf-sidebar .photo-actions {
     display: flex;
-    flex-direction: row;
-    flex-wrap: wrap;
+    flex-flow: row wrap;
     justify-content: center;
     gap: 0.5rem;
 }
@@ -483,12 +482,9 @@
 
  /* Phone bottom sheet: kept in sync with ShelvesCanvas.svelte's sidebarInset()
     (SIDEBAR_SHEET_BREAKPOINT / SIDEBAR_SHEET_FRACTION). */
- @media (max-width: 767px) {
+ @media (width <= 767px) {
   .shelf-sidebar {
-        top: auto;
-        bottom: 0;
-        left: 0;
-        right: 0;
+        inset: auto 0 0;
         width: 100%;
         max-width: 100%;
         max-height: 60%;
@@ -498,12 +494,9 @@
   }
 }
 
- @media (max-width: 767px) {
+ @media (width <= 767px) {
   .shelf-sidebar.left-docked {
-        top: auto;
-        bottom: 0;
-        left: 0;
-        right: 0;
+        inset: auto 0 0;
         width: 100%;
         max-width: 100%;
         max-height: 60%;

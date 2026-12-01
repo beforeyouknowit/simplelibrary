@@ -1,4 +1,4 @@
-/* ShelfTabs.css — dehydrated from <style> 2026-10-27: single-use styles, per-context modifier overrides, local keyframes. */
+/* ShelfTabs.css — dehydrated from \3c style> 2026-10-27: single-use styles, per-context modifier overrides, local keyframes. */
 
 /* The All-Shelves house icon: single-colour SVG rendered through a CSS mask
    + background fill (an <img> cannot be recoloured from CSS). The fill is
@@ -11,13 +11,9 @@
     width: 24px;
     height: 24px;
     background-color: var(--color-text-heading);
-    -webkit-mask-image: url('/icons/house-icon.svg');
     mask-image: url('/icons/house-icon.svg');
-    -webkit-mask-repeat: no-repeat;
     mask-repeat: no-repeat;
-    -webkit-mask-position: center;
     mask-position: center;
-    -webkit-mask-size: contain;
     mask-size: contain;
 }
 
@@ -41,9 +37,7 @@
     cursor: pointer;
     transition: all 0.2s;
     min-width: 120px;
-    
     user-select: none;
-    -webkit-user-select: none;
     
     min-height: 3.5rem;
     flex-shrink: 0;
@@ -115,7 +109,7 @@
     max-width: 150px;
 }
 
- @media (max-width: 600px) {
+ @media (width <= 600px) {
   .shelf-tabs .shelf-tab {
         min-width: 72px;
         min-height: 44px;
@@ -123,7 +117,7 @@
   }
 }
 
- @media (max-width: 600px) {
+ @media (width <= 600px) {
   .shelf-tabs .tab-desc {
         max-width: 90px;
   }

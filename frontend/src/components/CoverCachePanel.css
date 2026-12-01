@@ -1,4 +1,4 @@
-/* CoverCachePanel.css — dehydrated from <style> 2026-10-27: single-use styles, .settings-section--cover-cache-panel per-context modifier overrides, .settings-section--cover-cache-panel local keyframes. */
+/* CoverCachePanel.css — dehydrated from \3c style> 2026-10-27: single-use styles, .settings-section--cover-cache-panel per-context modifier overrides, .settings-section--cover-cache-panel local keyframes. */
 
 .settings-section--cover-cache-panel .code-path {
     font-family: monospace;
@@ -18,7 +18,8 @@
     background: var(--color-danger);
     color: var(--color-white);
 }/* re-scoped from the global layer: single-component rule */
- @media (max-width: 600px) {
+
+ @media (width <= 600px) {
   .settings-section--cover-cache-panel .form-actions {
     flex-direction: column;
     align-items: stretch;
@@ -26,7 +27,7 @@
 }
 
 /* re-scoped from the global layer: single-component rule */
- @media (max-width: 600px) {
+ @media (width <= 600px) {
   .settings-section--cover-cache-panel .form-actions .btn {
     width: 100%;
   }
@@ -50,7 +51,7 @@
 
 /* re-scoped from the global layer */
 .settings-section--cover-cache-panel .section-header h3{
-    margin: 0 0 0.625rem 0;
+    margin: 0 0 0.625rem;
     font-size: 1.15rem;
   }
 

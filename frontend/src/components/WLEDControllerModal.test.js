@@ -10,6 +10,7 @@ vi.mock('../lib/api.js', () => ({
   adoptWLEDController: vi.fn(),
   abandonWLEDController: vi.fn(),
   identifyWLEDController: vi.fn(),
+  stopIdentifyLEDController: vi.fn(),
   configureWLEDController: vi.fn(),
   stopAllAnimations: vi.fn(),
 }));
@@ -19,6 +20,7 @@ import {
   adoptWLEDController,
   abandonWLEDController,
   identifyWLEDController,
+  stopIdentifyLEDController,
   configureWLEDController,
   stopAllAnimations,
 } from '../lib/api.js';
@@ -148,6 +150,7 @@ describe('WLEDControllerModal', () => {
     abandonWLEDController.mockImplementation(() => Promise.resolve({ success: true, status: 200, data: { removed_mappings: 0 } }));
     identifyWLEDController.mockImplementation(() => Promise.resolve({ success: true, status: 200, data: { duration: 2 } }));
     stopAllAnimations.mockImplementation(() => Promise.resolve({ success: true }));
+    stopIdentifyLEDController.mockImplementation(() => Promise.resolve({ success: true, status: 200, data: { stopped: false } }));
     configureWLEDController.mockImplementation(() => Promise.resolve({ success: true, status: 200, data: { ...ADOPTED, configured: true } }));
   });
 
@@ -563,19 +566,25 @@ describe('WLEDControllerModal', () => {
       await waitFor(() => expect(getByText('Identify (whole device)')).toBeInTheDocument());
       await fireEvent.click(getByText('Identify (whole device)'));
       await flush(false);
-      // The module layers the two-band hue palette on the classic identify.
+      // The module sends the identify hue (the swatch echoes it); the run
+      // is a 15 s pulse, whole device, no range.
       expect(identifyWLEDController).toHaveBeenCalledWith(
         expect.objectContaining({
           lan_url: 'http://<DEV_CONTROLLER_IP>',
           output: -1,
-          effect: 'Rainbow',
-          palette: 2,
           duration_secs: 15,
         }),
       );
       const call = identifyWLEDController.mock.calls[0][0];
+      // Whole-device run: no pixel range — absence means "the whole strip".
+      expect(call).not.toHaveProperty('pixel_start');
+      expect(call).not.toHaveProperty('pixel_end');
       expect(call.c1).toBeGreaterThan(0);
-      expect(call.c2).toBeGreaterThan(0);
+      expect(call.c1).toBeLessThanOrEqual(0xffffff);
+      // The old two-band palette payload is gone (the vendor build drops it).
+      expect(call).not.toHaveProperty('c2');
+      expect(call).not.toHaveProperty('palette');
+      expect(call).not.toHaveProperty('effect');
     });
 
     it('sends the declared index for a per-output button', async () => {

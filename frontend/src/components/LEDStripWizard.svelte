@@ -11,7 +11,7 @@
     saveOutputRatio,
     scanNetworkDevices,
     listLEDMappings,
-    stopAllAnimations
+    refreshLEDEffectTable
   } from '../lib/api.js';
   import {
     needsRatioConfirmation,
@@ -425,6 +425,7 @@
 
   function moveBarDrag(e) {
     if (!barDrag) return;
+    rangeEditByKeyboard = false; // pointer input fits instantly (see the fit above)
     const k = Math.round((e.clientX - barDrag.startX) / barDrag.pxPerPixel);
     // Clamp so the whole (preserved-width) block stays inside 1..maxPixels.
     const ns = Math.min(Math.max(barDrag.startPixel + k, 1), maxPixels - barDrag.width + 1);
@@ -445,7 +446,26 @@
   onMount(async () => {
     await loadControllers();
     await preselectController();
+    // A preselect may have landed: refresh the effect table it resolves
+    // against (a manual controller pick does the same, below).
+    refreshEffectTable();
   });
+
+  // Re-read the selected controller's effect table from the device (one small
+  // GET; the stored copy is what effect-by-name resolution consults). The
+  // failure is non-fatal by design — the stored table, then the stock table,
+  // keep serving — so this never surfaces an error in the wizard.
+  async function refreshEffectTable() {
+    if (!selectedControllerUUID) return;
+    try {
+      const result = await refreshLEDEffectTable({ controller_uuid: selectedControllerUUID });
+      if (result.success === false) {
+        console.warn('Effect-table refresh ignored (its stored/stock table keeps serving):', result.error);
+      }
+    } catch (err) {
+      console.warn('Effect-table refresh unavailable:', err);
+    }
+  }
 
   async function loadControllers() {
     loadingControllers = true;
@@ -627,15 +647,82 @@
     }
   }
 
-  // Keep the range inputs mutually consistent: the sliders and the numeric
-  // fields share the same values, so a value typed into Start cannot walk
-  // past End, and neither can walk outside the output's pixel space.
+  // Keep the range inputs mutually consistent — the range "fit". The two
+  // number fields and the two slider thumbs share the same values; the fit
+  // is what a completed selection may be: a cleared field (NaN) collapses,
+  // both anchors are held inside the output's 1..maxPixels pixel space, and
+  // a crossed pair collapses to a single pixel (Start follows End — the
+  // resolution the fit always used).
+  //
+  // WHEN the fit runs depends on the input's source. A slider thumb or the
+  // whole-bar drag always emits a COMPLETE, in-range pair — the instant fit
+  // is what a smooth drag feels like, so pointer input applies it now. A
+  // NUMBER-FIELD keystroke does not: entering "60" passes through the
+  // partial "6", and an instant fit would read that partial as the committed
+  // value and drag the other anchor onto it (the typed-60-lands-6 jump).
+  // A keyboard edit therefore defers the fit 300 ms — each further
+  // keystroke resets the quiet window, so a completed number is never
+  // corrected mid-entry; when the window closes, the fit runs and the
+  // warning layers (the overlap stripes, the pixel count) settle on the
+  // corrected range, prompting a re-look. The Identify button is told the
+  // output's space (its maxPixels prop) so it can hold its run through the
+  // window instead of arming a mid-edit partial.
+  const RANGE_FIT_DEBOUNCE_MS = 300;
+  let rangeFitTimer = null; // non-reactive: a pending deferred fit
+  let rangeEditByKeyboard = false; // non-reactive: the last write's source
+
+  // The pure fit — total and idempotent (running it on already-fitted
+  // values is a no-op), shared by the effect, the debounce timer, and the
+  // save path.
+  function fittedAnchors(start, end, max) {
+    const hi = Math.max(1, max);
+    let s = Number.isFinite(start) ? start : 1;
+    let e = Number.isFinite(end) ? end : s;
+    s = Math.min(Math.max(s, 1), hi);
+    e = Math.min(Math.max(e, 1), hi);
+    if (s > e) s = e;
+    return { s, e };
+  }
+
+  function fitRange() {
+    if (stepKey !== 'range') return; // a timer that outlived the step
+    const { s, e } = fittedAnchors(pixelStart, pixelEnd, maxPixels);
+    if (s !== pixelStart) pixelStart = s;
+    if (e !== pixelEnd) pixelEnd = e;
+  }
+
   $effect(() => {
-    if (stepKey !== 'range') return;
-    if (!Number.isFinite(pixelStart) || pixelStart < 1) pixelStart = 1;
-    if (!Number.isFinite(pixelEnd)) pixelEnd = pixelStart;
-    if (pixelEnd > maxPixels) pixelEnd = maxPixels;
-    if (pixelStart > pixelEnd) pixelStart = pixelEnd;
+    // Read the values (registers the effect's dependencies).
+    const s = pixelStart;
+    const e = pixelEnd;
+    const m = maxPixels;
+    if (stepKey !== 'range') {
+      if (rangeFitTimer) {
+        clearTimeout(rangeFitTimer);
+        rangeFitTimer = null;
+      }
+      return;
+    }
+    const f = fittedAnchors(s, e, m);
+    if (f.s === s && f.e === e) {
+      // Already consistent: drop any pending deferred fit (a completed
+      // number resolved the partial before the quiet window closed).
+      if (rangeFitTimer) {
+        clearTimeout(rangeFitTimer);
+        rangeFitTimer = null;
+      }
+      return;
+    }
+    if (rangeFitTimer) clearTimeout(rangeFitTimer);
+    if (rangeEditByKeyboard) {
+      rangeFitTimer = setTimeout(() => {
+        rangeFitTimer = null;
+        fitRange();
+      }, RANGE_FIT_DEBOUNCE_MS);
+    } else {
+      rangeFitTimer = null;
+      fitRange();
+    }
   });
 
   // Mirror the selected range onto the far end of the output — the strip
@@ -646,6 +733,7 @@
   // the display of this container's own mapped section (see mappedSections),
   // so the black bar moves with the selection.
   function swapRange() {
+    rangeEditByKeyboard = false; // a mirrored pair is complete — the fit is instant
     layout = {
       'horizontal-lefttoright': 'horizontal-righttoleft',
       'horizontal-righttoleft': 'horizontal-lefttoright',
@@ -678,6 +766,7 @@
   // Editor emits live edits; sync into wizard display state.
   // No feedback loop: the editor only emits from user actions, never from renderAll().
   function handleEditorChange(m) {
+    rangeEditByKeyboard = false; // canvas pointer input fits instantly (see the fit above)
     // The canvas emits 0-based pixels; the wizard state is 1-based.
     pixelStart = m.pixel_start + 1;
     pixelEnd = m.pixel_end + 1;
@@ -716,23 +805,26 @@
   // Complete wizard and save mapping. The wizard's range is LOCAL to the
   // selected output (0..len-1); the saved mapping is GLOBAL on the device,
   // so shift the range by the output's pixel_start before emitting.
+  //
+  // (Any in-flight identify run is stopped by the identify button's unmount
+  // hook — leaving a step or closing the modal both unmount it — so there is
+  // nothing to stop here.)
   function handleComplete() {
     const base = selectedOutput?.pixel_start ?? 0;
-    // The range-step identify run is a "countless" 30-min backstop — stop it
-    // now, so a finished configuration doesn't leave the strip glowing the
-    // identify pattern.
-    if (selectedControllerUUID) {
-      stopAllAnimations(selectedControllerUUID).catch(() => {});
-    }
-    // The one model (lib/led-geometry.js, ticket 70 D3): a fresh mapping
+    // The one model (lib/led-geometry.js): a fresh mapping
     // completes with its derived pitch (1000 ÷ px/m when a spec density was
     // confirmed, else the drawing default) and the body length it will draw
     // (range × pitch) — the canvas and the all-shelves summary then agree
     // without further guessing.
     const pxm = Number(ratioPxPerM) || 0;
+    // The anchors may still be mid-edit (the range fit is debounced 300 ms
+    // after the last keystroke): save the FITTED range, so a [Save] click
+    // inside the quiet window never commits a partial, crossed, or
+    // out-of-space value (fitted is a no-op once the fit has landed).
+    const fit = fittedAnchors(pixelStart, pixelEnd, maxPixels);
     const pseudo = {
-      pixel_start: base + (pixelStart - 1),
-      pixel_end: base + (pixelEnd - 1),
+      pixel_start: base + (fit.s - 1),
+      pixel_end: base + (fit.e - 1),
       px_per_m: pxm,
       pixel_pitch_mm: 0,
       strip_length_mm: 0,
@@ -1013,6 +1105,7 @@
                     selectedControllerUUID = controller.controller_uuid;
                     selectedOutputIndex = null;
                     userInteracted = true;
+                    refreshEffectTable();
                   }
                 }}
               >
@@ -1030,10 +1123,14 @@
                       <span>Offline</span>
                     {/if}
                   </div>
+                  <!-- Countless: the run holds until [Next] (the button's
+                       unmount stops it) — a server backstop covers a dead
+                       browser. -->
                   <WLEDIdentifyButton
                     controllerUuid={controller.controller_uuid}
                     output={-1}
                     buttonClass="lszw-identify-all"
+                    countless
                   />
                 </div>
 
@@ -1059,6 +1156,7 @@
                           output={output.index}
                           disabled={!output.addressable || !tileSelected}
                           buttonClass="lszw-identify"
+                          countless
                         />
                       </div>
                     {/each}
@@ -1091,10 +1189,10 @@
         <div class="pixel-range-control">
           <div class="range-display">
             <label class="range-field">Start
-              <input type="number" min="1" max={maxPixels} bind:value={pixelStart} class="range-input" />
+              <input type="number" min="1" max={maxPixels} bind:value={pixelStart} oninput={() => (rangeEditByKeyboard = true)} class="range-input" />
             </label>
             <label class="range-field">End
-              <input type="number" min="1" max={maxPixels} bind:value={pixelEnd} class="range-input" />
+              <input type="number" min="1" max={maxPixels} bind:value={pixelEnd} oninput={() => (rangeEditByKeyboard = true)} class="range-input" />
             </label>
             <button
               type="button"
@@ -1109,16 +1207,25 @@
 
           <div class="range-identify-row">
             <div class="range-identify-anchor" style={`left: ${rangeMidPct}%;`}>
-              <!-- "Countless": the identify animation plays for the life of
-                   the step (no seconds countdown); the 60 s WLED max is the
-                   animation length — leaving the step / closing the wizard /
-                   saving all stop it via the unmount hook. -->
+              <!-- "Countless" = the identify run HOLDS (no auto-stop, no
+                   countdown): it lights ONLY the selected range, keeps
+                   playing until [Next] / close / save (the button's unmount
+                   stops it; a server-side backstop covers a dead browser),
+                   and re-fires on the new range when the selection changes
+                   while it plays (direct visual feedback of where the range
+                   sits on the physical strip). `autoStart` fires it once on
+                   entering the step — the identify is the range tool's
+                   feedback, so it shouldn't wait for a second press; a
+                   manual stop is respected (no nagging re-fire). -->
               <WLEDIdentifyButton
                 controllerUuid={selectedControllerUUID}
                 output={selectedOutput?.index ?? -1}
                 buttonClass="lszw-range-identify"
                 countless
-                durationSecs={60}
+                autoStart
+                pixelStart={pixelStart}
+                pixelEnd={pixelEnd}
+                maxPixels={maxPixels}
               />
             </div>
           </div>
@@ -1198,6 +1305,7 @@
                 min="1"
                 max={maxPixels}
                 bind:value={pixelStart}
+                oninput={() => (rangeEditByKeyboard = false)}
                 class="slider-start"
               />
               <input
@@ -1205,6 +1313,7 @@
                 min="1"
                 max={maxPixels}
                 bind:value={pixelEnd}
+                oninput={() => (rangeEditByKeyboard = false)}
                 class="slider-end"
               />
             </div>

@@ -277,13 +277,14 @@ type controllerAPIResponse struct {
 }
 
 // newFakeControllerDevice serves the minimal WLED surface the controller
-// endpoints read: /json (identity + state) and /json/cfg (hardware).
+// endpoints read: /json (identity + state), /json/state (same body), and
+// /json/cfg (hardware).
 func newFakeControllerDevice(t *testing.T, jsonBody, cfgBody string) *httptest.Server {
 	t.Helper()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		switch r.URL.Path {
-		case "/json":
+		case "/json", "/json/state":
 			fmt.Fprint(w, jsonBody)
 		case "/json/cfg":
 			fmt.Fprint(w, cfgBody)

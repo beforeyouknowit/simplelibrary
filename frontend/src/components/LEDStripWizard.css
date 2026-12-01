@@ -1,4 +1,4 @@
-/* LEDStripWizard.css — dehydrated from <style> 2026-10-27: single-use styles, per-context modifier overrides, local keyframes. */
+/* LEDStripWizard.css — dehydrated from \3c style> 2026-10-27: single-use styles, per-context modifier overrides, local keyframes. */
 
 /* The wizard card (Stage A): a standard medium modal — fixed-centred on the
    blurred backdrop, bounded like the Edit LED Strip modal card, with the step
@@ -12,7 +12,7 @@
     background: var(--color-bg-elevated);
     border: 1px solid var(--color-border-strong);
     border-radius: 10px;
-    box-shadow: var(--shadow-lg, 0 12px 40px rgba(0, 0, 0, 0.5));
+    box-shadow: var(--shadow-lg, 0 12px 40px rgb(0 0 0 / 50%));
 }
 
 .wizard-container .progress-step.completed {
@@ -404,7 +404,6 @@
     height: 20px;
     pointer-events: none;
     appearance: none;
-    -webkit-appearance: none;
     background: transparent;
     z-index: 2;
 }
@@ -436,8 +435,7 @@
     height: 30px;
     border: none;
     border-radius: 6px;
-    background: currentColor;
-    -webkit-mask: url('/icons/select-icon.svg') center / contain no-repeat;
+    background: currentcolor;
     mask: url('/icons/select-icon.svg') center / contain no-repeat;
     cursor: pointer;
 }
@@ -448,8 +446,7 @@
     height: 30px;
     border: none;
     border-radius: 6px;
-    background: currentColor;
-    -webkit-mask: url('/icons/select-icon.svg') center / contain no-repeat;
+    background: currentcolor;
     mask: url('/icons/select-icon.svg') center / contain no-repeat;
     cursor: pointer;
 }
@@ -619,7 +616,7 @@
     font-size: 0.9rem;
 }
 
- @media (max-width: 600px) {
+ @media (width <= 600px) {
   .wizard-container .custom-position {
         flex-direction: column;
         align-items: stretch;
@@ -663,7 +660,7 @@
 }
 
 /* re-scoped from the global layer: single-component rule */
- @media (max-width: 600px) {
+ @media (width <= 600px) {
   .wizard-container .wizard-content {
     padding: 1rem;
   }

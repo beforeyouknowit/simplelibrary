@@ -13,6 +13,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	simplelib "simplelibrary/config"
 	"simplelibrary/database"
@@ -324,11 +325,12 @@ func TestAbandonLEDController(t *testing.T) {
 }
 
 // identify: argument validation (no target 400, unknown 404, undeclared
-// output 400) and the happy path (200 + the duration the UI counts down).
+// output 400, missing colour 400) and the happy path (200 + the timed run
+// the UI displays).
 func TestIdentifyLEDController(t *testing.T) {
 	store := newTestStore(t)
 	device := newFakeControllerDevice(t,
-		`{"info":{"name":"WLED-Bench","ver":"16.0.1"},"state":{"on":true,"seg":[{"id":0}]}}`,
+		`{"on":true,"bri":255,"seg":[{"id":0}]}`,
 		`{"hw":{"led":{"total":30,"ins":[{"start":0,"len":30,"pin":[16],"type":22}]}}}`)
 	ts := newControllerTestServer(t, store, nil)
 
@@ -339,40 +341,58 @@ func TestIdentifyLEDController(t *testing.T) {
 		t.Errorf("unknown controller: status = %d, want 404", status)
 	}
 	status, body := postControllerJSON(t, ts.URL+"/api/led-controllers/identify",
-		fmt.Sprintf(`{"lan_url":"%s","output":5}`, device.URL))
+		fmt.Sprintf(`{"lan_url":"%s","output":5,"c1":16711680}`, device.URL))
 	if status != 400 {
 		t.Fatalf("undeclared output: status = %d, want 400 (error %q)", status, body.Error)
 	}
-
 	status, body = postControllerJSON(t, ts.URL+"/api/led-controllers/identify",
 		fmt.Sprintf(`{"lan_url":"%s","output":-1}`, device.URL))
+	if status != 400 {
+		t.Fatalf("missing colour: status = %d, want 400 (error %q)", status, body.Error)
+	}
+
+	status, body = postControllerJSON(t, ts.URL+"/api/led-controllers/identify",
+		fmt.Sprintf(`{"lan_url":"%s","output":-1,"c1":16711680}`, device.URL))
 	if status != 200 {
 		t.Fatalf("status = %d, want 200 (error %q)", status, body.Error)
 	}
 	if got, _ := body.Data["duration"].(float64); got != 15 {
 		t.Errorf("duration = %v, want 15", body.Data["duration"])
 	}
+	if got, _ := body.Data["hold"].(bool); got {
+		t.Errorf("hold = true, want false for a timed run")
+	}
 }
 
-// identify: the optional animation fields are validated (a runaway duration
-// or an out-of-range colour is a 400) and honoured (the echoed duration is
-// the request's, so the UI counts down the right length).
+// identify: the optional run fields are validated (a runaway duration, an
+// out-of-range or missing colour, or a 0-based pixel range is a 400) and
+// honoured (the echoed run mode is the request's, so the UI displays it).
 func TestIdentifyLEDController_Options(t *testing.T) {
 	store := newTestStore(t)
 	device := newFakeControllerDevice(t,
-		`{"info":{"name":"WLED-Bench","ver":"16.0.1"},"state":{"on":true,"seg":[{"id":0}]}}`,
+		`{"on":true,"bri":255,"seg":[{"id":0}]}`,
 		`{"hw":{"led":{"total":30,"ins":[{"start":0,"len":30,"pin":[16],"type":22}]}}}`)
 	ts := newControllerTestServer(t, store, nil)
 
-	status, body := postControllerJSON(t, ts.URL+"/api/led-controllers/identify",
-		fmt.Sprintf(`{"lan_url":"%s","output":-1,"duration_secs":200}`, device.URL))
+	status, _ := postControllerJSON(t, ts.URL+"/api/led-controllers/identify",
+		fmt.Sprintf(`{"lan_url":"%s","output":-1,"c1":16711680,"duration_secs":200}`, device.URL))
 	if status != 400 {
 		t.Errorf("duration 200s: status = %d, want 400", status)
 	}
-	status, body = postControllerJSON(t, ts.URL+"/api/led-controllers/identify",
+	status, body := postControllerJSON(t, ts.URL+"/api/led-controllers/identify",
 		fmt.Sprintf(`{"lan_url":"%s","output":-1,"c1":99999999}`, device.URL))
 	if status != 400 {
 		t.Errorf("c1 out of range: status = %d, want 400 (error %q)", status, body.Error)
+	}
+	status, body = postControllerJSON(t, ts.URL+"/api/led-controllers/identify",
+		fmt.Sprintf(`{"lan_url":"%s","output":-1,"c1":0,"duration_secs":0}`, device.URL))
+	if status != 400 {
+		t.Errorf("missing colour: status = %d, want 400 (error %q)", status, body.Error)
+	}
+	status, body = postControllerJSON(t, ts.URL+"/api/led-controllers/identify",
+		fmt.Sprintf(`{"lan_url":"%s","output":0,"c1":16711680,"pixel_start":0}`, device.URL))
+	if status != 400 {
+		t.Errorf("0-based pixel_start: status = %d, want 400 (error %q)", status, body.Error)
 	}
 	status, body = postControllerJSON(t, ts.URL+"/api/led-controllers/identify",
 		fmt.Sprintf(`{"lan_url":"%s","output":-1,"effect":"Rainbow","c1":16711680,"c2":8355840,"palette":2,"duration_secs":5}`, device.URL))
@@ -381,5 +401,79 @@ func TestIdentifyLEDController_Options(t *testing.T) {
 	}
 	if got, _ := body.Data["duration"].(float64); got != 5 {
 		t.Errorf("duration = %v, want 5 (the request's)", body.Data["duration"])
+	}
+	if got, _ := body.Data["hold"].(bool); got {
+		t.Errorf("hold = true, want false for a 5 s timed run")
+	}
+
+	// Hold mode with a range: the run persists until the stop endpoint.
+	status, body = postControllerJSON(t, ts.URL+"/api/led-controllers/identify",
+		fmt.Sprintf(`{"lan_url":"%s","output":0,"c1":16711680,"duration_secs":0,"pixel_start":1,"pixel_end":40}`, device.URL))
+	if status != 200 {
+		t.Fatalf("hold run: status = %d, want 200 (error %q)", status, body.Error)
+	}
+	if got, _ := body.Data["duration"].(float64); got != 0 {
+		t.Errorf("duration = %v, want 0 for a hold run", body.Data["duration"])
+	}
+	if got, _ := body.Data["hold"].(bool); !got {
+		t.Errorf("hold = false, want true")
+	}
+}
+
+// identify/stop: 405 for the wrong method, 400 for no target, and 200 with
+// the in-flight flag — a fresh address stops nothing (idempotent), a started
+// run stops true, and once its cleanup has finished the next stop is false.
+func TestStopIdentifyLEDController(t *testing.T) {
+	store := newTestStore(t)
+	device := newFakeControllerDevice(t,
+		`{"on":true,"bri":255,"seg":[{"id":0}]}`,
+		`{"hw":{"led":{"total":30,"ins":[{"start":0,"len":30,"pin":[16],"type":22}]}}}`)
+	ts := newControllerTestServer(t, store, nil)
+
+	if status, _ := getControllerJSON(t, ts.URL+"/api/led-controllers/identify/stop"); status != 405 {
+		t.Errorf("GET: status = %d, want 405", status)
+	}
+	if status, _ := postControllerJSON(t, ts.URL+"/api/led-controllers/identify/stop", `{}`); status != 400 {
+		t.Errorf("no target: status = %d, want 400", status)
+	}
+
+	status, body := postControllerJSON(t, ts.URL+"/api/led-controllers/identify/stop",
+		fmt.Sprintf(`{"lan_url":"%s"}`, device.URL))
+	if status != 200 {
+		t.Fatalf("status = %d, want 200 (error %q)", status, body.Error)
+	}
+	if got, _ := body.Data["stopped"].(bool); got {
+		t.Errorf("stopped = true with nothing in flight, want false")
+	}
+
+	// Start a run, then stop it.
+	if status, _ := postControllerJSON(t, ts.URL+"/api/led-controllers/identify",
+		fmt.Sprintf(`{"lan_url":"%s","output":-1,"c1":16711680}`, device.URL)); status != 200 {
+		t.Fatalf("identify: status = %d, want 200", status)
+	}
+	status, body = postControllerJSON(t, ts.URL+"/api/led-controllers/identify/stop",
+		fmt.Sprintf(`{"lan_url":"%s"}`, device.URL))
+	if status != 200 {
+		t.Fatalf("stop: status = %d, want 200 (error %q)", status, body.Error)
+	}
+	if got, _ := body.Data["stopped"].(bool); !got {
+		t.Fatalf("stopped = false, want true (the run was in flight)")
+	}
+
+	// The run's cleanup is asynchronous: poll until the next stop finds
+	// nothing in flight.
+	deadline := time.Now().Add(5 * time.Second)
+	for {
+		status, body = postControllerJSON(t, ts.URL+"/api/led-controllers/identify/stop",
+			fmt.Sprintf(`{"lan_url":"%s"}`, device.URL))
+		if status == 200 {
+			if got, _ := body.Data["stopped"].(bool); !got {
+				break
+			}
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("the in-flight run never cleaned up")
+		}
+		time.Sleep(100 * time.Millisecond)
 	}
 }

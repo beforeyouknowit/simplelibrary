@@ -1,4 +1,4 @@
-/* Inbox.css — dehydrated from <style> 2026-10-27: single-use styles, .inbox-page per-context modifier overrides, .inbox-page local keyframes. */
+/* Inbox.css — dehydrated from \3c style> 2026-10-27: single-use styles, .inbox-page per-context modifier overrides, .inbox-page local keyframes. */
 
 .inbox-page .inbox-table {
     width: 100%;
@@ -99,20 +99,20 @@
 
 .inbox-page .status-badge--missing {
  color: var(--color-spine-status-missing, #bf0000);
- background: rgba(191, 0, 0, 0.12);
- border-color: rgba(191, 0, 0, 0.35);
+ background: rgb(191 0 0 / 12%);
+ border-color: rgb(191 0 0 / 35%);
 }
 
 .inbox-page .status-badge--needs-shelving {
  color: var(--color-status-needs-shelving, #0051bf);
- background: rgba(0, 81, 191, 0.12);
- border-color: rgba(0, 81, 191, 0.35);
+ background: rgb(0 81 191 / 12%);
+ border-color: rgb(0 81 191 / 35%);
 }
 
 .inbox-page .status-badge--new {
  color: var(--color-status-new, #4db8bf);
- background: rgba(77, 184, 191, 0.12);
- border-color: rgba(77, 184, 191, 0.35);
+ background: rgb(77 184 191 / 12%);
+ border-color: rgb(77 184 191 / 35%);
 }
 
 .inbox-page .btn-store {
@@ -177,7 +177,7 @@
 }
 
 .inbox-page .btn-return:hover {
-    background: rgba(191, 0, 0, 0.15);
+    background: rgb(191 0 0 / 15%);
 }
 
 .inbox-page .btn-return-home {
@@ -187,7 +187,7 @@
 }
 
 .inbox-page .btn-return-home:hover {
-    background: var(--color-success-dim, rgba(33, 215, 96, 0.15));
+    background: var(--color-success-dim, rgb(33 215 96 / 15%));
 }
 
 .inbox-page .btn-edit {
@@ -199,13 +199,13 @@
     background: var(--color-secondary-dim);
 }
 
- @media (max-width: 640px) {
+ @media (width <= 640px) {
   .inbox-page .inbox-table th {
    padding: 0.5rem 0.6rem;
   }
 }
 
- @media (max-width: 640px) {
+ @media (width <= 640px) {
   .inbox-page .inbox-table td {
    padding: 0.5rem 0.6rem;
   }
@@ -318,12 +318,12 @@
 .inbox-page .description{ color: var(--color-text-muted); margin-bottom: 1.5rem; }
 
 /* re-scoped from the global layer */
-@media (max-width: 640px) {
+@media (width <= 640px) {
   .inbox-page .col-author{ display: none; }
 }
 
 /* re-scoped from the global layer */
-@media (max-width: 640px) {
+@media (width <= 640px) {
   .inbox-page .col-checkbox{
         display: table-cell !important;
         width: auto;
@@ -333,17 +333,17 @@
 }
 
 /* re-scoped from the global layer */
-@media (max-width: 640px) {
+@media (width <= 640px) {
   .inbox-page .btn-text-desktop{ display: none; }
 }
 
 /* re-scoped from the global layer */
-@media (max-width: 640px) {
+@media (width <= 640px) {
   .inbox-page .btn-text-mobile{ display: inline; }
 }
 
 /* re-scoped from the global layer */
-@media (max-width: 640px) {
+@media (width <= 640px) {
   .inbox-page .page-size-group{
         margin-left: 0;
         flex: 1 1 100%;
@@ -451,7 +451,7 @@
     flex-shrink: 0;
     width: 16px;
     height: 16px;
-    fill: currentColor;
+    fill: currentcolor;
   }
 /* restored bem override (pre-consolidation form) */
 .empty-state--inbox {

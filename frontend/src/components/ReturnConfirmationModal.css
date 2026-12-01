@@ -1,4 +1,4 @@
-/* ReturnConfirmationModal.css — dehydrated from <style> 2026-10-27: single-use styles, .return-confirmation-modal per-context modifier overrides, .return-confirmation-modal local keyframes. */
+/* ReturnConfirmationModal.css — dehydrated from \3c style> 2026-10-27: single-use styles, .return-confirmation-modal per-context modifier overrides, .return-confirmation-modal local keyframes. */
 
 .return-confirmation-modal.rcm-overlay {
     position: fixed;
@@ -13,9 +13,9 @@
 
 .return-confirmation-modal .rcm-dialog {
     background: var(--color-bg-surface);
-    border: 1px solid var(--color-border, rgba(255, 255, 255, 0.1));
+    border: 1px solid var(--color-border, rgb(255 255 255 / 10%));
     border-radius: 12px;
-    box-shadow: var(--shadow-lg, 0 20px 60px rgba(0, 0, 0, 0.5));
+    box-shadow: var(--shadow-lg, 0 20px 60px rgb(0 0 0 / 50%));
     width: 100%;
     max-width: 440px;
     padding: 1.25rem 1.5rem 1.5rem;
@@ -128,7 +128,7 @@
     border-radius: 8px;
     font-size: 0.9rem;
     cursor: pointer;
-    border: 1px solid var(--color-border, rgba(255, 255, 255, 0.12));
+    border: 1px solid var(--color-border, rgb(255 255 255 / 12%));
     background: var(--color-bg-inset);
     color: var(--color-text, #e6ecf3);
     display: inline-flex;
@@ -182,7 +182,7 @@
 /* re-scoped from the global layer */
 .return-confirmation-modal .spinner{
     display: inline-block;
-    border: 2px solid rgba(255, 255, 255, 0.3);
+    border: 2px solid rgb(255 255 255 / 30%);
     border-top-color: var(--color-white);
     border-radius: 50%;
     animation: rcm-spin 0.7s linear infinite;
@@ -190,7 +190,7 @@
 /* restored bem override (pre-consolidation form) */
 .spinner--return-confirmation-modal {
   display: inline-block;
-  border: 2px solid rgba(255, 255, 255, 0.3);
+  border: 2px solid rgb(255 255 255 / 30%);
   border-top-color: var(--color-white);
   animation: rcm-spin 0.7s linear infinite;
 

@@ -1,9 +1,9 @@
-/* EditLEDStripModal.css — dehydrated from <style> 2026-10-27: single-use styles, .edit-led-strip-modal per-context modifier overrides, .edit-led-strip-modal local keyframes. */
+/* EditLEDStripModal.css — dehydrated from \3c style> 2026-10-27: single-use styles, .edit-led-strip-modal per-context modifier overrides, .edit-led-strip-modal local keyframes. */
 
 .edit-led-strip-modal.esm-overlay {
     position: fixed;
     inset: 0;
-    background: rgba(0, 0, 0, 0.6);
+    background: rgb(0 0 0 / 60%);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -14,7 +14,7 @@
     background: var(--color-bg-elevated);
     border: 1px solid var(--color-border-strong);
     border-radius: 10px;
-    box-shadow: var(--shadow-lg, 0 12px 40px rgba(0, 0, 0, 0.5));
+    box-shadow: var(--shadow-lg, 0 12px 40px rgb(0 0 0 / 50%));
     width: min(560px, calc(100vw - 32px));
     max-height: calc(100vh - 48px);
     overflow: auto;
@@ -186,7 +186,7 @@
 .edit-led-strip-modal.esm-confirm-overlay {
     position: fixed;
     inset: 0;
-    background: rgba(0, 0, 0, 0.6);
+    background: rgb(0 0 0 / 60%);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -197,7 +197,7 @@
     background: var(--color-bg-elevated);
     border: 1px solid var(--color-border-strong);
     border-radius: 10px;
-    box-shadow: var(--shadow-lg, 0 12px 40px rgba(0, 0, 0, 0.5));
+    box-shadow: var(--shadow-lg, 0 12px 40px rgb(0 0 0 / 50%));
     width: min(420px, calc(100vw - 32px));
     padding: 18px;
     outline: none;
@@ -221,7 +221,7 @@
     gap: 10px;
 }
 
- @media (max-width: 480px) {
+ @media (width <= 480px) {
   .edit-led-strip-modal .esm-grid {
         grid-template-columns: 1fr;
   }

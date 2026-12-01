@@ -1,4 +1,4 @@
-/* BookModal.css — dehydrated from <style> 2026-10-27: single-use styles, .modal-overlay--book-modal per-context modifier overrides, .modal-overlay--book-modal local keyframes. */
+/* BookModal.css — dehydrated from \3c style> 2026-10-27: single-use styles, .modal-overlay--book-modal per-context modifier overrides, .modal-overlay--book-modal local keyframes. */
 
 .modal-overlay--book-modal .modal {
     background: var(--color-bg-elevated);
@@ -213,8 +213,7 @@
     border-radius: 8px;
     opacity: 0;
     transition: opacity 0.4s ease-in;
-    align-self: center;
-    justify-self: center;
+    place-self: center center;
 }
 
 .modal-overlay--book-modal .cover-image.loaded {
@@ -329,41 +328,31 @@
     height: 24px;
     flex-shrink: 0;
     display: inline-block;
-    background-color: currentColor;
-    -webkit-mask-repeat: no-repeat;
+    background-color: currentcolor;
     mask-repeat: no-repeat;
-    -webkit-mask-position: center;
     mask-position: center;
-    -webkit-mask-size: contain;
     mask-size: contain;
 }
 
-.modal-overlay--book-modal .icon-upload-cover {
- -webkit-mask-image: url('/icons/upload-cover-icon.svg'); mask-image: url('/icons/upload-cover-icon.svg');
+.modal-overlay--book-modal .icon-upload-cover { mask-image: url('/icons/upload-cover-icon.svg');
 }
 
-.modal-overlay--book-modal .icon-delete-cover {
- -webkit-mask-image: url('/icons/delete-icon.svg'); mask-image: url('/icons/delete-icon.svg');
+.modal-overlay--book-modal .icon-delete-cover { mask-image: url('/icons/delete-icon.svg');
 }
 
-.modal-overlay--book-modal .icon-missing {
- -webkit-mask-image: url('/icons/missing-icon.svg'); mask-image: url('/icons/missing-icon.svg');
+.modal-overlay--book-modal .icon-missing { mask-image: url('/icons/missing-icon.svg');
 }
 
-.modal-overlay--book-modal .icon-check {
- -webkit-mask-image: url('/icons/check-icon.svg'); mask-image: url('/icons/check-icon.svg');
+.modal-overlay--book-modal .icon-check { mask-image: url('/icons/check-icon.svg');
 }
 
-.modal-overlay--book-modal .icon-delete-book {
- -webkit-mask-image: url('/icons/delete-book-icon.svg'); mask-image: url('/icons/delete-book-icon.svg');
+.modal-overlay--book-modal .icon-delete-book { mask-image: url('/icons/delete-book-icon.svg');
 }
 
-.modal-overlay--book-modal .icon-save {
- -webkit-mask-image: url('/icons/save-icon.svg'); mask-image: url('/icons/save-icon.svg');
+.modal-overlay--book-modal .icon-save { mask-image: url('/icons/save-icon.svg');
 }
 
-.modal-overlay--book-modal .icon-cancel {
- -webkit-mask-image: url('/icons/cancel-icon.svg'); mask-image: url('/icons/cancel-icon.svg');
+.modal-overlay--book-modal .icon-cancel { mask-image: url('/icons/cancel-icon.svg');
 }
 
 .modal-overlay--book-modal .btn-locate {
@@ -603,25 +592,25 @@
     justify-content: center;
 }
 
- @media (max-width: 640px) {
+ @media (width <= 640px) {
   .modal-overlay--book-modal .form-layout {
         grid-template-columns: 1fr;
   }
 }
 
- @media (max-width: 640px) {
+ @media (width <= 640px) {
   .modal-overlay--book-modal .book-form {
         grid-column: 1;
   }
 }
 
- @media (max-width: 640px) {
+ @media (width <= 640px) {
   .modal-overlay--book-modal .form-row {
    flex-direction: column;
   }
 }
 
- @media (max-width: 640px) {
+ @media (width <= 640px) {
   .modal-overlay--book-modal .cover-panel {
         width: 100%;
         max-width: 200px;
@@ -629,7 +618,7 @@
   }
 }
 
- @media (max-width: 640px) {
+ @media (width <= 640px) {
   .modal-overlay--book-modal .modal {
    width: 95%;
   }
@@ -744,7 +733,7 @@
     display: inline-block;
     width: 16px;
     height: 16px;
-    border: 2px solid currentColor;
+    border: 2px solid currentcolor;
     border-right-color: transparent;
     border-radius: 50%;
     animation: spin 0.6s linear infinite;
@@ -817,7 +806,7 @@
   display: inline-block;
   width: 16px;
   height: 16px;
-  border: 2px solid currentColor;
+  border: 2px solid currentcolor;
   border-right-color: transparent;
   animation: spin 0.6s linear infinite;
 

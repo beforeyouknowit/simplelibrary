@@ -1,0 +1,30 @@
+# golangci-lint configuration — SimpleLibrary
+# Linters chosen to match agent-notes/agents/code-standards.md §2 (Backend Go).
+# The gate (Makefile) runs: golangci-lint run
+#
+# Note: errcheck is deferred (v2 config exclusions for defer-Close / test files
+# are not yet working with our golangci-lint build; revisit when stable).
+
+version: "2"
+
+run:
+  timeout: 5m
+  tests: true
+
+linters:
+  disable-all: true
+  enable:
+    - govet        # vet checks (already in the gate)
+    - staticcheck  # general quality, unused variables, simplifications (includes gosimple)
+    - unused       # dead code detection
+    - ineffassign  # inefficient assignments (written but never read)
+  disable:
+    - errcheck     # deferred: v2 exclusions for defer-Close / test noise not yet stable
+
+formatters:
+  enable:
+    - gofmt        # formatting (already in the gate, kept for consistency)
+
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0

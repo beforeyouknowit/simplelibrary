@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { dockedStripOrigin, isEdgePosition, isHorizontalLayout, LED_EDGES, stripPitchMM, stripBodyMM, dotCount, DEFAULT_PITCH_MM } from './led-geometry.js';
+import { dockedStripOrigin, isEdgePosition, isHorizontalLayout, LED_EDGES, stripPitchMM, stripBodyMM, dotCount, dotRadius, containedStripSize, DEFAULT_PITCH_MM } from './led-geometry.js';
 
 // A 300×300 container (the C-3 example) with a 12mm-thick strip rendered at
 // these canvas-px sizes: 100×12 horizontal, 12×100 vertical.
@@ -160,5 +160,45 @@ describe('dotCount', () => {
   it('rounds the 144 px/m case the field test cares about: 277.8 mm → 40 dots', () => {
     const length = 40 * (1000 / 144); // 277.78…
     expect(dotCount({ pixel_start: 0, pixel_end: 39, px_per_m: 144 }, body(length))).toBe(40);
+  });
+});
+
+describe('dotRadius — the tight-row dot rule', () => {
+  it('fills the cell minus a 1px gutter (the tight even row)', () => {
+    // A 7 px cell, a 12 px-tall body: diameter = min(6, 12, 10) = 6 → r3,
+    // leaving exactly the 1 px gutters between neighbours.
+    expect(dotRadius(7, 12)).toBe(3);
+    // A 20 px cell: diameter = min(19, 12, 10) = 10 (the chunky cap) → r5.
+    expect(dotRadius(20, 12)).toBe(5);
+  });
+
+  it('caps the diameter at the strip height when the cell is wider', () => {
+    // A 30 px cell but a 4 px-tall strip: the dots fill the 4 px height
+    // (r2) — the tightest possible without leaving the body silhouette.
+    expect(dotRadius(30, 4)).toBe(2);
+  });
+
+  it('keeps a 1px visibility floor on tiny cells', () => {
+    // A sub-1px cell (an extreme dot count): the diameter floors at 1 px.
+    expect(dotRadius(0.4, 12)).toBe(0.5);
+    expect(dotRadius(1, 12)).toBe(0.5);
+  });
+});
+
+describe('containedStripSize — the container fit', () => {
+  it('passes through a strip that fits', () => {
+    expect(containedStripSize(200, 12, 300, 200, true)).toEqual({ w: 200, h: 12 });
+    expect(containedStripSize(200, 12, 300, 200, false)).toEqual({ w: 12, h: 200 });
+  });
+
+  it('clamps an oversized long side to the edge (no overhang)', () => {
+    // A 350 unit body in a 300×200 container: 300 wide, full thickness.
+    expect(containedStripSize(350, 12, 300, 200, true)).toEqual({ w: 300, h: 12 });
+    // Vertical: the long side is the height.
+    expect(containedStripSize(350, 12, 300, 200, false)).toEqual({ w: 12, h: 200 });
+  });
+
+  it('clamps the thickness to the other side too', () => {
+    expect(containedStripSize(300, 250, 300, 200, true)).toEqual({ w: 300, h: 200 });
   });
 });

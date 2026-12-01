@@ -154,11 +154,40 @@ export async function abandonWLEDController(controllerUUID) {
   return { ...json, status: res.status };
 }
 
-// The user-initiated identify animation (rainbow wave 15 s + 500 ms fade).
+// The user-initiated identify animation: a single-hue pulse on a temporary
+// segment (whole device, one declared output, or a pixel range within it).
 // output -1 (or omitted) = the whole device; >= 0 = one declared output.
-// Returns immediately with the duration the UI counts down.
+// c1 carries the identify hue; duration_secs 0 = hold (persists until the
+// stop endpoint). Returns immediately with the run mode the UI displays.
 export async function identifyWLEDController(data) {
   const res = await fetch(`${BASE_URL}/led-controllers/identify`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
+  });
+  const json = await res.json().catch(() => null);
+  return { ...json, status: res.status };
+}
+
+// Re-read the device's /json/effects and re-persist it on the controller
+// row (firmware updates silently change the table, and effect selection
+// resolves BY NAME against the stored copy). One small GET per wizard open.
+export async function refreshLEDEffectTable(data) {
+  const res = await fetch(`${BASE_URL}/led-controllers/effect-table/refresh`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
+  });
+  const json = await res.json().catch(() => null);
+  return { ...json, status: res.status };
+}
+
+// Stop the in-flight identify run for a controller (the identify button's
+// re-press toggle; the wizard's unmount path). The run's stop sequence —
+// fade, neutral takeover, temp-segment removal — completes server-side after
+// the 200 returns. Includes status.
+export async function stopIdentifyLEDController(data) {
+  const res = await fetch(`${BASE_URL}/led-controllers/identify/stop`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(data),

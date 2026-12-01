@@ -82,6 +82,16 @@ type WLEDConfig struct {
 	GlobalBrightness               int    // 0-255 brightness value
 	StatusColorMissing             string // Hex for the spine status indicator: missing book
 	StatusColorOverride            string // Hex for the spine status indicator: size fit override
+
+	// Effect names, resolved per build against the controller's own effect
+	// table (vendor builds reorder/rename the list, so the fx number is never
+	// baked in).
+	EffectIdentify string
+	EffectLocate   string
+	EffectStartup  string
+	EffectNeutral  string
+	IdentifySpeed  int // sx parameter for the identify effect
+	IdentifyWidth  int // ix parameter for the identify effect
 }
 
 // mDNSConfig holds mDNS discovery settings.
@@ -189,6 +199,12 @@ func NewConfig() (*Config, error) {
 			GlobalBrightness:               wledBrightness,
 			StatusColorMissing:             envOr("WLED_STATUS_COLOR_MISSING", models.DefaultWLEDStatusMissing),
 			StatusColorOverride:            envOr("WLED_STATUS_COLOR_OVERRIDE", models.DefaultWLEDStatusOverride),
+			EffectIdentify:                 envOr("WLED_EFFECT_IDENTIFY", models.DefaultWLEDEffectIdentify),
+			EffectLocate:                   envOr("WLED_EFFECT_LOCATE", models.DefaultWLEDEffectLocate),
+			EffectStartup:                  envOr("WLED_EFFECT_STARTUP", models.DefaultWLEDEffectStartup),
+			EffectNeutral:                  envOr("WLED_EFFECT_NEUTRAL", models.DefaultWLEDEffectNeutral),
+			IdentifySpeed:                  envInt("WLED_IDENTIFY_SPEED", models.DefaultWLEDIdentifySpeed),
+			IdentifyWidth:                  envInt("WLED_IDENTIFY_WIDTH", models.DefaultWLEDIdentifyWidth),
 		},
 		MDNS: mDNSConfig{
 			Enabled:          envBool("MDNS_ENABLED", true),

@@ -2,8 +2,24 @@
 //
 // When a controller has several outputs (or the user is simply unsure which
 // physical strip plugs where), the UI offers an Identify button — one for the
-// whole device and one per declared output. The animation is a rainbow wave
-// on the targeted segments, then a brightness fade to black.
+// whole device, one per declared output, and (in the LED wizard) one for an
+// explicit pixel range. The run animates a TEMPORARY segment — the user's
+// own WLED segments are never written — with the CONFIGURED effect (default
+// "Running": a moving band in the identify hue, which animates on its own,
+// so the run loop only liveness-pings the master switch — the vendor build
+// silently ignores it, and a dead write still ends the run): the hue is the
+// button's random pick (its swatch echoes it, so the physical strip matches
+// the button even across several). A build without the configured effect
+// falls back to Solid + the single-hue brightness pulse (the previous look,
+// kept because the vendor build honours segment brightness but drops
+// palette fields).
+//
+// A run either plays for a fixed duration (the adopt modal) or HOLDS
+// (duration <= 0; the LED wizard) until StopIdentify cancels it. Every exit
+// — duration elapsed, cancel, or the handler's backstop — runs the same stop
+// sequence on a FRESH context: fade the temp segment to black, return the box
+// to the neutral resting state (the 78 takeover: the user's WLED effects are
+// stopped, not resumed), and delete the temp segment.
 //
 // It runs over plain HTTP (no WebSocket, no manager registration), because it
 // must also work on controllers SimpleLibrary has NOT adopted yet: the
@@ -13,211 +29,467 @@ package wled
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"log"
 	"net/http"
 	"strings"
 	"sync"
 	"time"
 )
 
-// identifyEffect is WLED's "Rainbow - moving" effect: the classic rainbow
-// wave, stable across firmware eras (and their forks).
-const identifyEffect = 5
+// identifyEffect is WLED's "Solid" effect — registration index 0 on every
+// build (mainline and fork alike). It is the FALLBACK fx when the configured
+// effect name resolves on neither the build's table nor the stock table; the
+// run itself selects by name (IdentifyOptions.EffectName), because vendor
+// builds reorder/rename the effect list.
+const identifyEffect = 0
 
-// IdentifyOptions customises the identify animation. Zero values keep the
-// classic behaviour: the Rainbow wave at full brightness.
+// identifyPulseBris is the brightness band the SOLID-FALLBACK pulse
+// alternates between (the previous look, re-driven by segment brightness:
+// the vendor build honours it but drops palette fields). Self-animating
+// effects (the default "Running") don't use it.
+var identifyPulseBris = [2]int{255, 128}
+
+// identifyPulsePeriod is half a pulse cycle (one 500 ms step = a 1 Hz
+// pulse), and the liveness-ping period for self-animating effects. A
+// package var so tests can shorten it.
+var identifyPulsePeriod = 500 * time.Millisecond
+
+// IdentifyOptions customises the identify run. Zero values are the defaults:
+// the whole targeted span, the given hue at full brightness.
 type IdentifyOptions struct {
-	// EffectName is a WLED effect name from the controller's live /json
-	// table (e.g. "Rainbow"). Resolved case-insensitively to its
-	// registration index (array position == effect id on every build); an
-	// empty or unresolvable name falls back to identifyEffect.
+	// Colour is the run's single hue (0xRRGGBB) — the button's random pick,
+	// echoed by its swatch. Posted as the temp segment's colour.
+	Colour int
+	// PixelStart/PixelEnd are a 1-based sub-range WITHIN the targeted output
+	// (the wizard's local space; the UI counts pixels from 1). Zero = no
+	// sub-range → the whole output / device.
+	PixelStart int
+	PixelEnd   int
+	// EffectName is the run's animation, resolved by name against the
+	// build's effect table (vendor builds reorder/rename — a number would
+	// select a different effect per hardware). Empty = "Solid".
 	EffectName string
-	// C1/C2 are 0xRRGGBB colour ints of a two-stop palette (c1 → c2). Both
-	// are set together by the caller (a hue at full brightness + the same
-	// hue at half brightness = the two-brightness-band look); when either
-	// is zero the effect's own palette is used instead.
-	C1 int
-	C2 int
-	// Palette is the WLED palette index paired with C1/C2 (2 = "Fixed",
-	// the built-in two-stop c1→c2 palette). Ignored unless both colours are
-	// set.
-	Palette int
+	// NeutralName is the resting effect the stop sequence assigns (empty =
+	// "Solid"; "Solid" is index 0 on every build, so the fallback is safe).
+	NeutralName string
+	// Speed/Width are the effect's sx/ix parameters, posted when non-zero.
+	Speed int
+	Width int
 }
 
 // inFlightIdentify holds one in-flight identify run per controller address.
 // A new run for the same address supersedes the old one: repeated [Identify]
-// presses must not race, because the older run's end-of-wave fade would
-// switch off the newer run's animation partway through.
+// presses (or a range change mid-run) must not race — the older run's stop
+// sequence would clobber the newer one.
 var inFlightIdentify sync.Map // normalised URL (string) -> *identifyRun
 
 // identifyRun wraps a cancel func in a comparable (pointer) value so the
 // sync.Map can CompareAndDelete it.
 type identifyRun struct {
 	cancel context.CancelFunc
+	done   chan struct{} // closed when the run fully returns (stop sequence included)
 }
+
+// supersedeWaitCap bounds how long a replacement run waits for a
+// superseded run's cleanup to finish. The cleanup is already bounded by its
+// own fresh context, so this is insurance against a wedged box, not a
+// normal-path delay.
+var supersedeWaitCap = 45 * time.Second
 
 // SupersedeIdentify registers this run under key (the controller's
 // normalised URL), cancelling any run already in flight for the same
-// controller. The returned cleanup removes the entry when this run finishes
-// (only if it is still the current one — a newer run owns the entry then).
-func SupersedeIdentify(key string, cancel context.CancelFunc) (cleanup func()) {
-	run := &identifyRun{cancel: cancel}
+// controller. done must be closed when the run fully returns (its stop
+// sequence included). The returned cleanup removes the entry when this run
+// finishes (only if it is still the current one — a newer run owns the
+// entry then); the returned channel (nil when there was no previous run)
+// is closed when the superseded run's cleanup completes, so a replacement
+// can WaitSuperseded on it before creating its own temp segment.
+func SupersedeIdentify(key string, cancel context.CancelFunc, done chan struct{}) (cleanup func(), superseded <-chan struct{}) {
+	run := &identifyRun{cancel: cancel, done: done}
 	if prev, ok := inFlightIdentify.Load(key); ok {
-		prev.(*identifyRun).cancel()
+		p := prev.(*identifyRun)
+		superseded = p.done
+		p.cancel()
 	}
 	inFlightIdentify.Store(key, run)
-	return func() { inFlightIdentify.CompareAndDelete(key, run) }
+	return func() { inFlightIdentify.CompareAndDelete(key, run) }, superseded
 }
 
-// RunIdentify plays the identify animation on a controller: a wave effect on
-// the targeted segments for `duration`, then a brightness fade to black over
-// `fade`.
+// WaitSuperseded blocks a replacement run until the superseded run's stop
+// sequence (fade → neutral takeover → temp-segment delete) has completed,
+// so the replacement's own temp segment is created only AFTER the neutral
+// has already run and can no longer disable it. (The neutral disables every
+// LIVE segment it reads — a replacement that created its segment while the
+// superseded cleanup was still in flight would be killed by it: the new
+// band flashes, the whole strip goes dark, and the run keeps "playing" on
+// a disabled segment.) A cancelled ctx (a stop or a newer press won the
+// race) returns immediately — the superseded run's cleanup still completes
+// on its own fresh context and leaves the box neutral.
+func WaitSuperseded(ctx context.Context, superseded <-chan struct{}) error {
+	if superseded == nil {
+		return nil
+	}
+	select {
+	case <-superseded:
+		return nil
+	case <-ctx.Done():
+		return ctx.Err()
+	case <-time.After(supersedeWaitCap):
+		return nil // a wedged cleanup: proceed; the replacement's own writes decide
+	}
+}
+
+// StopIdentify cancels the in-flight identify run for the controller at the
+// given (normalised) address, if any. The run's cancellation triggers its
+// stop sequence (fade + neutral takeover + temp-segment deletion) on a fresh
+// context — a cancelled context cannot carry the cleanup writes. Reports
+// whether a run was actually in flight.
+func StopIdentify(key string) bool {
+	if prev, ok := inFlightIdentify.Load(key); ok {
+		prev.(*identifyRun).cancel()
+		return true
+	}
+	return false
+}
+
+// RunIdentify plays the identify animation on a controller: it creates a
+// temporary segment spanning the target (whole device, one declared output,
+// or a 1-based sub-range of that output) and pulses it in opts.Colour.
 //
-// outputIdx < 0 targets every segment (the whole device). outputIdx >= 0
-// targets one declared output: on builds whose live segments carry an "out"
-// key the segment filter is exact; on builds without per-segment routing it
-// falls back to the output's declared pixel range (every segment whose span
-// overlaps that range), which addresses correctly on flat pixel buffers.
+// The run ends when `duration` elapses — or, in hold mode (duration <= 0),
+// when ctx is cancelled (a stop request, a superseder, or the handler's
+// backstop). EVERY end runs the stop sequence (below), so the box always
+// returns to its neutral resting state and the temp segment is always
+// removed. The return is nil on a clean duration-elapsed end, the context
+// error when the run was interrupted (its cleanup still ran), and a real
+// error only when the run or its cleanup failed.
 //
-// The wave effect is identifyEffect (the Rainbow wave) unless opts.EffectName
-// names one of the controller's live effects (resolved against the /json
-// table in the same response the segments come from); opts.C1/C2/Palette add
-// a two-stop "Fixed" palette on top (the two-brightness-band identify look).
+// outputIdx < 0 targets the whole device; outputIdx >= 0 targets one declared
+// output (and, with opts.PixelStart/End, a sub-range of it).
 //
-// The caller is expected to run this in a goroutine on a context that outlives
-// the HTTP request (the animation is 15 s + fade; the request returns 200
-// immediately). A cancelled context aborts mid-sequence.
+// The caller is expected to run this in a goroutine on a context that
+// outlives the HTTP request (the animation can outlive the request by
+// minutes; the request returns 200 immediately).
 func RunIdentify(ctx context.Context, httpClient *http.Client, baseURL string, info *WLEDOutputsInfo, outputIdx int, duration, fade time.Duration, opts IdentifyOptions) error {
 	baseURL = strings.TrimSuffix(baseURL, "/")
 
-	stateResp, err := getJSON(ctx, httpClient, baseURL+"/json")
+	// Live state, read from /json/state (the bare state object on every
+	// build — vendor included): the current segments give the next free id
+	// and the whole-buffer span, and the stop sequence re-reads the same
+	// endpoint for its neutral payload (which needs the channel counts).
+	state, err := readStateRaw(ctx, httpClient, baseURL)
 	if err != nil {
 		return fmt.Errorf("read state from %s: %w", baseURL, err)
 	}
-	var doc struct {
-		State struct {
-			Seg []map[string]any `json:"seg"`
-		} `json:"state"`
-		// WLED serves its effect name table here, in registration order —
-		// array position == effect id, so a name can be resolved to its
-		// index without a second round-trip.
-		Effects []string `json:"effects"`
-	}
-	if err := json.Unmarshal(stateResp, &doc); err != nil {
-		return fmt.Errorf("decode state from %s: %w", baseURL, err)
-	}
+	segs := stateSegs(state)
 
-	fx := identifyEffect
-	if opts.EffectName != "" {
-		if i, ok := resolveEffectIndex(doc.Effects, opts.EffectName); ok {
-			fx = i
-		}
+	// Resolve the effect NAMES against the build's own table. A build that
+	// serves no table falls back to the stock one; an unresolvable name
+	// falls back to the legacy index. (One fetch per run — runs are
+	// user-initiated and infrequent.)
+	table := StockEffects
+	if t, err := FetchEffects(ctx, httpClient, baseURL); err != nil {
+		log.Printf("WLED identify: effect table from %s unavailable: %v — using the stock table", baseURL, err)
+	} else {
+		table = t
 	}
+	effectName := strings.TrimSpace(opts.EffectName)
+	if effectName == "" {
+		effectName = "Solid"
+	}
+	neutralName := strings.TrimSpace(opts.NeutralName)
+	if neutralName == "" {
+		neutralName = "Solid"
+	}
+	fxIdx := IndexOfOr(table, effectName, identifyEffect)
+	neutralFx := IndexOfOr(table, neutralName, 0)
 
-	targets := identifySegmentIDs(doc.State.Seg, info, outputIdx)
-	if len(targets) == 0 {
-		if outputIdx < 0 {
-			return fmt.Errorf("controller %s reports no segments", baseURL)
-		}
-		return fmt.Errorf("no segments matched output %d on %s — check the strip is plugged in and the output is declared", outputIdx, baseURL)
+	start, stop, err := identifyRange(info, segs, outputIdx, opts)
+	if err != nil {
+		return err
 	}
+	tempID := nextSegmentID(segs)
 
 	// A segment only shines through the master switch.
-	postState(ctx, httpClient, baseURL, map[string]any{"on": true})
+	if err := postState(ctx, httpClient, baseURL, map[string]any{"on": true}); err != nil {
+		return fmt.Errorf("power on the master switch of %s: %w", baseURL, err)
+	}
 
-	for _, id := range targets {
-		seg := map[string]any{"id": id, "on": true, "bri": 255, "fx": fx, "sp": 128, "i": 255}
-		if opts.C1 != 0 && opts.C2 != 0 {
-			// Two-stop palette (WLED "Fixed" = c1 → c2): the wave walks the
-			// two bands of the same hue, so every pixel reads as that hue.
-			seg["c1"] = opts.C1
-			seg["c2"] = opts.C2
-			seg["pl"] = opts.Palette
+	// Create the temp segment. Its span is in the device's flat pixel space
+	// (0-based, inclusive); where the build routes segments per output the
+	// "out" key pins it to the targeted one, and where it doesn't the span
+	// alone addresses the right pixels (a legacy build ignores "out").
+	create := map[string]any{
+		"id":    tempID,
+		"start": start,
+		"stop":  stop,
+		"len":   stop - start + 1,
+		"on":    true,
+		"bri":   255,
+		"fx":    fxIdx,
+		"col":   []any{hueRGB(opts.Colour)},
+	}
+	if opts.Speed > 0 {
+		create["sx"] = opts.Speed
+	}
+	if opts.Width > 0 {
+		create["ix"] = opts.Width
+	}
+	if outputIdx >= 0 && info != nil && info.SegmentOutSupported {
+		create["out"] = outputIdx
+	}
+	if err := postState(ctx, httpClient, baseURL, map[string]any{"seg": create}); err != nil {
+		return fmt.Errorf("create the identify segment on %s: %w", baseURL, err)
+	}
+
+	// The wait loop. Self-animating effects (the default "Running") move on
+	// their own: the loop only liveness-pings the MASTER switch — a no-op the
+	// build silently ignores (vendor and official alike) whose FAILED write
+	// still ends the run and fires the stop sequence. The Solid fallback
+	// instead drives its brightness pulse here (the previous look).
+	deadline := time.Time{}
+	if duration > 0 {
+		deadline = time.Now().Add(duration)
+	}
+	pulsing := fxIdx == identifyEffect
+	phase := 1 // the create frame was already at full brightness
+	var pulseErr error
+	for {
+		if !deadline.IsZero() && time.Now().After(deadline) { //nolint:staticcheck // deadline check must stay in-loop (time advances each iteration)
+			break
 		}
-		if err := postState(ctx, httpClient, baseURL, map[string]any{"seg": seg}); err != nil {
-			return fmt.Errorf("start identify on segment %d: %w", id, err)
+		var payload map[string]any
+		if pulsing {
+			phase = 1 - phase
+			payload = map[string]any{
+				"seg": map[string]any{"id": tempID, "on": true, "bri": identifyPulseBris[phase]},
+			}
+		} else {
+			payload = map[string]any{"on": true} // master liveness ping (ignored)
+		}
+		if pulseErr = postState(ctx, httpClient, baseURL, payload); pulseErr != nil {
+			break
+		}
+		if !sleepCtx(ctx, identifyPulsePeriod) {
+			break // cancelled: a stop request, a superseder, or the backstop
 		}
 	}
 
-	if !sleepCtx(ctx, duration) {
+	// The stop sequence always runs, on a fresh context.
+	stopErr := finishIdentify(httpClient, baseURL, tempID, fade, neutralFx)
+	if pulseErr != nil {
+		if errors.Is(pulseErr, ctx.Err()) && stopErr == nil {
+			// The write was torn down by the run's own cancellation (a stop
+			// request, a superseder, or the backstop) and the cleanup
+			// completed: report the interruption, not a failure.
+			return ctx.Err()
+		}
+		if stopErr != nil {
+			return fmt.Errorf("identify run on %s: %w (stop sequence: %v)", baseURL, pulseErr, stopErr)
+		}
+		return pulseErr
+	}
+	if ctx.Err() != nil {
+		// Interrupted between writes, cleanup completed: same as above.
 		return ctx.Err()
 	}
+	return stopErr
+}
 
-	// Fade to black: brightness steps down over `fade`, then the segments
-	// switch off.
+// finishIdentify runs the identify stop sequence on a FRESH context (the
+// caller's may already be cancelled — it cannot carry the cleanup writes):
+//
+//  1. fade the temp segment to black over `fade`,
+//  2. neutralise every live segment (the 78 takeover — read-back verified
+//     and retried, because a concurrently open WLED web UI re-asserts its
+//     own model and can clobber a single write),
+//  3. delete the temp segment (a zero-length write removes it on every
+//     build — bench-verified on the vendor fork).
+func finishIdentify(httpClient *http.Client, baseURL string, tempID int, fade time.Duration, neutralFx int) error {
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	// 1. Graceful fade of the temp segment.
 	const steps = 5
 	for step := 0; step < steps; step++ {
-		bri := uint8((steps - 1 - step) * 255 / (steps - 1))
-		for _, id := range targets {
-			if err := postState(ctx, httpClient, baseURL, map[string]any{"seg": map[string]any{"id": id, "bri": bri}}); err != nil {
-				return fmt.Errorf("fade segment %d: %w", id, err)
-			}
+		bri := (steps - 1 - step) * 255 / (steps - 1)
+		if err := postState(ctx, httpClient, baseURL, map[string]any{
+			"seg": map[string]any{"id": tempID, "on": true, "bri": bri},
+		}); err != nil {
+			return fmt.Errorf("fade the identify segment: %w", err)
 		}
 		if !sleepCtx(ctx, fade/time.Duration(steps)) {
 			return ctx.Err()
 		}
 	}
-	for _, id := range targets {
-		if err := postState(ctx, httpClient, baseURL, map[string]any{"seg": map[string]any{"id": id, "on": false, "bri": 0, "fx": 0}}); err != nil {
-			return fmt.Errorf("switch off segment %d: %w", id, err)
+
+	// 2. Neutral takeover of every live segment (the user's own WLED layout
+	//    included — its effects stop, the box rests dark).
+	confirmed := false
+	for attempt := 0; attempt < 3; attempt++ {
+		if attempt > 0 && !sleepCtx(ctx, 300*time.Millisecond) {
+			return ctx.Err()
 		}
+		state, err := readStateRaw(ctx, httpClient, baseURL)
+		if err != nil {
+			return fmt.Errorf("re-read state for the neutral reset: %w", err)
+		}
+		if err := postState(ctx, httpClient, baseURL, neutralPayload(state, neutralFx)); err != nil {
+			return fmt.Errorf("write the neutral reset: %w", err)
+		}
+		verified, err := readStateRaw(ctx, httpClient, baseURL)
+		if err != nil {
+			return fmt.Errorf("verify the neutral reset: %w", err)
+		}
+		if allSegsDisabled(verified) {
+			confirmed = true
+			break
+		}
+	}
+	if !confirmed {
+		return fmt.Errorf("neutral reset not confirmed (a segment is still enabled)")
+	}
+
+	// 3. Delete the temp segment (the neutral already darkened it).
+	if err := postState(ctx, httpClient, baseURL, map[string]any{
+		"seg": map[string]any{"id": tempID, "start": 0, "stop": 0, "on": false},
+	}); err != nil {
+		return fmt.Errorf("delete the identify segment: %w", err)
 	}
 	return nil
 }
 
-// resolveEffectIndex maps a WLED effect NAME to its registration index from
-// the /json effects table (array position == effect id on every build).
-// Matching is case-insensitive (the UI passes "Rainbow"; firmware casing
-// varies across eras); the first match wins.
-func resolveEffectIndex(effects []string, name string) (int, bool) {
-	name = strings.TrimSpace(name)
-	if name == "" {
-		return 0, false
+// identifyRange computes the temp segment's span (0-based, inclusive) for
+// the run's target: the whole device, one declared output, or an explicit
+// 1-based sub-range within that output.
+func identifyRange(info *WLEDOutputsInfo, segs []map[string]any, outputIdx int, opts IdentifyOptions) (int, int, error) {
+	wholeEnd := -1
+	if info != nil && info.PixelCount >= 1 {
+		wholeEnd = info.PixelCount - 1
 	}
-	for i, e := range effects {
-		if strings.EqualFold(strings.TrimSpace(e), name) {
-			return i, true
+	if wholeEnd < 0 {
+		// No declared pixel count: derive the buffer's far end from the live
+		// segments (their spans are in the same flat pixel space).
+		for _, seg := range segs {
+			s, _ := seg["start"].(float64)
+			l, _ := seg["len"].(float64)
+			st, _ := seg["stop"].(float64)
+			end := int(s)
+			if l > 0 && int(s)+int(l)-1 > end {
+				end = int(s) + int(l) - 1
+			}
+			if int(st) > end {
+				end = int(st)
+			}
+			if end > wholeEnd {
+				wholeEnd = end
+			}
 		}
 	}
-	return 0, false
+	if wholeEnd < 0 {
+		wholeEnd = 0
+	}
+
+	if outputIdx < 0 {
+		return 0, wholeEnd, nil
+	}
+	if info == nil {
+		return 0, 0, fmt.Errorf("no output information available for output %d", outputIdx)
+	}
+	out, ok := info.DeclaredOutput(outputIdx)
+	if !ok {
+		return 0, 0, fmt.Errorf("output %d is not declared on this controller (it declares %d output(s))", outputIdx, len(info.Outputs))
+	}
+	if out.PixelLen <= 0 {
+		return 0, 0, fmt.Errorf("output %d declares no pixels", outputIdx)
+	}
+
+	start := out.PixelStart
+	stop := out.PixelStart + out.PixelLen - 1
+	if opts.PixelStart > 0 || opts.PixelEnd > 0 {
+		// The UI's 1-based local space → device pixels, clamped to the
+		// output's declared span.
+		ps := opts.PixelStart
+		if ps < 1 {
+			ps = 1
+		}
+		pe := opts.PixelEnd
+		if pe < 1 {
+			pe = 1
+		}
+		start = out.PixelStart + ps - 1
+		stop = out.PixelStart + pe - 1
+		if start < out.PixelStart {
+			start = out.PixelStart
+		}
+		if stop > out.PixelStart+out.PixelLen-1 {
+			stop = out.PixelStart + out.PixelLen - 1
+		}
+	}
+	if stop < start {
+		stop = start
+	}
+	return start, stop, nil
 }
 
-// identifySegmentIDs picks the live segment ids the animation targets.
-func identifySegmentIDs(segs []map[string]any, info *WLEDOutputsInfo, outputIdx int) []int {
-	var ids []int
+// nextSegmentID is one past the highest live segment id — WLED assigns ids
+// in order, so this is the next id a new segment will receive (and a
+// higher-id segment renders above the live ones on overlapping pixels).
+func nextSegmentID(segs []map[string]any) int {
+	id := -1
 	for _, seg := range segs {
-		id, _ := seg["id"].(float64)
-		if outputIdx < 0 {
-			ids = append(ids, int(id))
-			continue
-		}
-		if info != nil && info.SegmentOutSupported {
-			if f, ok := seg["out"].(float64); ok && int(f) == outputIdx {
-				ids = append(ids, int(id))
-			}
-			continue
-		}
-		// No per-segment routing on this build: overlap the segment's pixel
-		// span against the requested output's declared range.
-		if info == nil {
-			continue
-		}
-		declared, ok := info.DeclaredOutput(outputIdx)
-		if !ok {
-			continue
-		}
-		start, _ := seg["start"].(float64)
-		length, _ := seg["len"].(float64)
-		if length <= 0 {
-			length = 1
-		}
-		outStart := float64(declared.PixelStart)
-		outEnd := float64(declared.PixelStart + declared.PixelLen)
-		if start+length > outStart && start < outEnd {
-			ids = append(ids, int(id))
+		if v, ok := seg["id"].(float64); ok && int(v) > id {
+			id = int(v)
 		}
 	}
-	return ids
+	return id + 1
+}
+
+// readStateRaw reads the box's live state (/json/state) as a raw map. The
+// identify needs segment lists and channel counts verbatim; the typed state
+// model predates multi-channel strips and would lose both.
+func readStateRaw(ctx context.Context, httpClient *http.Client, baseURL string) (map[string]any, error) {
+	body, err := getJSON(ctx, httpClient, baseURL+"/json/state")
+	if err != nil {
+		return nil, err
+	}
+	var state map[string]any
+	if err := json.Unmarshal(body, &state); err != nil {
+		return nil, err
+	}
+	return state, nil
+}
+
+// stateSegs extracts the live segment objects from a raw state document.
+func stateSegs(state map[string]any) []map[string]any {
+	raw, _ := state["seg"].([]any)
+	segs := make([]map[string]any, 0, len(raw))
+	for _, r := range raw {
+		if m, ok := r.(map[string]any); ok {
+			segs = append(segs, m)
+		}
+	}
+	return segs
+}
+
+// allSegsDisabled reports whether every segment in a raw state is disabled —
+// the neutral reset's read-back confirmation.
+func allSegsDisabled(state map[string]any) bool {
+	for _, seg := range stateSegs(state) {
+		if on, _ := seg["on"].(bool); on {
+			return false
+		}
+	}
+	return true
+}
+
+// hueRGB splits a 0xRRGGBB colour int into the WLED colour-array channels.
+// A three-channel array is enough on every build: WLED zero-extends short
+// arrays to the segment's channel count.
+func hueRGB(c int) []int {
+	return []int{(c >> 16) & 0xFF, (c >> 8) & 0xFF, c & 0xFF}
 }
 
 // postState POSTs one state payload to the controller's /json/state endpoint.

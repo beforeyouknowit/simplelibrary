@@ -256,7 +256,7 @@ func (s *HTTPServer) handleContainers(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func (s *HTTPServer) handleListContainers(w http.ResponseWriter, r *http.Request) {
+func (s *HTTPServer) handleListContainers(w http.ResponseWriter, r *http.Request) { //nolint:unused // route not yet registered; kept for the shelves listing endpoint
 	if r.Method != http.MethodGet {
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 		return
@@ -551,6 +551,13 @@ func (s *HTTPServer) handleUpdateShelf(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// A letter change bakes the old letter into the stored photo filename, so
+	// re-point the file (and ImageURL) at the new letter-convention name.
+	// Best-effort: the photo works regardless, so a failure only logs.
+	if !strings.EqualFold(letter, shelf.Letter) {
+		s.renameShelfPhotoForLetter(r.Context(), shelf, letter, description)
+	}
+
 	updated, _ := s.store.GetShelfByUUID(r.Context(), uuid)
 	log.Printf("Shelf updated: %s", uuid)
 	jsonResponse(w, 200, APIResponse{Success: true, Data: updated})
@@ -562,6 +569,44 @@ func ptrOr[T any](def T, p *T) T {
 		return *p
 	}
 	return def
+}
+
+// renameShelfPhotoForLetter re-points a renamed shelf's reference-photo file at
+// the new letter-convention filename (and updates the stored ImageURL) so the
+// on-disk name doesn't go stale after a letter change. Best-effort: a failure
+// is logged and the old file/URL left in place (the photo keeps working), never
+// surfaced to the caller. No-op when the shelf has no photo.
+func (s *HTTPServer) renameShelfPhotoForLetter(ctx context.Context, shelf *models.Shelf, newLetter, newDescription string) {
+	if !strings.HasPrefix(shelf.ImageURL, "/shelf-photos/") {
+		return
+	}
+	ext := filepath.Ext(shelf.ImageURL)
+	// A copy so the caller's struct is untouched; recompute the name with the
+	// new letter + description (the collision-suffix logic in
+	// shelfPhotoFilename disambiguates against any other shelf's photo).
+	c := *shelf
+	c.Letter = newLetter
+	c.Description = newDescription
+	newName := shelfPhotoFilename(&c, ext)
+	newURL := "/shelf-photos/" + newName
+	if newURL == shelf.ImageURL {
+		return // the name didn't actually change — nothing to do
+	}
+	oldPath := filepath.Join(shelfPhotosDir, filepath.Base(shelf.ImageURL))
+	newPath := filepath.Join(shelfPhotosDir, newName)
+	if err := os.Rename(oldPath, newPath); err != nil {
+		log.Printf("Shelf photo rename skipped (%s → %s): %v", shelf.ImageURL, newURL, err)
+		return
+	}
+	c.ImageURL = newURL
+	if err := s.store.UpdateShelf(ctx, &c); err != nil {
+		if rbErr := os.Rename(newPath, oldPath); rbErr != nil {
+			log.Printf("Shelf photo rename rollback failed: %v", rbErr)
+		}
+		log.Printf("Shelf photo URL update failed (%s): %v — file reverted", newURL, err)
+		return
+	}
+	log.Printf("Shelf photo renamed for letter change: %s → %s", shelf.ImageURL, newURL)
 }
 
 // handleDeleteShelfPhoto handles DELETE /api/shelves/:uuid/photo — removes the

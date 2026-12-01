@@ -15,6 +15,8 @@ func TestNewConfigDefaults(t *testing.T) {
 		"SERVER_HOST", "SERVER_PORT", "MDNS_ENABLED", "MDNS_INSTANCE_NAME",
 		"MDNS_SCAN_INTERVAL_SECS", "MDNS_IPV6_ENABLED", "COVER_CACHE_ENABLED",
 		"COVER_CACHE_PATH", "WLED_BRIGHTNESS", "WLED_HIGHLIGHT_DURATION",
+		"WLED_EFFECT_IDENTIFY", "WLED_EFFECT_LOCATE", "WLED_EFFECT_STARTUP",
+		"WLED_EFFECT_NEUTRAL", "WLED_IDENTIFY_SPEED", "WLED_IDENTIFY_WIDTH",
 	}
 	oldEnv := make(map[string]string)
 	for _, v := range envVars {
@@ -68,6 +70,14 @@ func TestNewConfigDefaults(t *testing.T) {
 	}
 	if cfg.WLED.HighlightDuration != 10 {
 		t.Errorf("WLED.HighlightDuration = %d, want %d", cfg.WLED.HighlightDuration, 10)
+	}
+	if cfg.WLED.EffectIdentify != "Running" || cfg.WLED.EffectLocate != "Running" ||
+		cfg.WLED.EffectStartup != "Rainbow" || cfg.WLED.EffectNeutral != "Solid" {
+		t.Errorf("WLED effect names = %q/%q/%q/%q, want Running/Running/Rainbow/Solid",
+			cfg.WLED.EffectIdentify, cfg.WLED.EffectLocate, cfg.WLED.EffectStartup, cfg.WLED.EffectNeutral)
+	}
+	if cfg.WLED.IdentifySpeed != 128 || cfg.WLED.IdentifyWidth != 128 {
+		t.Errorf("WLED.IdentifySpeed/Width = %d/%d, want 128/128", cfg.WLED.IdentifySpeed, cfg.WLED.IdentifyWidth)
 	}
 	if cfg.AppEnv != simplelib.AppEnvDevelopment {
 		t.Errorf("AppEnv = %q, want %q", cfg.AppEnv, simplelib.AppEnvDevelopment)

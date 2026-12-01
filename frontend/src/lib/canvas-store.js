@@ -92,7 +92,7 @@ export function createCanvasStore() {
 
     destroy() {
       if (stage) {
-        try { stage.destroy(); } catch {}
+        try { stage.destroy(); } catch { /* already destroyed */ }
         stage = null;
       }
       layer = null;

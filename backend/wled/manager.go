@@ -105,9 +105,14 @@ func (m *Manager) Start() error {
 
 	for i := range toConnect {
 		ctrl := toConnect[i]
+		cfg := m.cfg
 
-		go func(ctrl models.LEDController) {
+		go func(ctrl models.LEDController, cfg *simplelib.Config) {
 			client := NewWLEDClient(ctrl.LANURL, ctrl.Name)
+			client.SetConfig(cfg)
+			if len(ctrl.EffectTable) > 0 {
+				client.SetEffectTable(ctrl.EffectTable)
+			}
 
 			// Register the (not-yet-connected) client and wire the live status
 			// notifier before dialing, so connect/disconnect transitions
@@ -152,7 +157,7 @@ func (m *Manager) Start() error {
 			}
 
 			results <- connectResult{ctrl: &ctrl, client: client}
-		}(ctrl)
+		}(ctrl, cfg)
 	}
 
 	// Collect results (bounded by the number of controllers we dial)
@@ -167,8 +172,7 @@ func (m *Manager) Start() error {
 				activeCount++
 			}
 		case <-time.After(2 * time.Second):
-			// Safety valve: don't wait forever for stragglers
-			break
+			// Safety valve: don't wait forever for stragglers (select falls through)
 		}
 	}
 
@@ -208,6 +212,10 @@ func (m *Manager) AddController(ctrl *models.LEDController) error {
 	}
 
 	client := NewWLEDClient(ctrl.LANURL, ctrl.Name)
+	client.SetConfig(m.cfg)
+	if len(ctrl.EffectTable) > 0 {
+		client.SetEffectTable(ctrl.EffectTable)
+	}
 
 	// Register the (not-yet-connected) client and wire the live status
 	// notifier before dialing, so connect/disconnect transitions
@@ -383,20 +391,37 @@ func (m *Manager) SetGlobalEffect(effectIndex int) {
 }
 
 // playStartupAnimation plays a brief rainbow wave on all controllers.
-func (m *Manager) playStartupAnimation() {
+func (m *Manager) playStartupAnimation() { //nolint:unused // startup animation not yet triggered on boot; kept for the adoption flow
 	m.mu.RLock()
 	defer m.mu.RUnlock()
 
 	for _, client := range m.clients {
-		// Rainbow effect is typically effect index 1 on WLED
-		client.SetEffect(1)
+		// The startup wave effect, resolved BY NAME against this build's
+		// effect table (vendor tables rename/reorder — the old baked-in 1
+		// was "Static" on official WLED and "Blink" on the vendor builds).
+		rainbow := client.ResolveEffectIndex(m.cfg.WLED.EffectStartup, 1)
+		client.SetEffect(rainbow)
 
 		// Reset to off after a brief duration
 		go func(c *WLEDClient) {
 			time.Sleep(3 * time.Second)
-			c.SetEffect(0) // Static/Off
+			solid := c.ResolveEffectIndex(c.wledSettings().EffectNeutral, 0)
+			c.SetEffect(solid)
 		}(client)
 	}
+}
+
+// SetEffectTable replaces the cached effect table of one managed controller
+// (the refresh endpoint calls it after re-reading the device, so the next
+// effect-by-name write in this process uses the fresh table).
+func (m *Manager) SetEffectTable(controllerUUID string, table EffectTable) {
+	m.mu.RLock()
+	client, ok := m.clients[controllerUUID]
+	m.mu.RUnlock()
+	if !ok {
+		return
+	}
+	client.SetEffectTable(table)
 }
 
 // GetConnectedCount returns the number of connected controllers.
@@ -508,7 +533,12 @@ func (m *Manager) StopAllAnimations(controllerUUID string) {
 	}
 
 	go func(c *WLEDClient) {
-		c.StopAnimations()
+		// The old behaviour (master fx=0) left every effect armed and lit
+		// the whole device in the master colour. The neutral reset stops
+		// every effect, darks the device, and confirms it by read-back.
+		if err := c.ResetToNeutral(); err != nil {
+			log.Printf("WLED stop-animations for %s: %v", c.instance.Name, err)
+		}
 	}(client)
 }
 
@@ -544,20 +574,24 @@ func (m *Manager) LocateContainer(containerUUID string, colorHex string, duratio
 		wg.Add(1)
 		started++
 
-		// Play locate animation on this mapping's pixel range.
-		// mapping.Output (0 = let the device route) scopes the wave to the
-		// confirmed physical strip on multi-output controllers.
-		go func(c *WLEDClient, mapID string, out int) {
+		// Play the locate animation scoped to this mapping's own pixel range
+		// (a temp segment whose span is exactly the range — the user's WLED
+		// segments are never written). The mapping is passed BY VALUE: the loop
+		// variable is shared across the spawned goroutines.
+		go func(c *WLEDClient, mm models.LEDMapping) {
 			defer wg.Done()
-			// Use segment 0 as default; the mapping may have a specific segment
-			segmentID := 0
-			ch, err := c.PlayLocateAnimation(segmentID, mapping.PixelStart, mapping.PixelEnd, colorHex, durationSecs, out)
-			if err != nil {
-				log.Printf("WLED locate animation error for mapping %s: %v", mapID, err)
-				return
+			// Take over the device first: stop whatever the user (or a stale
+			// run) left playing and confirm it, so a preset cannot visually
+			// win the band. On failure proceed anyway — the band may still
+			// land — but log loudly.
+			if err := c.ResetToNeutral(); err != nil {
+				log.Printf("WLED takeover before locate on %s failed: %v — proceeding", c.instance.Name, err)
 			}
-			<-ch // wait for this animation to fully finish
-		}(client, mapping.MappingUUID, mapping.Output)
+			// Blocks until the run has fully settled. The identify stop sequence
+			// (fade + read-verified neutral takeover + temp-segment delete) IS
+			// the settle, so there is no post-takeover reset of its own.
+			c.runLocateAnimation(context.Background(), mm, colorHex, durationSecs)
+		}(client, mapping)
 	}
 
 	if started == 0 {
@@ -737,10 +771,7 @@ func (m *Manager) pulseLoop(c *WLEDClient, colorHex string, stop <-chan struct{}
 	if err := c.SetColor(colorHex); err != nil {
 		log.Printf("WLED held-highlight color error for %s: %v", c.instance.Name, err)
 	}
-	maxBri := uint8(m.cfg.WLED.GlobalBrightness)
-	if maxBri > 255 {
-		maxBri = 255
-	}
+	maxBri := uint8(m.cfg.WLED.GlobalBrightness) // uint8 already clamps to 0–255
 	full := true
 	ticker := time.NewTicker(250 * time.Millisecond)
 	defer ticker.Stop()

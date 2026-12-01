@@ -24,7 +24,7 @@ func TestGetBookByISBN_Success(t *testing.T) {
 	}
 
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path == "/search.json" {
+		if r.URL.Path == "/search.json" { //nolint:staticcheck // if/else is clearer for 2 paths than a switch
 			json.NewEncoder(w).Encode(searchResponse)
 		} else if r.URL.Path == "/works/OL12345W/editions.json" {
 			json.NewEncoder(w).Encode(map[string]any{

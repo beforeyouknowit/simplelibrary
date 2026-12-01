@@ -588,6 +588,77 @@ func TestShelfPhotoUploadDeleteRoundTrip(t *testing.T) {
 	}
 }
 
+// TestShelfPhotoRenameFollowsLetter verifies Stage 2 of the rename feature:
+// changing a shelf's letter re-points its stored reference photo at the new
+// letter-convention filename (the file moves on disk and ImageURL is updated).
+func TestShelfPhotoRenameFollowsLetter(t *testing.T) {
+	// The photo handler writes relative to the working directory — redirect it
+	// into the test's temp dir (go.mod is 1.23: no t.Chdir).
+	orig, err := os.Getwd()
+	if err != nil {
+		t.Fatalf("getwd: %v", err)
+	}
+	tmp := t.TempDir()
+	if err := os.Chdir(tmp); err != nil {
+		t.Fatalf("chdir: %v", err)
+	}
+	t.Cleanup(func() { os.Chdir(orig) })
+
+	ts := newShelvesTestServer(t)
+	_, uuidC := seedTwoShelves(t, ts)
+
+	if status, _ := patchShelf(t, ts, uuidC, `{"description":"Brown Bekant Den"}`); status != 200 {
+		t.Fatalf("seed description: %d", status)
+	}
+
+	png, _ := base64.StdEncoding.DecodeString("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==")
+	var buf bytes.Buffer
+	mr := multipart.NewWriter(&buf)
+	if f, err := mr.CreateFormField("shelf_uuid"); err != nil {
+		t.Fatalf("form field: %v", err)
+	} else {
+		f.Write([]byte(uuidC))
+	}
+	if ff, err := mr.CreateFormFile("image", "photo.png"); err != nil {
+		t.Fatalf("form file: %v", err)
+	} else {
+		ff.Write(png)
+	}
+	if err := mr.Close(); err != nil {
+		t.Fatalf("close multipart: %v", err)
+	}
+	req, _ := http.NewRequest(http.MethodPost, ts.URL+"/api/shelves/image", io.NopCloser(&buf))
+	req.Header.Set("Content-Type", "multipart/form-data; boundary="+mr.Boundary())
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatalf("upload: %v", err)
+	}
+	resp.Body.Close()
+	if resp.StatusCode != 200 {
+		t.Fatalf("upload: status %d", resp.StatusCode)
+	}
+
+	s := getShelfByUUID(t, ts, uuidC)
+	if s.ImageURL != "/shelf-photos/C-Brown-Bekant-Den.png" {
+		t.Fatalf("image_url before rename = %q, want /shelf-photos/C-Brown-Bekant-Den.png", s.ImageURL)
+	}
+
+	// Rename C → B (B is free; A is taken).
+	if status, _ := patchShelf(t, ts, uuidC, `{"letter":"B"}`); status != 200 {
+		t.Fatalf("rename C→B: %d", status)
+	}
+	s = getShelfByUUID(t, ts, uuidC)
+	if s.ImageURL != "/shelf-photos/B-Brown-Bekant-Den.png" {
+		t.Errorf("image_url after rename = %q, want /shelf-photos/B-Brown-Bekant-Den.png", s.ImageURL)
+	}
+	if _, err := os.Stat("shelf-photos/B-Brown-Bekant-Den.png"); err != nil {
+		t.Errorf("renamed photo file missing: %v", err)
+	}
+	if _, err := os.Stat("shelf-photos/C-Brown-Bekant-Den.png"); !os.IsNotExist(err) {
+		t.Errorf("old photo file still present after rename")
+	}
+}
+
 // TestDuplicateShelfEndpoint covers the item-44 route
 // POST /api/shelves/{uuid}/duplicate: the non-duplicate-POST 405 guard, the
 // not-found 404, and the success shape (new letter, fresh containers, no photo).

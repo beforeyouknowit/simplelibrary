@@ -481,7 +481,7 @@ describe('LEDStripWizard', () => {
       await waitFor(() => {
         const err = card.querySelector('.outputs-error');
         expect(err).not.toBeNull();
-        expect(err.textContent).toContain('cannot reach the controller');
+        expect(err.textContent).toContain('couldn\u2019t connect to the WLED controller');
         expect(nextButton(container)).toBeDisabled();
       }, { timeout: 3000 });
     });

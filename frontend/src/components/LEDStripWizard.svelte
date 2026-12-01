@@ -603,7 +603,10 @@
           }
         } else {
           outputsSource = '';
-          outputsError = res?.error || 'could not read the controller outputs';
+          // Log the raw server error for diagnostics; show the user a
+          // friendly message (the raw text includes URLs, TCP details, etc.).
+          if (res?.error) console.error('[LEDStripWizard] outputs fetch failed:', res.error);
+          outputsError = 'Sorry, couldn\u2019t connect to the WLED controller.';
         }
       })
       .catch(() => {

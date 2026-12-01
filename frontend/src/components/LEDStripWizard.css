@@ -167,6 +167,7 @@
     margin: 0.75rem 0 0;
     font-size: 0.85rem;
     color: var(--color-danger);
+    overflow-wrap: break-word;
 }
 
 .wizard-container .pixel-range-control {
@@ -198,6 +199,9 @@
 .wizard-container .lszw-range-identify {
     outline: 5px solid transparent;
     outline-offset: 1px;
+    min-width: 0;
+    max-width: 100%;
+    white-space: normal;
 }
 
 .wizard-container .range-display {

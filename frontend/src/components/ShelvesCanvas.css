@@ -33,7 +33,10 @@
 }
 
 .shelves-canvas .toolbar-right {
-    flex-shrink: 0;
+    flex-shrink: 1;
+    flex-wrap: wrap;
+    row-gap: 0.4rem;
+    max-width: 100%;
 }
 
 .shelves-canvas .toolbar-legend {
@@ -122,6 +125,13 @@
 .shelves-canvas .btn-sm {
     padding: 0.4rem 0.8rem;
     font-size: 0.8rem;
+}
+
+ @media (width <= 1024px) {
+  .shelves-canvas .toolbar-right {
+        flex-basis: 100%;
+        justify-content: flex-start;
+  }
 }
 
  @media (width <= 767px) {

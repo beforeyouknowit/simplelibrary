@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"math"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -330,6 +331,11 @@ func (s *HTTPServer) handleUpdateContainerDimensions(w http.ResponseWriter, r *h
 		Height        float64 `json:"height"`      // mm
 		Depth         float64 `json:"depth"`       // mm
 		Description   *string `json:"description"` // nil = keep existing
+		// Force + resolution apply to the shrink-overflow block (409): force
+		// acknowledges the overflow and resolution selects how it is resolved
+		// ("override" keeps the books flagged; "inbox" moves them to the Inbox).
+		Force      bool   `json:"force"`
+		Resolution string `json:"resolution"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		jsonResponse(w, 400, APIResponse{Success: false, Error: "invalid JSON"})
@@ -341,39 +347,108 @@ func (s *HTTPServer) handleUpdateContainerDimensions(w http.ResponseWriter, r *h
 		return
 	}
 
-	container, err := s.store.GetContainerByUUID(r.Context(), req.ContainerUUID)
+	ctx := r.Context()
+
+	c, err := s.store.GetContainerByUUID(ctx, req.ContainerUUID)
 	if err != nil {
 		jsonResponse(w, 404, APIResponse{Success: false, Error: "container not found"})
 		return
 	}
 
-	preW, preH := container.EffectiveWidthMM(), container.EffectiveHeightMM()
+	curW, curH := c.EffectiveWidthMM(), c.EffectiveHeightMM()
 
+	// Working copy with the new physical dimensions applied.
+	nc := *c
 	if req.Width > 0 {
-		container.Width = req.Width
+		nc.Width = req.Width
 	}
 	if req.Height > 0 {
-		container.Height = req.Height
+		nc.Height = req.Height
 	}
 	if req.Depth > 0 {
-		container.Depth = req.Depth
+		nc.Depth = req.Depth
 	}
 	if req.Description != nil {
-		container.Description = *req.Description
+		nc.Description = *req.Description
 	}
 
-	if err := s.store.UpdateContainer(r.Context(), container); err != nil {
+	// A canvas adjustment can never exceed the physical container: shrinking the
+	// physical leaves an oversized adjustment inverted (adjusted > physical), so
+	// clamp it back inside the (new) physical rect.
+	if nc.Width > 0 && nc.AdjustedWidthMM != nil && *nc.AdjustedWidthMM > nc.Width {
+		*nc.AdjustedWidthMM = nc.Width
+	}
+	if nc.Height > 0 && nc.AdjustedHeightMM != nil && *nc.AdjustedHeightMM > nc.Height {
+		*nc.AdjustedHeightMM = nc.Height
+	}
+	// The virtual rect's anchor must stay within the physical rect (its right/bottom
+	// edge at most at the physical edge: maxOffset = physical − effective size).
+	clampAdjustmentOffset(&nc.AdjustedXMM, nc.Width-nc.EffectiveWidthMM())
+	clampAdjustmentOffset(&nc.AdjustedYMM, nc.Height-nc.EffectiveHeightMM())
+
+	newW, newH := nc.EffectiveWidthMM(), nc.EffectiveHeightMM()
+
+	// A shrink beyond rounding tolerance triggers the overflow assessment — the
+	// same guard the canvas-position and reset endpoints carry.
+	const eps = 0.5 // mm
+	var overflow []models.Book
+	if newW < curW-eps || newH < curH-eps {
+		overflow, err = s.fitSvc.AssessShrinkOverflow(ctx, req.ContainerUUID, newW, newH)
+		if err != nil {
+			log.Printf("handleUpdateContainerDimensions: overflow assessment failed for %s: %v", req.ContainerUUID, err)
+			jsonResponse(w, 500, APIResponse{Success: false, Error: "could not verify the resize; no changes saved"})
+			return
+		}
+		if len(overflow) > 0 && !req.Force {
+			log.Printf("handleUpdateContainerDimensions: physical save of %s would overflow %d book(s); 409 (nothing persisted)", req.ContainerUUID, len(overflow))
+			jsonResponse(w, 409, APIResponse{Success: false,
+				Error: fmt.Sprintf("This resize no longer fits %d book(s) in the container", len(overflow)),
+				Data:  s.shrinkOverflowData(ctx, overflow, newW, newH, curW, curH)})
+			return
+		}
+	}
+
+	// Normalise: an adjustment that equals the physical on both axes with no
+	// offset is a no-op — persist null so the database, the canvas indicator and
+	// the status pill all agree there is no adjustment.
+	if nc.IsAdjusted() {
+		offX, offY := 0.0, 0.0
+		if nc.AdjustedXMM != nil {
+			offX = *nc.AdjustedXMM
+		}
+		if nc.AdjustedYMM != nil {
+			offY = *nc.AdjustedYMM
+		}
+		if math.Abs(nc.EffectiveWidthMM()-nc.Width) <= eps && math.Abs(nc.EffectiveHeightMM()-nc.Height) <= eps &&
+			math.Abs(offX) <= eps && math.Abs(offY) <= eps {
+			nc.AdjustedWidthMM = nil
+			nc.AdjustedHeightMM = nil
+			nc.AdjustedXMM = nil
+			nc.AdjustedYMM = nil
+		}
+	}
+
+	if err := s.store.UpdateContainer(ctx, &nc); err != nil {
 		log.Printf("handleUpdateContainerDimensions: failed to update container %s: %v", req.ContainerUUID, err)
 		jsonResponse(w, 500, APIResponse{Success: false, Error: "failed to update container"})
 		return
 	}
 
-	// A physical-dimension change alters the effective size for any axis without a
-	// canvas adjustment → sweep stale fit-override flags (best-effort; the change
-	// is already persisted).
-	const eps = 0.5
-	if postW, postH := container.EffectiveWidthMM(), container.EffectiveHeightMM(); postW < preW-eps || postW > preW+eps || postH < preH-eps || postH > preH+eps {
-		if n, err := s.fitSvc.ClearStaleFitOverrides(r.Context(), req.ContainerUUID); err != nil {
+	if req.Force && len(overflow) > 0 {
+		if err := s.resolveOverflowSet(ctx, overflow, req.Resolution); err != nil {
+			log.Printf("handleUpdateContainerDimensions: overflow resolution failed for %s: %v", req.ContainerUUID, err)
+			jsonResponse(w, 500, APIResponse{Success: false, Error: "the resize was saved, but resolving the overflow failed"})
+			return
+		}
+		if s.wsServer != nil {
+			s.wsServer.broadcastStats()
+		}
+	}
+
+	// The effective size changed → sweep stale fit-override flags (any book that
+	// fits again loses its flag). Best-effort; the change is already persisted.
+	if newW < curW-eps || newW > curW+eps || newH < curH-eps || newH > curH+eps {
+		if n, err := s.fitSvc.ClearStaleFitOverrides(ctx, req.ContainerUUID); err != nil {
 			log.Printf("handleUpdateContainerDimensions: stale-override sweep for %s: %v", req.ContainerUUID, err)
 		} else if n > 0 {
 			log.Printf("handleUpdateContainerDimensions: cleared %d stale fit-override flag(s) on %s", n, req.ContainerUUID)
@@ -383,7 +458,29 @@ func (s *HTTPServer) handleUpdateContainerDimensions(w http.ResponseWriter, r *h
 		}
 	}
 
-	jsonResponse(w, 200, APIResponse{Success: true, Data: container})
+	s.fitSvc.AttachUsage(ctx, []models.Container{nc})
+	jsonResponse(w, 200, APIResponse{Success: true, Data: &nc})
+}
+
+// clampAdjustmentOffset bounds a canvas-adjustment anchor (mm, relative to the
+// physical rect's top-left) to [0, maxOffset], so the virtual rect can't drift
+// outside the physical rect. A non-positive maxOffset clamps the anchor to 0.
+// Nil is a no-op (the rect is coincident with the physical one).
+func clampAdjustmentOffset(p **float64, maxOffset float64) {
+	if p == nil || *p == nil {
+		return
+	}
+	if maxOffset < 0 {
+		maxOffset = 0
+	}
+	v := **p
+	if v < 0 {
+		v = 0
+	}
+	if v > maxOffset {
+		v = maxOffset
+	}
+	*p = &v
 }
 
 // shelfPhotosDir is where shelf reference photos live (see /shelf-photos/ in

@@ -1,0 +1,338 @@
+.locate-page .locate-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.locate-page .locate-table thead th {
+  text-align: left;
+  padding: 0.75rem 1rem;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--color-text-muted);
+  border-bottom: 2px solid var(--color-border);
+}
+
+.locate-page .locate-table tbody td {
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--color-border);
+  vertical-align: middle;
+}
+
+.locate-page .col-cover--locate {
+  width: 50px;
+}
+
+.locate-page .col-title--locate {
+  min-width: 200px;
+  font-weight: 600;
+}
+
+.locate-page .col-author--locate {
+  min-width: 150px;
+}
+
+.locate-page .col-location--locate {
+  width: 120px;
+}
+
+.locate-page .col-actions--locate {
+  width: 240px;
+}
+
+.locate-page .locate-table--results .col-matched {
+  min-width: 110px;
+  max-width: 170px;
+}
+
+.locate-page .cover-thumb--locate {
+  width: 40px;
+  height: 60px;
+  object-fit: cover;
+}
+
+.locate-page .cover-placeholder--locate {
+  width: 40px;
+  height: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-bg-inset);
+  border-radius: 4px;
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
+}
+
+.locate-page .location-label--locate {
+  display: inline-block;
+  padding: 2px 8px;
+  background: var(--color-success-dim);
+  color: var(--color-success);
+  border-radius: 4px;
+  font-weight: 600;
+  font-size: 1rem;
+}
+
+.locate-page .location-unknown {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--color-warning);
+  font-size: 0.85rem;
+}
+
+.locate-page .warning-icon {
+  width: 16px;
+  height: 16px;
+  fill: currentcolor;
+  flex-shrink: 0;
+}
+
+.locate-page .no-locate {
+  color: var(--color-text-subtle);
+}
+
+.locate-page .locate-icon-inline {
+  flex-shrink: 0;
+}
+
+.locate-page .matched-badge {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  width: fit-content;
+  max-width: 150px;
+  margin: 1px 2px 1px 0;
+  padding: 1px 7px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  line-height: 1.3;
+  border-radius: 11px;
+  background: var(--color-bg-inset);
+  border: 1px solid var(--color-border-strong);
+  color: var(--color-text-muted);
+  white-space: normal;
+}
+
+.locate-page .locate-btn--locate,
+.locate-page .book-details-btn--locate {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 2.25rem;
+  min-width: 7rem;
+  padding: 0 12px;
+  box-sizing: border-box;
+}
+
+.locate-page .locate-btn--locate {
+  background: transparent;
+  border: 1px solid var(--color-accent-locate);
+  border-radius: 6px;
+  color: var(--color-accent-locate);
+  cursor: pointer;
+  font-family: 'Inter Display', sans-serif;
+  font-size: 0.85rem;
+  font-weight: 600;
+  transition: all 0.2s ease;
+  gap: 6px;
+}
+
+.locate-page .locate-btn--locate:hover {
+  background: var(--color-accent-locate);
+  color: var(--color-white);
+}
+
+.locate-page .book-details-btn--locate {
+  background: transparent;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 6px;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  font-size: 0.85rem;
+  font-weight: 600;
+  transition: all 0.2s ease;
+  gap: 6px;
+}
+
+.locate-page .book-details-btn--locate:hover {
+  color: var(--color-text);
+  border-color: var(--color-text-muted);
+}
+
+.locate-page .actions-row--locate {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.locate-page .locate-table tbody .row-cell-clickable {
+  cursor: pointer;
+}
+
+.locate-page .locate-table tbody tr:hover td {
+  background: var(--color-bg-hover);
+}
+
+.locate-page .locate-table thead th.sortable {
+  cursor: pointer;
+  user-select: none;
+}
+
+.locate-page .locate-table thead th.sortable:hover {
+  color: var(--color-text);
+}
+
+.locate-page .locate-table thead th.sort-active {
+  color: var(--color-text);
+}
+
+.locate-page .results-note {
+  margin-bottom: 0.75rem;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.85rem;
+  color: var(--color-warning);
+  background: var(--color-bg-inset);
+  border-radius: 6px;
+}
+
+.locate-page .results-pagination {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.25rem;
+  flex-wrap: wrap;
+  background: var(--color-bg-inset);
+  border-radius: 8px;
+  padding: 0.25rem;
+  width: fit-content;
+  margin: 1rem auto 0;
+}
+
+.locate-page .results-pagination .toggle-btn {
+  border: none;
+  border-radius: 6px;
+  padding: 0.4rem 0.75rem;
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  background: transparent;
+  transition: all 0.2s;
+}
+
+.locate-page .results-pagination .toggle-btn:hover {
+  background: var(--color-bg-hover);
+  color: var(--color-text);
+}
+
+.locate-page .results-pagination .toggle-btn.active {
+  background: var(--color-bg-surface);
+  color: var(--color-secondary);
+  box-shadow: var(--shadow-sm);
+}
+
+.locate-page .results-pagination .toggle-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.locate-page .results-pagination .toggle-btn:disabled:hover {
+  background: transparent;
+  color: var(--color-text-muted);
+}
+
+.locate-page .results-pagination .page-indicator {
+  color: var(--color-text-muted);
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+  padding: 0 0.5rem;
+  white-space: nowrap;
+}
+
+/* Mobile card layout */
+@media (width <= 600px) {
+  .locate-page .locate-table {
+    display: block;
+  }
+
+  .locate-page .locate-table thead {
+    display: none;
+  }
+
+  .locate-page .locate-table tbody {
+    display: block;
+  }
+
+  .locate-page .locate-table tr {
+    display: block;
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .locate-page .locate-table td {
+    display: block;
+    padding: 0.25rem 0;
+    border-bottom: none;
+  }
+
+  .locate-page .btn-text-mobile--locate {
+    display: inline;
+  }
+
+  .locate-page .btn-text-desktop {
+    display: none;
+  }
+}
+
+/* Tablet portrait: fit the table without horizontal scroll */
+@media (width <= 1024px) and (width > 600px) {
+  .locate-page .actions-row--locate {
+    flex-direction: column;
+    align-items: stretch;
+    white-space: normal;
+    gap: 4px;
+  }
+
+  .locate-page .locate-btn--locate,
+  .locate-page .book-details-btn--locate {
+    width: 100%;
+  }
+
+  .locate-page .col-title--locate {
+    min-width: 100px;
+  }
+
+  .locate-page .col-author--locate {
+    min-width: 70px;
+  }
+
+  .locate-page .locate-table--results .col-matched {
+    min-width: 70px;
+    max-width: 120px;
+  }
+
+  .locate-page .matched-badge {
+    max-width: 100px;
+  }
+
+  .locate-page .col-location--locate {
+    width: 70px;
+  }
+
+  .locate-page .locate-table tbody td,
+  .locate-page .locate-table thead th {
+    padding-left: 0.5rem;
+    padding-right: 0.5rem;
+  }
+
+  .locate-page .btn-text-desktop {
+    display: none;
+  }
+
+  .locate-page .btn-text-mobile {
+    display: inline;
+  }
+}

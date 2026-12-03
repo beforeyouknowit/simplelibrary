@@ -8,6 +8,8 @@ import {
   adjustedSpineFill,
   neutralSpineFill,
   spinePalette,
+  spineOutline,
+  SPINE_OUTLINE_WIDTH,
   spineStatusFill,
   statusColoursFromSettings,
   heldStatusFill,
@@ -252,5 +254,29 @@ describe('statusBandGeometry', () => {
     expect(g.x).toBe(2);
     expect(g.width).toBe(1);
     expect(g.cornerRadius).toBe(0.5);
+  });
+});
+
+describe('spineOutline', () => {
+  it('uses a constant 0.5px, non-scaling stroke', () => {
+    const o = spineOutline('light');
+    expect(o.strokeWidth).toBe(SPINE_OUTLINE_WIDTH);
+    expect(o.strokeWidth).toBe(0.5);
+    expect(o.strokeScaleEnabled).toBe(false);
+  });
+
+  it('is a dark low-alpha stroke in the light scheme', () => {
+    expect(spineOutline('light').stroke).toBe('rgba(15, 23, 42, 0.45)');
+  });
+
+  it('is a light low-alpha stroke in the dark scheme', () => {
+    expect(spineOutline('dark').stroke).toBe('rgba(255, 255, 255, 0.25)');
+  });
+
+  it('defaults to the active colour scheme', () => {
+    document.documentElement.dataset.theme = 'light';
+    expect(spineOutline().stroke).toBe('rgba(15, 23, 42, 0.45)');
+    document.documentElement.dataset.theme = 'dark';
+    expect(spineOutline().stroke).toBe('rgba(255, 255, 255, 0.25)');
   });
 });

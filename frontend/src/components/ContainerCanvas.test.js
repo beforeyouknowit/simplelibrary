@@ -2268,8 +2268,8 @@ describe('ContainerCanvas', () => {
       // [y-w, y] around the origin, so the origin must sit at the rect
       // centre + half extents for the band to be centred on the rect.
       // (The Konva mock reports no measured height; the component falls
-      // back to BOOK_FONT_SIZE — keep the 20 in sync with the component.)
-      const lineH = text.height() || 20;
+      // back to BOOK_FONT_SIZE — keep the 16 in sync with the component.)
+      const lineH = text.height() || 16;
       expect(text.x()).toBeCloseTo(rect.x() + rect.width() / 2 - lineH / 2);
       // Shifted up TITLE_BAND_CLEAR_PX (keep the 8 in sync with the
       // component) so the bottom edge clears the reserved status band.

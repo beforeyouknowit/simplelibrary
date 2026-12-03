@@ -11,18 +11,15 @@
     updateLEDMapping,
     deleteLEDMapping,
     updateContainerDimensions,
-    updateCanvasPosition,
-    updateContainerResetAdjusted,
-    listContainers,
-    locateContainer,
-    configureContainer
+    locateContainer
   } from '../lib/api.js';
   import LEDStripWizard from './LEDStripWizard.svelte';
   import ContainerCanvas from './ContainerCanvas.svelte';
   import EditLEDStripModal from './EditLEDStripModal.svelte';
   import BookModal from './BookModal.svelte';
+  import ContainerSettings from './container-details/ContainerSettings.svelte';
+  import LEDSettings from './container-details/LEDSettings.svelte';
   import { trapFocus } from '../lib/focus-trap.js';
-  import { wledControllerStatus } from '../lib/stores.js';
 
   // containers — the parent's full container list (ShelvesCanvas passes
   // its own `containers` prop). Used only for the auto-switch below: when
@@ -333,368 +330,11 @@
   }
 
   // --- Space / fit panel: effective (canvas-adjusted) dimensions ---
-  // Physical size is edited via the click-to-edit overlay; the *effective* size
-  // (canvas-adjusted, falling back to physical) is what the fit-check uses. These
-  // inputs set the adjusted size here, and "Reset adjusted to physical" clears it (the
-  // Shelves canvas does the same thing when you drag-resize a container).
+  // The Adjusted-row inputs live in the ContainerSettings child; the
+  // parent keeps the pending values here (bound into the child) so the
+  // canvas' drag/resize commits below can push them through.
   let adjW = $state('');
   let adjH = $state('');
-  let savingAdjusted = $state(false);
-
-  // Shrink-overflow warning (the backend's 409): the requested resize/reset
-  // would no longer fit the container's resident books. Nothing was persisted,
-  // so the user chooses: Override (keep + flag the books), Move to Inbox
-  // (keep + un-locate the books), or Undo (dismiss; nothing changes).
-  // `data` is the server's 409 payload (overflow_books + dimensions).
-  let overflowWarning = $state(null);
-  let resolvingOverflow = $state(false);
-
-  // Physical-size inputs (top row of the Size section). The click-to-edit
-  // overlay on the canvas edits the same values; both stay in sync through
-  // the $effect below and the in-place container mutation after each save.
-  let physWInput = $state('');
-  let physHInput = $state('');
-  let physDInput = $state('');
-  let savingPhysical = $state(false);
-
-  function effW() { return container?.adjusted_width_mm ?? container?.width ?? 0; }
-  function effH() { return container?.adjusted_height_mm ?? container?.height ?? 0; }
-  function isAdjusted() {
-    if (!container) return false;
-    return (container.adjusted_width_mm != null && container.adjusted_width_mm > 0) ||
-      (container.adjusted_height_mm != null && container.adjusted_height_mm > 0);
-  }
-  // The last PERSISTED adjusted values (the dirty-check baseline). A canvas
-  // drag/resize mutates the shared container in place WITHOUT persisting:
-  // both canvas edits and typed values are an unsaved "dirty" state, so
-  // comparing against the container's live values would never go
-  // dirty on a drag. null = "no adjustment" (the effective fallback is the
-  // physical size).
-  let savedAdjW = $state(null);
-  let savedAdjH = $state(null);
-  let savedAdjX = $state(null);
-  let savedAdjY = $state(null);
-
-  // The baseline's effective values (a null adjustment falls back to physical).
-  function savedEffW() {
-    if (!container) return 0;
-    return savedAdjW ?? container.width ?? 0;
-  }
-  function savedEffH() {
-    if (!container) return 0;
-    return savedAdjH ?? container.height ?? 0;
-  }
-  // "Dirty" = the pending values (the inputs, which the $effect / canvas
-  // commit keep in sync) differ (beyond a 0.5 mm rounding tolerance) from the
-  // last saved values. Drives the Save button's green confirm-action fill.
-  function adjustedDirty() {
-    if (!container) return false;
-    const w = parseFloat(adjW);
-    const h = parseFloat(adjH);
-    return (
-      (isFinite(w) && Math.abs(w - savedEffW()) > 0.5) ||
-      (isFinite(h) && Math.abs(h - savedEffH()) > 0.5)
-    );
-  }
-  function fmtMM(v) {
-    const n = Number(v);
-    return isFinite(n) ? `${Math.round(n)}` : '0';
-  }
-
-  // Keep the inputs AND the dirty-check baseline in sync when the container
-  // object is (re)supplied — covers opening the modal, a parent data refresh,
-  // and reloads. In-place mutations (canvas commits, saves, resets) are handled
-  // explicitly in their own handlers, since they don't re-run this effect.
-  $effect(() => {
-    const c = container;
-    if (!c) return;
-    adjW = String(effW() ?? '');
-    adjH = String(effH() ?? '');
-    physWInput = String(c.width ?? '');
-    physHInput = String(c.height ?? '');
-    physDInput = String(c.depth ?? '');
-    savedAdjW = c.adjusted_width_mm ?? null;
-    savedAdjH = c.adjusted_height_mm ?? null;
-    savedAdjX = c.adjusted_x_mm ?? null;
-    savedAdjY = c.adjusted_y_mm ?? null;
-  });
-
-  // --- Delete Span ---
-  // The [Delete Span] button (after [Save adjusted dimensions]) appears when
-  // the inspected container is PART of a span: either the ORIGIN (span > 1×1)
-  // or an ABSORBED cell (a spanned_by pointer). Clicking reconfigures the
-  // ORIGIN to 1×1; the backend's span-coverage resolution then releases
-  // every absorbed cell (ignored off, pointer cleared) and re-derives the
-  // origin's size to the single cell — the default non-spanned state.
-  const spanRows = $derived(container ? Math.max(1, Number(container.span_rows) || 1) : 1);
-  const spanCols = $derived(container ? Math.max(1, Number(container.span_cols) || 1) : 1);
-  const isSpanOrigin = $derived(spanRows > 1 || spanCols > 1);
-  const isSpanAbsorbed = $derived(!!(container && container.spanned_by));
-  const partOfSpan = $derived(isSpanOrigin || isSpanAbsorbed);
-  let deletingSpan = $state(false);
-
-  async function deleteSpan() {
-    if (!container || deletingSpan) return;
-    // Compute from the raw fields: $derived reads inside a plain function are
-    // not reactively unwrapped, and this handler must decide per click.
-    const sr = Math.max(1, Number(container.span_rows) || 1);
-    const sc = Math.max(1, Number(container.span_cols) || 1);
-    const origin = sr > 1 || sc > 1;
-    if (!origin && !container.spanned_by) return;
-    // Inspecting an absorbed cell: the span belongs to its origin — target that.
-    const targetUUID = origin ? container.container_uuid : container.spanned_by;
-    if (!targetUUID) return;
-    deletingSpan = true;
-    try {
-      const result = await configureContainer({
-        container_uuid: targetUUID,
-        span_rows: 1,
-        span_cols: 1,
-      });
-      if (result?.success) {
-        const updated = result.data?.container;
-        if (origin) {
-          // Reflect the un-merge on the shared object (the parent refresh
-          // below replaces it with the canonical values).
-          if (container.container_uuid === updated?.container_uuid) {
-            container.span_rows = 1;
-            container.span_cols = 1;
-            container.spanned_by = '';
-            if (updated?.width > 0) container.width = updated.width;
-            if (updated?.height > 0) container.height = updated.height;
-          }
-        } else {
-          // The inspected absorbed cell is released by the coverage resolution.
-          container.spanned_by = '';
-          container.ignored = false;
-        }
-        refreshUsage();
-        onDataChanged(); // parent re-load: released siblings, canvas subdivision, flags
-        canvasRef?.refreshContainer?.();
-      } else {
-        alert('Sorry, the span could not be deleted: ' + (result?.error || 'Unknown error'));
-      }
-    } catch (err) {
-      console.error('Sorry, the span could not be deleted:', err);
-      alert('Sorry, the span could not be deleted.');
-    } finally {
-      deletingSpan = false;
-    }
-  }
-
-  async function saveAdjusted() {
-    if (!container || savingAdjusted) return;
-    const w = parseFloat(adjW);
-    const h = parseFloat(adjH);
-    if (!isFinite(w) || w <= 0 || !isFinite(h) || h <= 0) return;
-    savingAdjusted = true;
-    try {
-      // The inputs are the pending W/H. The canvas may also carry a pending
-      // reposition (the drag mutated adjusted_x/y in place): include it only
-      // when it changed since the last save — an omitted field keeps the saved
-      // value, while an explicit null would clear it.
-      const fields = { adjustedWidthMM: w, adjustedHeightMM: h };
-      if (Math.abs((container.adjusted_x_mm ?? 0) - (savedAdjX ?? 0)) > 0.5) {
-        fields.adjustedXMM = container.adjusted_x_mm ?? 0;
-      }
-      if (Math.abs((container.adjusted_y_mm ?? 0) - (savedAdjY ?? 0)) > 0.5) {
-        fields.adjustedYMM = container.adjusted_y_mm ?? 0;
-      }
-      const result = await updateCanvasPosition(
-        container.container_uuid,
-        container.canvas_x ?? 0,
-        container.canvas_y ?? 0,
-        container.canvas_w ?? 0,
-        container.canvas_h ?? 0,
-        fields
-      );
-      if (result?.success) {
-        container.adjusted_width_mm = w;
-        container.adjusted_height_mm = h;
-        savedAdjW = w;
-        savedAdjH = h;
-        savedAdjX = container.adjusted_x_mm ?? null;
-        savedAdjY = container.adjusted_y_mm ?? null;
-        if (result.data?.usage) container.usage = result.data.usage;
-      } else if (result?.status === 409) {
-        // The shrink would strand resident books: the backend persisted
-        // nothing — show the warning and let the user resolve it.
-        overflowWarning = { kind: 'save', w, h, data: result.data || {} };
-      } else {
-        alert('Sorry, container size failed to save: ' + (result?.error || 'Unknown error'));
-      }
-    } catch (err) {
-      console.error('Sorry, container size failed to save:', err);
-      alert('Sorry, container size failed to save.');
-    } finally {
-      savingAdjusted = false;
-      canvasRef?.refreshContainer?.();
-    }
-  }
-
-  async function resetAdjusted() {
-    if (!container || savingAdjusted) return;
-    savingAdjusted = true;
-    try {
-      const result = await updateContainerResetAdjusted(container.container_uuid);
-      if (result?.success) {
-        container.adjusted_width_mm = null;
-        container.adjusted_height_mm = null;
-        container.adjusted_x_mm = null;
-        container.adjusted_y_mm = null;
-        // Reset is persisted immediately, so the baseline clears and the
-        // inputs re-sync to the physical sizes (in-place mutations don't
-        // re-run the $effect).
-        savedAdjW = null;
-        savedAdjH = null;
-        savedAdjX = null;
-        savedAdjY = null;
-        adjW = String(container.width ?? '');
-        adjH = String(container.height ?? '');
-        if (result.data?.usage) container.usage = result.data.usage;
-      } else if (result?.status === 409) {
-        // Resetting to physical shrinks the container and would strand
-        // books: nothing persisted — show the warning for resolution.
-        overflowWarning = { kind: 'reset', data: result.data || {} };
-      } else {
-        alert('Sorry, container size failed to reset: ' + (result?.error || 'Unknown error'));
-      }
-    } catch (err) {
-      console.error('Sorry, container size failed to reset:', err);
-      alert('Sorry container size failed to reset.');
-    } finally {
-      savingAdjusted = false;
-      canvasRef?.refreshContainer?.();
-    }
-  }
-
-  // Re-send the blocked resize/reset with force + the user's chosen resolution.
-  async function resolveOverflow(resolution) {
-    if (!container || !overflowWarning || resolvingOverflow) return;
-    resolvingOverflow = true;
-    try {
-      let result;
-      if (overflowWarning.kind === 'save') {
-        result = await updateCanvasPosition(
-          container.container_uuid,
-          container.canvas_x ?? 0,
-          container.canvas_y ?? 0,
-          container.canvas_w ?? 0,
-          container.canvas_h ?? 0,
-          {
-            adjustedWidthMM: overflowWarning.w,
-            adjustedHeightMM: overflowWarning.h,
-            force: true,
-            resolution,
-          }
-        );
-        if (result?.success) {
-          container.adjusted_width_mm = overflowWarning.w;
-          container.adjusted_height_mm = overflowWarning.h;
-          savedAdjW = overflowWarning.w;
-          savedAdjH = overflowWarning.h;
-          adjW = String(overflowWarning.w);
-          adjH = String(overflowWarning.h);
-          if (result.data?.usage) container.usage = result.data.usage;
-        } else if (result?.status === 409) {
-          // State changed meanwhile (books moved) — re-arm with fresh data.
-          overflowWarning = { ...overflowWarning, data: result.data || {} };
-          return;
-        } else {
-          alert('Sorry, the resize failed to apply: ' + (result?.error || 'Unknown error'));
-          return;
-        }
-      } else {
-        result = await updateContainerResetAdjusted(container.container_uuid, {
-          force: true,
-          resolution,
-        });
-        if (result?.success) {
-          container.adjusted_width_mm = null;
-          container.adjusted_height_mm = null;
-          container.adjusted_x_mm = null;
-          container.adjusted_y_mm = null;
-          savedAdjW = null;
-          savedAdjH = null;
-          savedAdjX = null;
-          savedAdjY = null;
-          adjW = String(container.width ?? '');
-          adjH = String(container.height ?? '');
-          if (result.data?.usage) container.usage = result.data.usage;
-        } else if (result?.status === 409) {
-          overflowWarning = { ...overflowWarning, data: result.data || {} };
-          return;
-        } else {
-          alert('Sorry, container size failed to reset: ' + (result?.error || 'Unknown error'));
-          return;
-        }
-      }
-      overflowWarning = null;
-      // Pick up the flagged / moved books in the book list + canvas below.
-      await loadData();
-      canvasRef?.refreshContainer?.();
-    } catch (err) {
-      console.error('Sorry, overflow failed to resolve:', err);
-      alert('Sorry, the change failed to apply. Nothing was saved.');
-    } finally {
-      resolvingOverflow = false;
-    }
-  }
-
-  // The 409 persisted nothing — undo simply dismisses the warning; the inputs
-  // keep whatever the user typed.
-  function undoOverflow() {
-    overflowWarning = null;
-  }
-
-  // Save the physical (top-row) dimensions. Unlike the adjusted row this
-  // writes the container's real size (same endpoint as the canvas overlay);
-  // an active canvas adjustment is left untouched.
-  async function savePhysical() {
-    if (!container || savingPhysical) return;
-    const w = parseFloat(physWInput);
-    const h = parseFloat(physHInput);
-    const d = parseFloat(physDInput);
-    if (!isFinite(w) || w <= 0 || !isFinite(h) || h <= 0 || !isFinite(d) || d <= 0) return;
-    savingPhysical = true;
-    try {
-      const result = await updateContainerDimensions({
-        container_uuid: container.container_uuid,
-        width: w,
-        height: h,
-        depth: d,
-      });
-      if (result?.success) {
-        container.width = w;
-        container.height = h;
-        container.depth = d;
-        refreshUsage();
-      } else {
-        alert('Sorry, the physical size failed to save: ' + (result?.error || 'Unknown error'));
-      }
-    } catch (err) {
-      console.error('Sorry, the physical size failed to save:', err);
-      alert('Sorry, the physical size failed to save.');
-    } finally {
-      savingPhysical = false;
-      canvasRef?.refreshContainer?.();
-    }
-  }
-
-  // The dimensions endpoint doesn't return the transient usage summary; pull
-  // it from the container list so the readout below stays accurate.
-  async function refreshUsage() {
-    if (!container) return;
-    try {
-      const r = await listContainers();
-      if (r.success) {
-        const match = (r.data || []).find(c => c.container_uuid === container.container_uuid);
-        if (match?.usage) container.usage = match.usage;
-      }
-    } catch (err) {
-      console.error('Sorry, container usage failed to refresh:', err);
-    }
-  }
 
   // --- ContainerCanvas: virtual rect editing (drag / resize on the canvas) ---
   // The canvas component instance, for its public refreshContainer() method
@@ -863,57 +503,6 @@
     }
   }
 
-  // Get controller name by UUID
-  function getControllerName(uuid) {
-    const ctrl = controllers.find(c => c.controller_uuid === uuid);
-    return ctrl ? ctrl.name : 'Unknown Controller';
-  }
-
-  // Every strip's controller must be connected for the mappings list's
-  // left-edge highlight to be green. The live store (kept current by App
-  // from the backend's wled_controller_status channel) wins; the `connected`
-  // flag on the listed controllers is the fallback until the first snapshot
-  // lands. An unknown / missing controller counts as not connected.
-  function stripControllersConnected() {
-    if (ledMappings.length === 0) return true;
-    const live = $wledControllerStatus;
-    return ledMappings.every((m) => {
-      if (!m.controller_uuid) return false;
-      if (m.controller_uuid in live) return live[m.controller_uuid];
-      const ctrl = controllers.find((c) => c.controller_uuid === m.controller_uuid);
-      return !!ctrl?.connected;
-    });
-  }
-
-  // Format position label for display
-  function formatPosition(mapping) {
-    return mapping.position || 'Custom';
-  }
-
-  // Calculate pixel density for a mapping
-  function calculatePixelDensity(mapping) {
-    const pixelCount = mapping.pixel_end - mapping.pixel_start + 1;
-    // Use container dimensions to estimate edge length
-    const edgeLength = getEdgeLength(mapping.position || 'custom');
-    if (edgeLength > 0) {
-      return Math.round((pixelCount / edgeLength) * 1000); // pixels per meter
-    }
-    return pixelCount;
-  }
-
-  function getEdgeLength(position) {
-    switch (position) {
-      case 'top':
-      case 'bottom':
-        return container.width || 300;
-      case 'left':
-      case 'right':
-        return container.height || 200;
-      default:
-        return 0; // Custom position, unknown length
-    }
-  }
-
   // Handle keyboard events (Escape to close)
   function handleKeydown(e) {
     // While a field input is open, Escape cancels the input (handled in the
@@ -954,7 +543,16 @@
 
     <!-- Header -->
     <div class="modal-header modal-header--container-details-modal">
-      <h3>Library Container: {container?.display_label || 'Container'}</h3>
+      <div class="modal-header-text modal-header-text--container-details-modal">
+        <h3>Library Container: {container?.display_label || 'Container'}</h3>
+        {#if container?.usage}
+          <div class="space-usage">
+            {container.usage.book_count} book{container.usage.book_count === 1 ? '' : 's'} in this container
+            · {Math.round(container.usage.used_width_mm)}mm reserved
+            · {Math.round(container.usage.available_width_mm)}mm free of {Math.round(container.usage.effective_width_mm)}mm
+          </div>
+        {/if}
+      </div>
       <button class="close-btn close-btn--container-details-modal" aria-label="Close" onclick={onClose}><MaskedIcon name="close" size="1em" /></button>
     </div>
 
@@ -1040,119 +638,24 @@
                "Need help?" idiom (top divider line, plain summary, no card). -->
           {#if container}
             <div class="settings-accordion">
-              <details class="accordion-section">
-                <summary>Container Settings</summary>
-              <div class="space-section">
-                <span class="space-label">Physical</span>
-                <div class="space-row">
-                  <input type="number" min="1" class="space-input" bind:value={physWInput} aria-label="Physical width in millimetres" />
-                  <span class="space-axis" aria-hidden="true">W</span>
-                  <span class="space-sep" aria-hidden="true">×</span>
-                  <input type="number" min="1" class="space-input" bind:value={physHInput} aria-label="Physical height in millimetres" />
-                  <span class="space-axis" aria-hidden="true">H</span>
-                  <span class="space-sep" aria-hidden="true">×</span>
-                  <input type="number" min="1" class="space-input" bind:value={physDInput} aria-label="Physical depth in millimetres" />
-                  <span class="space-axis" aria-hidden="true">D</span>
-                  <span class="space-unit">in mm (PHYSICAL)</span>
-                </div>
-              </div>
-              <div class="space-section">
-                <span class="space-label">Adjusted (virtual)</span>
-                <div class="space-row">
-                  <input type="number" min="1" class="space-input" bind:value={adjW} aria-label="Adjusted width in millimetres" />
-                  <span class="space-axis" aria-hidden="true">W</span>
-                  <span class="space-sep" aria-hidden="true">×</span>
-                  <input type="number" min="1" class="space-input" bind:value={adjH} aria-label="Adjusted height in millimetres" />
-                  <span class="space-axis" aria-hidden="true">H</span>
-                  <span class="space-unit">in mm</span>
-                  {#if isAdjusted()}
-                    <span class="space-tag adjusted">adjusted</span>
-                  {:else}
-                    <span class="space-tag">physical</span>
-                  {/if}
-                </div>
-              </div>
-              <div class="space-buttons">
-                <button class="btn btn--container-details-modal btn-secondary btn-secondary--container-details-modal btn-small" onclick={savePhysical} disabled={savingPhysical}>
-                  {savingPhysical ? 'Saving…' : 'Save physical dimensions'}
-                </button>
-                {#if isAdjusted()}
-                  <button class="btn btn--container-details-modal btn-ghost btn-ghost--container-details-modal btn-small" onclick={resetAdjusted} disabled={savingAdjusted}>
-                    Reset adjusted to physical
-                  </button>
-                {/if}
-                <button
-                  class="btn btn--container-details-modal btn-small"
-                  class:btn-primary={adjustedDirty()} class:btn-primary--container-details-modal={adjustedDirty()}
-                  class:btn-secondary={!adjustedDirty()} class:btn-secondary--container-details-modal={!adjustedDirty()}
-                  title={adjustedDirty() ? 'Save the adjusted dimensions' : 'Matches the last saved dimensions'}
-                  onclick={saveAdjusted}
-                  disabled={savingAdjusted}
-                >
-                  {savingAdjusted ? 'Saving…' : 'Save adjusted dimensions'}
-                </button>
-                {#if partOfSpan}
-                  <button
-                    class="btn btn--container-details-modal btn-ghost btn-ghost--container-details-modal btn-small"
-                    title="Delete this span — the merged cells become individual containers again"
-                    onclick={deleteSpan}
-                    disabled={deletingSpan}
-                  >
-                    {deletingSpan ? 'Deleting…' : 'Delete Span'}
-                  </button>
-                {/if}
-              </div>
-              {#if container.usage}
-                <div class="space-usage">
-                  {container.usage.book_count} book{container.usage.book_count === 1 ? '' : 's'} in this container
-                  · {fmtMM(container.usage.used_width_mm)}mm reserved
-                  · {fmtMM(container.usage.available_width_mm)}mm free of {fmtMM(container.usage.effective_width_mm)}mm
-                </div>
-              {/if}
-                </details>
+              <ContainerSettings
+                bind:container
+                bind:adjW
+                bind:adjH
+                onDataChanged={onDataChanged}
+                onLoadData={loadData}
+                canvasRef={canvasRef}
+              />
 
-                <!-- LED Settings (collapsed accordion section) -->
-                <details class="accordion-section">
-                  <summary>LED Settings</summary>
-                  <div class="wled-grid-inner">
-
-          <div class="wled-grid">
-            <div class="led-mappings-list"
-                 class:led-edge-ok={ledMappings.length > 0 && stripControllersConnected()}
-                 class:led-edge-down={ledMappings.length > 0 && !stripControllersConnected()}>
-              {#if ledMappings.length > 0}
-                {#each ledMappings as mapping (mapping.mapping_uuid)}
-                  <div class="led-mapping-card">
-                    <div class="mapping-header">
-                      <span class="controller-name">{getControllerName(mapping.controller_uuid)}</span>
-                      <span class="pixel-range">Pixels {mapping.pixel_start}–{mapping.pixel_end}</span>
-                      <button
-                        class="mapping-edit-btn"
-                        title="Edit this strip"
-                        aria-label="Edit this strip"
-                        onclick={() => openEditStrip(mapping)}
-                      >
-                        <MaskedIcon name="scroll-all" size="1em" />
-                      </button>
-                    </div>
-                    <div class="mapping-details">
-                      <span class="position-label">{formatPosition(mapping)}</span>
-                      <span class="pixel-density">
-                        {mapping.pixel_end - mapping.pixel_start + 1} pixels
-                        · ~{calculatePixelDensity(mapping)}px/m
-                      </span>
-                    </div>
-                  </div>
-                {/each}
-              {:else}
-                <p class="empty-state empty-state--container-details-modal">No LED strips configured for this container.</p>
-              {/if}
-            </div>
-            <button class="btn btn--container-details-modal btn-primary btn-primary--container-details-modal wled-grid-add" onclick={openWizard}>+ Add LED Strip</button>
-            <button class="btn btn--container-details-modal btn-secondary btn-secondary--container-details-modal wled-grid-locate" onclick={handleLocateContainer}>Locate This Container</button>
-          </div>
-              </div>
-            </details>
+                <!-- LED Settings (the mappings list + Add / Locate buttons) -->
+              <LEDSettings
+                {container}
+                {ledMappings}
+                {controllers}
+                onOpenWizard={openWizard}
+                onLocate={handleLocateContainer}
+                onEditRequest={openEditStrip}
+              />
 
                 <details class="accordion-section">
                   <summary>Need help? In SimpleLibrary…</summary>
@@ -1255,56 +758,6 @@
       />
     {/if}
 
-    <!-- Shrink-overflow warning (the backend's 409): the resize/reset would
-         strand resident books; nothing was persisted until the user resolves. -->
-    {#if overflowWarning}
-      <div class="overflow-overlay" role="presentation" onclick={undoOverflow}>
-        <div class="overflow-dialog" role="dialog" aria-modal="true" onclick={(e) => e.stopPropagation()}>
-          <h3>&#9888; Not enough space for the books</h3>
-          <p class="overflow-message">
-            {#if overflowWarning.kind === 'reset'}
-              Resetting to the physical size
-            {:else}
-              This resize
-            {/if}
-            no longer fits {overflowWarning.data?.overflow_books?.length ?? 0} book(s) in
-            <strong>{container.display_label || 'this container'}</strong>.
-          </p>
-          {#if overflowWarning.data?.overflow_books?.length}
-            <ul class="overflow-book-list">
-              {#each overflowWarning.data.overflow_books as b (b.book_uuid)}
-                <li>
-                  <span class="overflow-book-title">{b.title || 'Unknown title'}</span>
-                  <span class="overflow-book-dims">
-                    {Math.round(b.spine_length || 0)}&times;{Math.round(b.spine_width || 0)}&times;{Math.round(b.spine_depth || 0)} mm
-                  </span>
-                </li>
-              {/each}
-            </ul>
-          {/if}
-          <p class="overflow-hint">
-            {#if overflowWarning.kind === 'reset'}
-              "Move to Inbox" applies the reset and un-locates the listed books; "Override" applies the reset and flags them as oversized.
-            {:else}
-              "Move to Inbox" applies the resize and un-locates the listed books; "Override" applies the resize and flags them as oversized.
-            {/if}
-          </p>
-          <div class="overflow-actions">
-            <button class="overflow-btn" onclick={undoOverflow} disabled={resolvingOverflow}>
-              {overflowWarning.kind === 'reset' ? 'Undo Reset' : 'Undo Resize'}
-            </button>
-            <button class="overflow-btn warn" onclick={() => resolveOverflow('inbox')} disabled={resolvingOverflow}>
-              {#if resolvingOverflow}<span class="overflow-spinner"></span>{/if}
-              Move to Inbox
-            </button>
-            <button class="overflow-btn danger" onclick={() => resolveOverflow('override')} disabled={resolvingOverflow}>
-              {#if resolvingOverflow}<span class="overflow-spinner"></span>{/if}
-              Override
-            </button>
-          </div>
-        </div>
-      </div>
-    {/if}
   </div>
 </div>
 

@@ -794,7 +794,18 @@
 /* restored bem override (pre-consolidation form) */
 .modal-header--container-details-modal {
   padding: 1rem 1.5rem;
+}
 
+/* The heading + usage readout stack in a column so the usage line sits
+   directly below the label, left of the close button. */
+.modal-header-text--container-details-modal {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.modal-header-text--container-details-modal h3 {
+  margin: 0;
 }
 /* restored bem override (pre-consolidation form) */
 .close-btn--container-details-modal {

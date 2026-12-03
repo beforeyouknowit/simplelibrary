@@ -15,7 +15,7 @@
   import Locate from './views/Locate.svelte';
   import Settings from './views/Settings.svelte';
   import SetupWizard from './views/SetupWizard.svelte';
-  import SidebarButton from './components/SidebarButton.svelte';
+  import AppSidebar from './components/AppSidebar.svelte';
   import MaskedIcon from './components/icons/MaskedIcon.svelte';
   import ScanPromptModal from './components/ScanPromptModal.svelte';
   import BookModal from './components/BookModal.svelte';
@@ -425,135 +425,17 @@
 </script>
 
 <div class="app-layout">
-  <nav class="sidebar" class:collapsed={sidebarCollapsed}>
-    <!-- Logo (top) — both SVGs are single-colour, so they render through a
-         CSS mask + background fill (an <img> cannot be recoloured from CSS).
-         The fill is --color-text-heading, which flips with the theme — the
-         fixed white fill was invisible on the light palette's sidebar. -->
-    <a href="/" class="logo">
-      {#if sidebarCollapsed}
-        <span class="logo-svg logo-svg--collapsed" role="img" aria-label="Simple Library"></span>
-      {:else}
-        <span class="logo-svg logo-svg--expanded" role="img" aria-label="The Simple Library with LED Navigation"></span>
-      {/if}
-    </a>
-
-    <!-- Navigation Buttons (middle, flex: 1) -->
-    <div class="nav-buttons nav-buttons--app" class:nav-collapsed={buttonCollapsed}>
-      <SidebarButton
-        label="Dashboard"
-        iconName="dashboard"
-        active={currentView === 'dashboard'}
-        collapsed={buttonCollapsed}
-        gradientTop="#bf00bf"
-        gradientBottom="#550080"
-        onClick={handleNavClick}
-      />
-      <SidebarButton
-        label="My Library"
-        iconName="library"
-        active={currentView === 'books'}
-        collapsed={buttonCollapsed}
-        gradientTop="#bf0000"
-        gradientBottom="#800000"
-        onClick={handleNavClick}
-      />
-      <SidebarButton
-        label="Shelves & LEDs"
-        iconName="books"
-        active={currentView === 'shelves'}
-        collapsed={buttonCollapsed}
-        gradientTop="#bf4000"
-        gradientBottom="#802b00"
-        onClick={handleNavClick}
-      />
-      <SidebarButton
-        label="Locate"
-        iconName="locate"
-        active={currentView === 'locate'}
-        collapsed={buttonCollapsed}
-        gradientTop="#bf9f00"
-        gradientBottom="#806a00"
-        onClick={handleNavClick}
-      />
-      <SidebarButton
-        label="Check Out"
-        iconName="checkout"
-        active={currentView === 'checkout'}
-        collapsed={buttonCollapsed}
-        gradientTop="#00bf34"
-        gradientBottom="#008022"
-        onClick={handleNavClick}
-      />
-      <SidebarButton
-        label="Inbox"
-        iconName="inbox"
-        active={currentView === 'inbox'}
-        collapsed={buttonCollapsed}
-        gradientTop="#4db8bf"
-        gradientBottom="#337b80"
-        onClick={handleNavClick}
-      />
-      <SidebarButton
-        label="Check In"
-        iconName="return"
-        active={currentView === 'checkin'}
-        collapsed={buttonCollapsed}
-        gradientTop="#0051bf"
-        gradientBottom="#003580"
-        onClick={handleNavClick}
-      />
-      <SidebarButton
-        label="Settings"
-        iconName="settings"
-        active={currentView === 'settings'}
-        collapsed={buttonCollapsed}
-        gradientTop="#5a00bf"
-        gradientBottom="#3b0080"
-        onClick={handleNavClick}
-      />
-    </div>
-
-    <!-- Connection Status (bottom area) -->
-    <div class="connection-status">
-      {#if $connected}
-        <span class="status-dot status-dot--app connected"></span>
-        {#if !sidebarCollapsed}<span>Live sync active</span>{/if}
-      {:else}
-        <span class="status-dot status-dot--app disconnected"></span>
-        {#if !sidebarCollapsed}<span>Reconnecting...</span>{/if}
-      {/if}
-    </div>
-
-    <!-- Scanner Status (bottom area) -->
-    <div class="scanner-status">
-      {#if scannerActive}
-        <span class="status-dot status-dot--app scanning"></span>
-        {#if !sidebarCollapsed}<span>Scanner active</span>{/if}
-      {:else}
-        <span class="status-dot status-dot--app idle"></span>
-        {#if !sidebarCollapsed}<span>Scanner ready</span>{/if}
-      {/if}
-    </div>
-
-    <!-- Theme Toggle (bottom area) — the icon/label name the mode you'll
-         switch TO (sun / moon icon for the mode you'll be switching to). -->
-    <button
-      class="theme-toggle"
-      onclick={toggleTheme}
-      title={$theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-    >
-      <span class="theme-icon" aria-hidden="true">{#if $theme === 'dark'}<MaskedIcon name="sun" size="24px" />{:else}<MaskedIcon name="moon" size="24px" />{/if}</span>
-      {#if !sidebarCollapsed}
-        <span class="toggle-label toggle-label--app">{$theme === 'dark' ? 'Light mode' : 'Dark mode'}</span>
-      {/if}
-    </button>
-
-    <!-- Collapse Toggle (bottom area) -->
-    <button class="collapse-toggle" onclick={toggleSidebar} title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}>
-      <span class="toggle-label toggle-label--app">{sidebarCollapsed ? 'Expand' : 'Collapse'}</span>
-    </button>
-  </nav>
+  <AppSidebar
+    collapsed={sidebarCollapsed}
+    {buttonCollapsed}
+    connected={$connected}
+    {scannerActive}
+    theme={$theme}
+    {currentView}
+    onNavClick={handleNavClick}
+    onToggleTheme={toggleTheme}
+    onToggleSidebar={toggleSidebar}
+  />
 
   <main class="content">
     {#if currentView === 'dashboard'}

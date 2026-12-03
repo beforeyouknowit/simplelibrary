@@ -16,6 +16,7 @@
     canvasTextFill,
     canvasTextHalo,
     spinePalette,
+    spineOutline,
     spineStatusFill,
     statusBandGeometry,
     statusColoursFromSettings,
@@ -187,10 +188,11 @@
   // backend-provided spine_colour is brightness-adjusted for the active
   // colour scheme, with a neutral gray fallback when the book has no usable
   // cover. 2px gap between adjacent spines.
-  // Spine title size (1.5× the original 13px). The text
-  // band's width equals this, so keep it ≤ the typical spine width; the
-  // centring maths below is generic in the line height.
-  const BOOK_FONT_SIZE = 20;
+  // Spine title size (16px: the 1.5× 20px proved too large for narrow
+  // spines, where the rotated title overflowed onto neighbouring spines).
+  // The text band's width equals this, so keep it ≤ the typical spine width;
+  // the centring maths below is generic in the line height.
+  const BOOK_FONT_SIZE = 16;
   const BOOK_GAP_PX = 2;
   // Placeholder dimensions (mm) when the book has no recorded size
   const PLACEHOLDER_DEPTH_MM = 15;
@@ -1434,6 +1436,9 @@
         width: wPx,
         height: hPx,
         fill: palette.fill,
+        // Theme-aware 0.5px outline keeps spines visible against same-colour
+        // container/shelf fills (single knob in spine-colour.js).
+        ...spineOutline(),
         opacity: faded ? 0.5 : 1,
         cornerRadius: 2,
         name: `book-rect-${book.book_uuid}`,

@@ -164,6 +164,15 @@ export function ratioHelperTexts(typeName, code, era = ERA_MODERN) {
   };
 }
 
+// The confirmed ratio as a number from the step's in-flight choice: the
+// dropdown's option string (or 'custom' + the custom entry), validated to
+// the 1..64 range WLED accepts. null when no (valid) choice is made yet.
+export function parseRatioChoice(selection, customValue) {
+  if (!selection) return null;
+  const n = selection === 'custom' ? parseInt(customValue, 10) : parseInt(selection, 10);
+  return Number.isFinite(n) && n >= 1 && n <= 64 ? n : null;
+}
+
 // The ratio the two spec numbers imply (packaging LEDs/m ÷ spec pixels/m),
 // rounded — the Strip Ratio step's cross-check against the confirmed choice.
 // null when either number is missing.

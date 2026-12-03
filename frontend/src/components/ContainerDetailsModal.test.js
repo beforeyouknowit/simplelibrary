@@ -533,13 +533,13 @@ describe('ContainerDetailsModal', () => {
       expect(physInputs[2].value).toBe('150');
 
       // Row 2 = adjusted (virtual): label + two inputs; an unadjusted container
-      // falls back to its physical values and shows the "physical" tag.
+      // falls back to its physical values and shows the NO ADJUSTMENT pill.
       expect(sections[1].querySelector('.space-label')).toHaveTextContent('Adjusted (virtual)');
       const adjInputs = sections[1].querySelectorAll('.space-row input');
       expect(adjInputs.length).toBe(2);
       expect(adjInputs[0].value).toBe('300');
       expect(adjInputs[1].value).toBe('200');
-      expect(sections[1].querySelector('.space-row .space-tag')).toHaveTextContent('physical');
+      expect(sections[1].querySelector('.space-row .space-tag')).toHaveTextContent('NO ADJUSTMENT');
     });
 
     it('saving the physical row writes width/height/depth and updates the container in place', async () => {
@@ -1286,5 +1286,55 @@ describe('Delete Span (Container Settings)', () => {
       expect(absorbed.spanned_by).toBe('');
       expect(absorbed.ignored).toBe(false);
     });
+  });
+});
+
+describe('Modal header usage readout (ticket 90, item D)', () => {
+  const baseContainer = {
+    container_uuid: 'container-uuid-123',
+    belongs_to_shelf: 'shelf-uuid-456',
+    display_label: 'A-1',
+    width: 300,
+    height: 200,
+    depth: 150,
+    grid_row: 0,
+    grid_column: 0,
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    window.matchMedia = vi.fn(() => mockMatchMedia(false));
+    listBooks.mockResolvedValue({ success: true, data: [] });
+    listLEDControllers.mockResolvedValue({ success: true, data: [] });
+    getLEDMappingsByContainer.mockResolvedValue({ success: true, data: [] });
+    listContainers.mockResolvedValue({ success: true, data: [] });
+    wledControllerStatus.set({});
+  });
+
+  function renderModal(container) {
+    return render(ContainerDetailsModal, { container, containers: [], onClose: vi.fn() });
+  }
+
+  it('shows the usage line below the heading when the container has usage', async () => {
+    const { container, getByText } = renderModal({
+      ...baseContainer,
+      usage: { book_count: 2, used_width_mm: 101, available_width_mm: 199, effective_width_mm: 300 },
+    });
+    await waitFor(() => {
+      expect(container.textContent).toContain('2 books in this container');
+      expect(container.textContent).toContain('101mm reserved');
+      expect(container.textContent).toContain('199mm free of 300mm');
+    });
+    // It sits in the header, directly below the label — not in the accordion.
+    const header = container.querySelector('.modal-header--container-details-modal');
+    expect(header.textContent).toContain('2 books in this container');
+    expect(header.querySelector('.space-usage')).not.toBeNull();
+    expect(getByText('Library Container: A-1').closest('.modal-header-text')).toBe(header.querySelector('.modal-header-text'));
+  });
+
+  it('omits the usage line when the container has no usage yet', async () => {
+    const { container } = renderModal(baseContainer);
+    await waitFor(() => expect(container.querySelector('.modal-header--container-details-modal')).not.toBeNull());
+    expect(container.querySelector('.modal-header--container-details-modal .space-usage')).toBeNull();
   });
 });

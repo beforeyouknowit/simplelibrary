@@ -138,6 +138,21 @@ export function spinePalette(book, scheme = activeColourScheme()) {
   return { fill: adjusted.hex, textFill, isNeutral: false };
 }
 
+// Thin outline around each book-spine rect: a spine whose cover colour is
+// close to the container/shelf fill (e.g. pale blue) is otherwise nearly
+// invisible. One width constant + one theme-aware colour is the single knob
+// the improved-contrast setting (v2 ticket 62) scales up to a 2px outline.
+// strokeScaleEnabled:false keeps it a constant on-screen pixel width
+// regardless of the canvas' zoom scale.
+export const SPINE_OUTLINE_WIDTH = 0.5;
+export function spineOutline(scheme = activeColourScheme()) {
+  return {
+    stroke: scheme === 'light' ? 'rgba(15, 23, 42, 0.45)' : 'rgba(255, 255, 255, 0.25)',
+    strokeWidth: SPINE_OUTLINE_WIDTH,
+    strokeScaleEnabled: false,
+  };
+}
+
 // Status-indicator colours for the small rounded rect drawn inside a book's
 // spine rect (bottom-anchored). Read from the --color-spine-status-* tokens in
 // colour-schemes.css so they stay in one adjustable place, with hard-coded

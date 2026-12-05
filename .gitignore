@@ -46,8 +46,9 @@ data/
 .DS_Store
 Thumbs.db
 
-# Ansible
-ansible/*.retry
+# Ansible (work in progress)
+ansible/*.retr
+ansible/
 
 # Compiled binaries left in the repo root (legacy builds — regenerate, don't commit)
 /simple-library
@@ -63,7 +64,7 @@ backend/server/webui/*
 *.db-wal
 *.db.snapshot
 
-# Agent / tooling work products (screenshots, traces, sketch helper data)
+# Agent / tooling work products
 .playwright-mcp/
 .sketchgit/
 agent-notes/
@@ -74,15 +75,15 @@ ui-design/
 # BDD & Cucumber feature definitions
 features/
 
-# Internal JS and SH scripts
+# Internal JS and SH scripts (work in progress)
 scripts/
 
-# Under-construction Ansible playbooks
-ansible/
-
-# Under-construction Docker deployments
+# Docker deployment (work in progress)
 Dockerfile
 docker-compose.yaml
 
-# Covers content
-backend/covers*/
+# User's book cover images
+backend/covers/
+
+# User's shelf reference photos
+backend/shelf-photos/

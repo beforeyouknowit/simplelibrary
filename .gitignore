@@ -81,9 +81,9 @@ features/
 # Internal JS and SH scripts (work in progress)
 scripts/
 
-# Docker deployment (work in progress)
-Dockerfile
-docker-compose.yaml
+# Docker deployment files are tracked (un-parked); local runtime state is not
+data/
+covers/
 
 # User's book cover images
 backend/covers/

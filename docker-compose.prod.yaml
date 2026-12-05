@@ -1,0 +1,79 @@
+# SimpleLibrary — production compose
+#
+#   docker compose -f docker-compose.prod.yaml up --build
+#   docker compose -f docker-compose.prod.yaml --profile couchdb up --build
+#
+# The app serves the UI + API itself on :8080 (direct LAN access). The Caddy
+# reverse proxy / Let's Encrypt layer is developed separately and will be
+# added to this file as an opt-in service (see its ticket); until then the
+# playbook's caddy steps are the bridge.
+#
+# Requires Docker Compose v2.22+ (the `required: false` depends_on form).
+
+name: simplelibrary
+
+services:
+  simplelibrary:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        APP_ENV: production
+        FRONTEND_BUILD_MODE: production
+    container_name: simplelibrary-app
+    restart: unless-stopped
+    ports:
+      - "${SERVER_PORT:-8080}:8080"
+    volumes:
+      - sl-data:/app/data              # SQLite database
+      - sl-covers:/app/covers          # cached book covers
+      - sl-shelf-photos:/app/shelf-photos
+      - ./.env:/app/.env:ro
+    environment:
+      - APP_ENV=production
+      - DATABASE_TYPE=${DATABASE_TYPE:-sqlite}
+      - SQLITE_PATH=/app/data/simplelibrary.db
+      - COUCHDB_HOST=${COUCHDB_HOST:-couchdb}
+      - COUCHDB_PORT=${COUCHDB_PORT:-5984}
+      - COUCHDB_USER=${COUCHDB_USER:-admin}
+      - COUCHDB_PASS=${COUCHDB_PASS:-password}
+      - COUCHDB_NODENAME=${COUCHDB_NODENAME:-}
+      - COVER_CACHE_ENABLED=${COVER_CACHE_ENABLED:-true}
+      - COVER_CACHE_PATH=/app/covers
+      - HOMEASSISTANT_HOST=${HOMEASSISTANT_HOST:-}
+      - HOMEASSISTANT_TOKEN=${HOMEASSISTANT_TOKEN:-}
+      - MDNS_ENABLED=${MDNS_ENABLED:-true}
+      - WLED_BRIGHTNESS=${WLED_BRIGHTNESS:-128}
+      # required:false — couchdb is a profile and absent on sqlite deploys;
+      # on couchdb deploys the app waits for its healthcheck first.
+    depends_on:
+      couchdb:
+        condition: service_healthy
+        required: false
+
+  # Optional document database (opt-in: --profile couchdb). The _utils admin
+  # UI is published on 5984 for operational access; remove the port mapping
+  # if you want it internal-only.
+  couchdb:
+    image: couchdb:3.3
+    container_name: simplelibrary-couchdb
+    restart: unless-stopped
+    profiles: [couchdb]
+    ports:
+      - "5984:5984"
+    volumes:
+      - sl-couchdb-data:/opt/couchdb/data
+    environment:
+      - COUCHDB_USER=${COUCHDB_USER:-admin}
+      - COUCHDB_PASSWORD=${COUCHDB_PASS:-password}
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5984/"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  sl-data:
+  sl-covers:
+  sl-shelf-photos:
+  sl-couchdb-data:

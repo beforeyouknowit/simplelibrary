@@ -1,0 +1,93 @@
+# SimpleLibrary — local development compose
+#
+#   docker compose -f docker-compose.dev.yaml up --build        # app (vite not needed; UI is embedded)
+#   docker compose -f docker-compose.dev.yaml --profile couchdb up
+#   docker compose -f docker-compose.dev.yaml --profile wled up # emulated WLED for bench-free testing
+#
+# Daily driver remains the local `go run .` + `npm run dev` pair; this file
+# is for exercising the Docker path itself. CouchDB and WLED are opt-in
+# profiles so a plain `up` stays a single container.
+
+name: simplelibrary-dev
+
+services:
+  simplelibrary:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        APP_ENV: development
+        # staging keeps the browser debug handles for pre-prod verification
+        FRONTEND_BUILD_MODE: production
+    container_name: simplelibrary-dev
+    restart: unless-stopped
+    ports:
+      - "${DEV_SERVER_PORT:-8080}:8080"
+    volumes:
+      - ./data:/app/data                        # SQLite (bind, so devs can peek)
+      - ./covers:/app/covers                    # cached book covers
+      - ./backend/shelf-photos:/app/shelf-photos
+      - ./.env:/app/.env:ro
+    environment:
+      - APP_ENV=development
+      - DATABASE_TYPE=${DATABASE_TYPE:-sqlite}
+      - SQLITE_PATH=/app/data/simplelibrary.db
+      - COUCHDB_HOST=${COUCHDB_HOST:-couchdb}
+      - COUCHDB_PORT=${COUCHDB_PORT:-5984}
+      - COUCHDB_USER=${COUCHDB_USER:-admin}
+      - COUCHDB_PASS=${COUCHDB_PASS:-password}
+      - COUCHDB_NODENAME=${COUCHDB_NODENAME:-}
+      - COVER_CACHE_ENABLED=${COVER_CACHE_ENABLED:-true}
+      - COVER_CACHE_PATH=/app/covers
+      - HOMEASSISTANT_HOST=${HOMEASSISTANT_HOST:-}
+      - HOMEASSISTANT_TOKEN=${HOMEASSISTANT_TOKEN:-}
+      - MDNS_ENABLED=${MDNS_ENABLED:-true}
+      - WLED_BRIGHTNESS=${WLED_BRIGHTNESS:-128}
+      # required:false — the couchdb service is a profile and absent on a
+      # plain `up`; the app must not wait for it (compose >= 2.22 syntax).
+      # On a couchdb deploy the daemon itself retries the connection at boot.
+      # (The Go daemon's fail-fast gate is APP_ENV only; a down CouchDB is a
+      # runtime retry, not a boot failure.)
+    depends_on:
+      couchdb:
+        condition: service_healthy
+        required: false
+
+  # Optional document database (opt-in: --profile couchdb)
+  couchdb:
+    image: couchdb:3.3
+    container_name: simplelibrary-dev-couchdb
+    restart: unless-stopped
+    profiles: [couchdb]
+    ports:
+      - "5984:5984"   # _utils admin UI for local poking
+    volumes:
+      - dev-couchdb-data:/opt/couchdb/data
+    environment:
+      - COUCHDB_USER=${COUCHDB_USER:-admin}
+      - COUCHDB_PASSWORD=${COUCHDB_PASS:-password}
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5984/"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Emulated WLED controller for bench-free testing (opt-in: --profile wled).
+  # A physical controller on the LAN is the usual dev setup; this is the
+  # fallback when it isn't powered on. The hypnotized build is the standard
+  # Docker port of WLED; point WLED_IMAGE at a vendor build if you have one.
+  wled:
+    image: ${WLED_IMAGE:-hypnotized/wled}
+    container_name: simplelibrary-dev-wled
+    restart: unless-stopped
+    profiles: [wled]
+    ports:
+      - "80:80"
+    volumes:
+      - dev-wled-data:/data
+    environment:
+      - WLED_HOSTNAME=${WLED_HOSTNAME:-simplelibrary-wled}
+
+volumes:
+  dev-couchdb-data:
+  dev-wled-data:

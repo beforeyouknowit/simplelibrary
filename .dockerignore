@@ -1,0 +1,39 @@
+# The docker build context is the repo root. Keep it lean, and keep local
+# build state out of the image:
+.git
+.retr
+.agent*
+.playwright-mcp/
+.sketchgit/
+agent-notes/
+releases/
+ui-design/
+diagrams/
+docs/
+features/
+ansible/
+
+# Frontend — the node stage copies frontend/ explicitly; the lockfile +
+# sources are all it needs, never node_modules.
+frontend/node_modules/
+
+# Backend — the local go:embed output is replaced by the node stage's build
+# (a stale local build would otherwise leak into the image); dev databases,
+# cached covers/photos, and build artifacts never ship.
+backend/server/webui/
+backend/simplelibrary
+backend/simplelibrary-dev.db
+backend/*.db
+backend/*.db-shm
+backend/*.db-wal
+backend/*.db.snapshot
+backend/covers/
+backend/shelf-photos/
+backend/demo-assets/
+
+# Root-level local state
+simple-library
+simplelibrary
+data/
+covers/
+.env

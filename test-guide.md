@@ -283,8 +283,8 @@ file for current truth.
 
 ### 4.1 Prerequisites
 
-- Go **1.23** (`go.mod`: 1.23.1) with a C toolchain (CGO — the SQLite driver
-  `mattn/go-sqlite3` needs it).
+- Go **1.25** (`go.mod`: 1.25.0). No C toolchain needed — the SQLite driver
+  is the pure-Go `modernc.org/sqlite` (no CGO).
 - **`APP_ENV` must be set** — the app fails fast on an unset or unrecognised
   value. Use `APP_ENV=development` for all local test work.
 
@@ -452,7 +452,7 @@ handler contract test that posts the literal JSON shape the frontend sends
 | `attribute_duplicate` / `block_unexpected_close` compile errors | an HTML comment inside a tag's attribute list (§2.6). |
 | Every file importing a component fails to compile | a `$state` + a function of the same name in one `<script>` (§2.6). |
 | Go: refuses to start / fail-fast error | `APP_ENV` unset or unrecognised — `export APP_ENV=development` (§4.1). |
-| Go: cgo / `mattn/go-sqlite3` build error | no C toolchain for CGO — install one (a `cc` with `CGO_ENABLED=1`). |
+| Go: driver `unknown driver \"sqlite\"` error | a stale test binary from the mattn era — `go clean -testcache` and re-run. |
 | Go: `database` tests writing to your real data | the dev CouchDB container is up — §4.4 (scope with `-run`, or stop the container). |
 
 ---

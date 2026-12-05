@@ -21,10 +21,12 @@ lint:
 	golangci-lint run
 
 # Build the frontend straight into the go:embed directory (vite's outDir is
-# backend/server/webui). The checked-in .gitkeep keeps the embed directory
-# present for development builds that skip this step; vite's emptyOutDir
-# removes it, so restore it afterwards.
+# backend/server/webui). Vite will NOT empty an outDir that lives outside
+# the project root, so clean the directory first — otherwise stale hashed
+# assets from earlier builds accumulate in the embed. The checked-in
+# .gitkeep keeps the embed directory present for builds that skip this step.
 webui:
+	find server/webui -mindepth 1 -maxdepth 1 ! -name .gitkeep -exec rm -rf {} +
 	cd ../frontend && npm ci --ignore-scripts && npm run build
 	touch server/webui/.gitkeep
 

@@ -37,11 +37,79 @@ SimpleLibrary is an open-source, self-hosted application for organizing your phy
 - **Insert mode with pixel shifting** — Inserting a new LED mapping between existing ones shifts downstream pixel ranges, preserving the logical order
 - **Time zone data stays current regardless of host** — At startup, `backend/internal/tz` checks whether the host's IANA time zone data (the OS zoneinfo files) is current, and if it is stale or missing (e.g. a minimal container base) it falls back to a snapshot embedded in the binary (`backend/internal/tz/zoneinfo.zip`, a specific IANA tzdata release). Regenerate the snapshot when a new tzdata release matters: `scripts/update-tzdata.sh [release-tag]` (needs `lzip` + `make`). The web UI renders timestamps in the *viewer's* local time zone via the browser, so keep a current browser on the viewing machine.
 
+## Deployment
+
+There are two ways to run SimpleLibrary. Both serve the entire application
+(web UI, API, and LED control) from a single process on
+`http://<host>:8080` — open that URL in a browser and the setup wizard takes
+it from there.
+
+### Option A — the standalone binary (simplest)
+
+One static executable per platform, with the web interface embedded — no
+Docker, no runtime dependencies:
+
+| Your machine                | Release asset                        |
+|-----------------------------|--------------------------------------|
+| Mac, Apple silicon (M1+)    | `simplelibrary_<ver>_darwin_arm64`   |
+| Mac, Intel                  | `simplelibrary_<ver>_darwin_amd64`   |
+| Linux, Raspberry Pi / ARM   | `simplelibrary_<ver>_linux_arm64`    |
+| Linux, x86_64               | `simplelibrary_<ver>_linux_amd64`    |
+
+(Replace `<ver>` with the release tag, e.g. `1.0.2`.)
+
+1. Download the asset for your platform from the [Releases](https://github.com/beforeyouknowit/simplelibrary/releases) page.
+2. Give it execute permission, then put a `.env` file next to it:
+
+   ```bash
+   chmod +x simplelibrary
+   cat > .env <<EOF
+   APP_ENV=production
+   # Where the database and cached book covers live (created on first run)
+   SQLITE_PATH=./data/library.db
+   COVER_CACHE_PATH=./data/covers
+   EOF
+   ```
+
+3. Run it: `./simplelibrary` — then visit `http://localhost:8080`
+   (or `http://<that-machine>:8080` from any device on your network).
+
+To always run at boot (Pi, home server, …), wrap it in your platform's
+usual service manager — e.g. a `systemd` unit on Linux, a `launchd` plist
+on macOS, or a `cron @reboot` line; the single command above is all the
+service needs to do.
+
+### Option B — Docker
+
+The Docker image is self-contained (the web interface is baked in; a
+minimal distroless base). The compose files in this repo are the reference
+deployments:
+
+```bash
+git clone https://github.com/beforeyouknowit/simplelibrary
+cd simple-library
+
+# Full production stack (app + optional CouchDB)
+docker compose -f docker-compose.prod.yaml up --build -d
+
+# Or just the app, with named volumes for the database + cover cache:
+docker run -d --name simplelibrary -p 8080:8080 \
+  -v sl-data:/app/data -v sl-covers:/app/covers \
+  -e APP_ENV=production \
+  --restart unless-stopped \
+  <image>
+```
+
+Visit `http://localhost:8080`. The compose form adds an opt-in CouchDB
+container (`--profile couchdb`) for database types beyond SQLite; the
+`docker run` form is the minimal single-container deployment.
+
 ## Quick Start (Development)
+
 
 ### Development Prerequisites
 
-- Go 1.23+
+- Go 1.25+
 - Node.js 20+ (for frontend development)
 - Docker & Docker Compose (optional, for supporting services)
 
@@ -76,14 +144,17 @@ cd ../backend && APP_ENV=development go build ./... && go vet ./... && go test -
 node scripts/comment-lint.js && node scripts/ip-lint.js   # from the repo root
 ```
 
-### Docker Compose (Full Stack)
+### Docker Compose
 
 ```bash
-# Build and start all services
-docker compose up --build
+# Development (the WLED + CouchDB containers are opt-in --profile services)
+docker compose -f docker-compose.dev.yaml up --build
+
+# Production
+docker compose -f docker-compose.prod.yaml up --build
 ```
 
-Visit `http://localhost` in your browser.
+Visit `http://localhost:8080` in your browser.
 
 ## Application Modes
 
@@ -121,7 +192,7 @@ docker build --build-arg APP_ENV=staging --build-arg FRONTEND_BUILD_MODE=staging
 **Production** — the default path:
 
 ```bash
-docker compose up --build        # APP_ENV defaults to production
+docker compose -f docker-compose.prod.yaml up --build
 # or: ansible-playbook ansible/playbook-prod.yaml
 ```
 

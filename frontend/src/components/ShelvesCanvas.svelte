@@ -2650,6 +2650,7 @@
       bind:value={zoomInputValue}
       min="5"
       max="1000"
+      onchange={() => applyZoomInput()}
       onblur={() => applyZoomInput()}
       onkeydown={(e) => {
         if (e.key === 'Enter') applyZoomInput();

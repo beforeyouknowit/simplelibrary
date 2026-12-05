@@ -225,7 +225,22 @@
     }
   }
 
-  function undoOverflow() { overflowWarning = null; }
+  function undoOverflow() {
+    // A 409 persists nothing, but the inputs still show the rejected values.
+    // Restore them to the dimensions that ARE saved (the pre-resize values),
+    // so the fields match the database when the dialog closes.
+    if (container) {
+      if (overflowWarning?.kind === 'physical') {
+        physWInput = String(container.width ?? '');
+        physHInput = String(container.height ?? '');
+        physDInput = String(container.depth ?? '');
+      } else if (overflowWarning?.kind === 'save') {
+        adjW = String(savedEffW());
+        adjH = String(savedEffH());
+      }
+    }
+    overflowWarning = null;
+  }
 
   // [Revert physical dimensions]: a logical undo scoped to the modal —
   // restore the inputs to the snapshot taken when the container opened. No

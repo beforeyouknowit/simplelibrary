@@ -328,6 +328,20 @@
     } catch (e) {
       console.error('[Books] failed to trigger locate:', e);
     }
+    // Upsert into the shared locate history (the Locate page reads it on mount)
+    const key = 'locateQueue';
+    try {
+      const queue = JSON.parse(localStorage.getItem(key)) || [];
+      const entry = { ...book, lastSeen: new Date().toISOString() };
+      const idx = queue.findIndex((b) => b.book_uuid === book.book_uuid);
+      if (idx !== -1) {
+        const rest = queue.filter((_, i) => i !== idx);
+        queue.splice(0, 0, entry);
+      } else {
+        queue.unshift(entry);
+      }
+      localStorage.setItem(key, JSON.stringify(queue.slice(0, 10)));
+    } catch { /* non-critical */ }
   }
 </script>
 

@@ -342,7 +342,20 @@ export async function updateContainerDimensions(data) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(data),
   });
-  return res.json();
+  // Handle non-JSON responses gracefully. `status` is always included so
+  // callers can react to the 409 shrink-overflow block specifically.
+  if (!res.ok) {
+    const ct = res.headers.get('content-type') || '';
+    if (ct.includes('application/json')) {
+      const json = await res.json().catch(() => null);
+      return { ...json, status: res.status };
+    }
+    const text = await res.text();
+    console.error('updateContainerDimensions error:', res.status, text);
+    return { success: false, error: `HTTP ${res.status}: ${text}`, status: res.status };
+  }
+  const json = await res.json().catch(() => null);
+  return { ...json, status: res.status };
 }
 
 // Configure a container's lifecycle fields: the grid span

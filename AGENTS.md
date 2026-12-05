@@ -8,13 +8,16 @@ backup/restore. See `README.md` and `test-guide.md`.
 
 ### Issue tracker
 
-Local markdown (gitignored working state): queue index at `agent-notes/issues.md`,
-one file per ticket under `agent-notes/tickets/`. See `agent-notes/agents/issue-tracker.md`.
+Local markdown (gitignored working state): queue index at `agent-notes/issues.md`
+(Backlog table with a `Ver` column for semver targets), one file per active
+ticket under `agent-notes/tickets/`, released tickets in
+`agent-notes/versioned/<semver>/` (e.g. `versioned/1.0.0/`).
+See `agent-notes/agents/issue-tracker.md` for the full lifecycle + versioning pattern.
 
 ### Triage labels
 
-The five canonical roles plus `in-progress` / `done` (seven total), recorded
-as `Status:` lines. See `agent-notes/agents/triage-labels.md`.
+The five canonical roles plus `in-progress` / `needs-approval` / `done` (eight total),
+recorded as `Status:` lines. See `agent-notes/agents/triage-labels.md`.
 
 ### Coding standards
 

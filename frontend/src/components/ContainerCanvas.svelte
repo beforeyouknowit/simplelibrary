@@ -1612,7 +1612,18 @@
     // same helper): the drawn body never extends past the container rect.
     // An oversized strip CLAMPS to it (the dock rule then centres it) rather
     // than overhang; a 144 px/m body wider than a narrow cell is contained.
-    const contained = containedStripSize(stripW, stripH, ghostW, ghostH, horizontal);
+    // The helper takes the body's ORIENTATION-INDEPENDENT dimensions (length,
+    // then thickness). For a vertical strip, stripW is the thickness and
+    // stripH the length, so pass them reordered — feeding the oriented
+    // (w, h) straight through would swap the clamp's two axes and draw a
+    // vertical strip as a full-width horizontal bar.
+    const contained = containedStripSize(
+      horizontal ? stripW : stripH,
+      horizontal ? stripH : stripW,
+      ghostW,
+      ghostH,
+      horizontal,
+    );
 
     // Position: mount_offset is from the PHYSICAL rect's top-left in mm —
     // the strip is attached to the container itself, not the virtual frame.

@@ -432,6 +432,8 @@ func (s *FitService) ClearStaleFitOverrides(ctx context.Context, containerUUID s
 //
 //   - Width is a shared-space pack (Σ spine depth, consistent with CheckFit): books
 //     are removed, in the removal order, until the remaining pack fits newW.
+//     Undimensioned residents (zero depth) consume no width and are never part
+//     of the width overflow set.
 //   - Height is a per-book dimension: every book taller than newH overflows, listed
 //     last-added-first in the removal order (not tallest-first). No width-style
 //     budgeting applies to height.
@@ -450,7 +452,13 @@ func (s *FitService) overflowFor(residents []models.Book, newW, newH float64, mo
 					break
 				}
 				running -= b.SpineDepth
-				overflow = append(overflow, b)
+				// A book with no recorded depth (undimensioned placeholder)
+				// consumes zero width, so it cannot cause a width overflow and
+				// is never stranded by one — it may still overflow on height
+				// below.
+				if b.SpineDepth > 0 {
+					overflow = append(overflow, b)
+				}
 			}
 		}
 	}

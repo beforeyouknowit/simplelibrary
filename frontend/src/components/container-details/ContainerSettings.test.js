@@ -80,6 +80,9 @@ describe('ContainerSettings — physical save shrink-overflow (ticket 89)', () =
 
     await waitFor(() => expect(container.textContent).not.toContain('Not enough space for the books'));
     expect(updateContainerDimensions).toHaveBeenCalledTimes(1);
+    // The rejected value is rolled back to the saved dimension.
+    await waitFor(() =>
+      expect(container.querySelector('input[aria-label="Physical width in millimetres"]').value).toBe('300'));
   });
 
   it('Move to Inbox re-POSTs the same dimensions with force + resolution "inbox"', async () => {

@@ -156,6 +156,30 @@ func TestOverflowFor_WidthThenHeight_Order(t *testing.T) {
 	expectUUIDs(t, svc.overflowFor(residents, 100, 150, models.OverflowRemovalModePositional), "b4", "b3", "b1")
 }
 
+func TestOverflowFor_ZeroDepthPlaceholder_NotStranded(t *testing.T) {
+	svc := &FitService{}
+	// A 28mm book does not fit a 25mm container. The undimensioned
+	// placeholder (zero depth) consumes no width, so it must not be part of
+	// the overflow set — only the real culprit is stranded.
+	residents := []models.Book{
+		mkResident("b1", "A", 28, 200),
+		mkResident("b2", "B", 0, 150),
+	}
+	for _, mode := range []string{models.OverflowRemovalModePositional, models.OverflowRemovalModePresentFirst} {
+		expectUUIDs(t, svc.overflowFor(residents, 25, 300, mode), "b1")
+	}
+}
+
+func TestOverflowFor_ZeroDepthPlaceholder_TallStillOverflows(t *testing.T) {
+	svc := &FitService{}
+	// Width is fine (0 ≤ 300); the placeholder is too tall, so the zero-depth
+	// width exemption must not suppress the height check.
+	residents := []models.Book{
+		mkResident("b1", "A", 0, 400),
+	}
+	expectUUIDs(t, svc.overflowFor(residents, 300, 300, models.OverflowRemovalModePositional), "b1")
+}
+
 func TestOverflowFor_DepthIgnored(t *testing.T) {
 	svc := &FitService{}
 	// The virtual rect is 2-D: an absurdly deep book must not overflow.

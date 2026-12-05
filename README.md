@@ -100,9 +100,15 @@ docker run -d --name simplelibrary -p 8080:8080 \
   <image>
 ```
 
-Visit `http://localhost:8080`. The compose form adds an opt-in CouchDB
-container (`--profile couchdb`) for database types beyond SQLite; the
-`docker run` form is the minimal single-container deployment.
+Visit `http://localhost:8080` (or `http://<host>:8080` from any device on
+your network). The compose file also runs a Caddy reverse proxy, so the
+stack is fully self-contained: by default it mirrors the app on `:80`, and
+editing two lines in `.env` (`CADDY_FILE=Caddyfile-https` plus your
+`LETSENCRYPT_DOMAIN`) switches it to HTTPS with a Let's Encrypt
+certificate that Caddy provisions and renews on its own — the same
+`docker compose up -d` applies the change. An opt-in CouchDB container
+(`--profile couchdb`) covers database types beyond SQLite; the `docker run`
+form is the minimal single-container deployment.
 
 ## Quick Start (Development)
 

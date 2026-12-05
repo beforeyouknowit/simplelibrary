@@ -1,0 +1,37 @@
+# SimpleLibrary — Caddy reverse proxy (HTTPS / Let's Encrypt mode)
+#
+# Serves the domain with a Let's Encrypt certificate that Caddy provisions
+# and renews on its own (built-in ACME client — no certbot), and proxies
+# every route to the Go daemon.
+#
+# The address and ACME email come from the environment (compose interpolates
+# LETSENCRYPT_DOMAIN / LETSENCRYPT_EMAIL from .env). If LETSENCRYPT_DOMAIN is
+# unset Caddy refuses to start — which is what you want: this file is only
+# for a resolvable public domain pointing at this box.
+#
+# The daemon is addressed by its compose service name — this file is meant
+# to run inside the compose network next to the app.
+
+{$LETSENCRYPT_DOMAIN} {
+	{
+		email {$LETSENCRYPT_EMAIL:admin@example.com}
+	}
+
+	# Strip the trailing slash and forward everything to the Go daemon
+	handle /api/* {
+		reverse_proxy simplelibrary:8080
+	}
+
+	handle /ws {
+		reverse_proxy simplelibrary:8080
+	}
+
+	handle /covers/* {
+		reverse_proxy simplelibrary:8080
+	}
+
+	# Everything else is the Svelte SPA (served by the Go daemon)
+	handle {
+		reverse_proxy simplelibrary:8080
+	}
+}

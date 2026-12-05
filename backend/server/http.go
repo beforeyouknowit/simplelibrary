@@ -15,6 +15,7 @@ import (
 
 	simplelib "simplelibrary/config"
 	"simplelibrary/database"
+	"simplelibrary/internal/version"
 	simplelibmdns "simplelibrary/mdns"
 	"simplelibrary/models"
 	"simplelibrary/services"
@@ -323,7 +324,7 @@ func jsonResponse(w http.ResponseWriter, status int, resp APIResponse) {
 func (s *HTTPServer) handleHealth(w http.ResponseWriter, r *http.Request) {
 	jsonResponse(w, 200, APIResponse{Success: true, Data: map[string]string{
 		"status":  "ok",
-		"version": "0.1.0-dev",
+		"version": version.Version,
 	}})
 }
 

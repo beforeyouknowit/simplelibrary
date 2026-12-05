@@ -1,4 +1,4 @@
-.PHONY: fmt vet build test lint clean webui build-all
+.PHONY: fmt vet build test lint clean webui build-all release-build sign release
 
 # Release metadata. Override at invocation: make build-all VERSION=1.0.3
 VERSION ?= 1.0.2
@@ -32,14 +32,49 @@ webui:
 
 # Cross-compile every release target into releases/<VERSION>/<arch-os>/.
 # Pure-Go SQLite driver (modernc) — CGO_ENABLED=0, static binaries.
+# The version package is stamped with $(VERSION) (and the short commit).
+GIT_COMMIT := $(shell git rev-parse --short HEAD 2>/dev/null || echo unknown)
+LDFLAGS := -s -w -X simplelibrary/internal/version.Version=$(VERSION) -X simplelibrary/internal/version.GitCommit=$(GIT_COMMIT)
+
 build-all: webui
 	@for t in "linux arm64 arm-linux" "linux amd64 x86-linux" "darwin arm64 arm-mac" "darwin amd64 x86-mac"; do \
 		set -- $$t; \
 		echo ">> $$3 (GOOS=$$1 GOARCH=$$2)"; \
 		mkdir -p $(RELEASES_DIR)/$(VERSION)/$$3; \
-		CGO_ENABLED=0 GOOS=$$1 GOARCH=$$2 go build -ldflags="-s -w" -o $(RELEASES_DIR)/$(VERSION)/$$3/simplelibrary . || exit 1; \
+		CGO_ENABLED=0 GOOS=$$1 GOARCH=$$2 go build -ldflags="$(LDFLAGS)" -o $(RELEASES_DIR)/$(VERSION)/$$3/simplelibrary . || exit 1; \
 	done
 	@echo "Release binaries in $(RELEASES_DIR)/$(VERSION)/"
+
+# Stage the GitHub Release payload at the releases/<VERSION>/ root:
+# renamed artifacts (simplelibrary_<ver>_<os>_<arch>), the deploy bundle
+# (compose + Caddyfiles + .env.example for no-git docker deployments),
+# SHA256SUMS, and the GPG signature (make sign).
+# Run AFTER `build-all` (release: chains them).
+release-build: build-all
+	@cd $(RELEASES_DIR)/$(VERSION) && \
+	rm -f simplelibrary_$(VERSION)_* SHA256SUMS SHA256SUMS.asc && \
+	mv arm-linux/simplelibrary simplelibrary_$(VERSION)_linux_arm64 && \
+	mv x86-linux/simplelibrary simplelibrary_$(VERSION)_linux_amd64 && \
+	mv arm-mac/simplelibrary simplelibrary_$(VERSION)_darwin_arm64 && \
+	mv x86-mac/simplelibrary simplelibrary_$(VERSION)_darwin_amd64 && \
+	mkdir -p deploy && \
+	cp ../../docker-compose.prod.yaml ../../Caddyfile ../../Caddyfile-https ../../.env.example deploy/ && \
+	tar -czf simplelibrary_$(VERSION)_deploy-bundle.tar.gz deploy && rm -rf deploy && \
+	sha256sum simplelibrary_$(VERSION)_* > SHA256SUMS && \
+	echo "Release payload staged:" && cat SHA256SUMS
+
+# GPG-sign the checksum file. Sign with a specific key: GPG_KEYID=<fpr> make sign
+sign:
+	cd $(RELEASES_DIR)/$(VERSION) && \
+	gpg $(if $(GPG_KEYID),--local-user $(GPG_KEYID),) --batch --pinentry-mode loopback --armor --output SHA256SUMS.asc --detach-sign SHA256SUMS && \
+	echo "Signed SHA256SUMS.asc"
+
+# The full release: build + stage + sign, then print the upload command.
+release: release-build sign
+	@echo "Upload with (from the repo root, after tagging):"
+	@echo "  cd $(RELEASES_DIR)/$(VERSION) \\"
+	@echo "    && gh release upload v$(VERSION) simplelibrary_$(VERSION)_* SHA256SUMS SHA256SUMS.asc \\"
+	@echo "    && gh release edit v$(VERSION) --notes-file RELEASE_NOTES.md"
 
 # Clean build artifacts
 clean:

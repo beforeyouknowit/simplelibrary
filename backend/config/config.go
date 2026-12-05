@@ -152,9 +152,9 @@ func parseAppEnv() (AppEnv, error) {
 	case "production", "prod":
 		return AppEnvProduction, nil
 	case "":
-		return "", fmt.Errorf(`APP_ENV is not set; it must be explicitly one of ` + valid)
+		return "", fmt.Errorf("APP_ENV is not set; it must be explicitly one of %s", valid)
 	default:
-		return "", fmt.Errorf(`APP_ENV %q is not recognised; it must be one of `+valid, os.Getenv("APP_ENV"))
+		return "", fmt.Errorf("APP_ENV %q is not recognised; it must be one of %s", v, valid)
 	}
 }
 

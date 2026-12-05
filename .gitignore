@@ -64,6 +64,9 @@ backend/server/webui/*
 *.db-wal
 *.db.snapshot
 
+# Release build output (regenerate with: cd backend && make build-all)
+releases/
+
 # Agent / tooling work products
 .playwright-mcp/
 .sketchgit/

@@ -832,6 +832,31 @@ func TestCouchDBStore_WLEDSettings(t *testing.T) {
 	if again.HighlightDuration != 25 {
 		t.Errorf("HighlightDuration = %d, want 25", again.HighlightDuration)
 	}
+
+	// The nullable mDNS flag round-trips all three states: true, false, and
+	// null (never chosen — the env var governs).
+	off := false
+	on := true
+	for _, want := range []*bool{&on, &off, nil} {
+		again.MDNSEnabled = want
+		if err := store.SaveWLEDSettings(ctx, again); err != nil {
+			t.Fatalf("SaveWLEDSettings (mdns) failed: %v", err)
+		}
+		got, err := store.GetWLEDSettings(ctx)
+		if err != nil {
+			t.Fatalf("GetWLEDSettings (mdns) failed: %v", err)
+		}
+		if got == nil {
+			t.Fatalf("wled settings row vanished (mdns save)")
+		}
+		if want == nil {
+			if got.MDNSEnabled != nil {
+				t.Errorf("MDNSEnabled = %v, want nil (unset)", *got.MDNSEnabled)
+			}
+		} else if got.MDNSEnabled == nil || *got.MDNSEnabled != *want {
+			t.Errorf("MDNSEnabled = %v, want %v", got.MDNSEnabled, *want)
+		}
+	}
 }
 
 func TestCouchDBStore_ShelfTabOrderRoundTrip(t *testing.T) {

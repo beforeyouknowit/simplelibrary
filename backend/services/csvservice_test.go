@@ -8,6 +8,7 @@ import (
 	"context"
 	"encoding/csv"
 	"io"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -211,10 +212,12 @@ func configFixture(t *testing.T, store database.Store) {
 	if err := store.SaveLibraryConfig(ctx, cfg); err != nil {
 		t.Fatalf("SaveLibraryConfig: %v", err)
 	}
+	wledMDNS := false // deliberately non-default: a round trip that drops the column reads nil
 	if err := store.SaveWLEDSettings(ctx, &models.WLEDSettings{
 		ID: 1, GlobalBrightness: 200,
 		HighlightColorLocate: "#00FF99", HighlightColorReturn: "#3366CC",
 		HighlightDuration: 25, StatusColorMissing: "#990033", StatusColorOverride: "#663399",
+		MDNSEnabled: &wledMDNS,
 	}); err != nil {
 		t.Fatalf("SaveWLEDSettings: %v", err)
 	}
@@ -241,8 +244,8 @@ func TestExportConfigCSV_VersionMarkerAndColumns(t *testing.T) {
 	if len(records) < 2 {
 		t.Fatalf("expected at least a version row + sections, got %d records", len(records))
 	}
-	if records[0][0] != "simplelibrary_csv_version" || records[0][1] != "3" {
-		t.Errorf("version row = %v, want [simplelibrary_csv_version 3]", records[0])
+	if records[0][0] != "simplelibrary_csv_version" || records[0][1] != strconv.Itoa(services.ConfigCSVVersion) {
+		t.Errorf("version row = %v, want [simplelibrary_csv_version %d]", records[0], services.ConfigCSVVersion)
 	}
 
 	shIdx, shRows := sectionRecords(t, records, "shelves")
@@ -329,6 +332,16 @@ func TestExportConfigCSV_VersionMarkerAndColumns(t *testing.T) {
 	}
 	if got := field(t, ctrlIdx, ctrlRows[0], "controller_type"); got != "wled" {
 		t.Errorf("controller_type = %q, want wled", got)
+	}
+
+	sIdx, sRows := sectionRecords(t, records, "settings")
+	if _, ok := sIdx["mdns_enabled"]; !ok {
+		t.Errorf("settings header missing mdns_enabled")
+	}
+	if len(sRows) == 1 {
+		if got := field(t, sIdx, sRows[0], "mdns_enabled"); got != "false" {
+			t.Errorf("mdns_enabled = %q, want false", got)
+		}
 	}
 }
 
@@ -703,6 +716,9 @@ func TestConfigRoundTrip_LEDAndSettings(t *testing.T) {
 		wled.HighlightColorReturn != "#3366CC" || wled.HighlightDuration != 25 ||
 		wled.StatusColorMissing != "#990033" || wled.StatusColorOverride != "#663399" {
 		t.Errorf("WLED settings did not round-trip: %+v", wled)
+	}
+	if wled.MDNSEnabled == nil || *wled.MDNSEnabled {
+		t.Errorf("mdns_enabled = %v, want false (the fixture's explicit value)", wled.MDNSEnabled)
 	}
 }
 

@@ -24,6 +24,9 @@ func (s *HTTPServer) handleSetup(w http.ResponseWriter, r *http.Request) {
 			// AddDemoData (the setup wizard's "add demo data" checkbox): after setup is
 			// finalised, best-effort seed the fixed demo dataset.
 			AddDemoData bool `json:"add_demo_data"`
+			// The wizard's auto-discovery checkbox. Pointer: absent (a re-run POST) keeps
+			// the stored value; present (either way) is persisted so it survives restarts.
+			MDNSEnabled *bool `json:"mdns_enabled"`
 		}
 		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 			jsonResponse(w, 400, APIResponse{Success: false, Error: "invalid JSON"})
@@ -31,6 +34,16 @@ func (s *HTTPServer) handleSetup(w http.ResponseWriter, r *http.Request) {
 		}
 
 		if req.Complete {
+			// Persist the discovery choice BEFORE marking setup complete: a failed
+			// persist fails the whole finalisation (the wizard can retry), rather
+			// than completing with a silently dropped flag.
+			if req.MDNSEnabled != nil {
+				if err := s.persistMDNSEnabled(r.Context(), *req.MDNSEnabled); err != nil {
+					log.Printf("Setup: mDNS flag persist failed: %v", err)
+					jsonResponse(w, 500, APIResponse{Success: false, Error: "failed to save mDNS discovery setting: " + err.Error()})
+					return
+				}
+			}
 			if err := s.setupSvc.MarkSetupComplete(r.Context()); err != nil {
 				jsonResponse(w, 500, APIResponse{Success: false, Error: err.Error()})
 				return

@@ -603,6 +603,7 @@ func wledSettingsToMap(settings *models.WLEDSettings) map[string]any {
 		"highlight_duration":                settings.HighlightDuration,
 		"status_color_missing":              settings.StatusColorMissing,
 		"status_color_override":             settings.StatusColorOverride,
+		"mdns_enabled":                      settings.MDNSEnabled,
 		"updated_at":                        settings.UpdatedAt.Format(time.RFC3339),
 	}
 }

@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"log"
 	"net/http"
@@ -198,6 +199,14 @@ func (s *HTTPServer) handleUpdateWLEDSettings(w http.ResponseWriter, r *http.Req
 	// Merge the request over the current runtime values (empty/zero fields
 	// keep the current value), then persist the full row to the database. The
 	// runtime config is only updated once the save has succeeded.
+	// The mDNS flag lives on this row (owned by the mdns endpoint / setup):
+	// carry the stored value through the full-row save so a lighting update
+	// never blanks it.
+	var mdnsEnabled *bool
+	if row, err := s.store.GetWLEDSettings(r.Context()); err == nil && row != nil {
+		mdnsEnabled = row.MDNSEnabled
+	}
+
 	settings := &models.WLEDSettings{
 		ID:                             1,
 		GlobalBrightness:               s.cfg.WLED.GlobalBrightness,
@@ -207,6 +216,7 @@ func (s *HTTPServer) handleUpdateWLEDSettings(w http.ResponseWriter, r *http.Req
 		HighlightDuration:              s.cfg.WLED.HighlightDuration,
 		StatusColorMissing:             s.cfg.WLED.StatusColorMissing,
 		StatusColorOverride:            s.cfg.WLED.StatusColorOverride,
+		MDNSEnabled:                    mdnsEnabled,
 	}
 	if req.Brightness > 0 {
 		settings.GlobalBrightness = req.Brightness
@@ -269,7 +279,59 @@ func (s *HTTPServer) handleUpdateWLEDSettings(w http.ResponseWriter, r *http.Req
 	jsonResponse(w, 200, APIResponse{Success: true})
 }
 
-// handleUpdateMDNSSettings updates mDNS settings at runtime.
+// persistMDNSEnabled stores the discovery flag on the wled_settings singleton
+// (the database is the source of truth across restarts; the MDNS_ENABLED env
+// var only seeds a never-chosen flag), applies it to the runtime config, and
+// restarts the discoverer (which also resets the in-memory registry, so
+// re-enabling is a fresh sweep). Shared by the Settings toggle and the setup
+// wizard. On restart failure both the row and the runtime flag roll back.
+func (s *HTTPServer) persistMDNSEnabled(ctx context.Context, enabled bool) error {
+	prev := s.cfg.MDNS.Enabled
+
+	var settings *models.WLEDSettings
+	if row, err := s.store.GetWLEDSettings(ctx); err != nil {
+		return fmt.Errorf("read settings: %w", err)
+	} else if row != nil {
+		settings = row
+	} else {
+		// No row yet (a CouchDB database where the WLED panel was never saved):
+		// seed the lighting fields from the runtime config so this first save
+		// does not blank them.
+		settings = &models.WLEDSettings{
+			ID:                             1,
+			GlobalBrightness:               s.cfg.WLED.GlobalBrightness,
+			HighlightColorLocate:           s.cfg.WLED.HighlightColorLocate,
+			HighlightColorReturn:           s.cfg.WLED.HighlightColorReturn,
+			HighlightColourSuggestedReturn: s.cfg.WLED.HighlightColourSuggestedReturn,
+			HighlightDuration:              s.cfg.WLED.HighlightDuration,
+			StatusColorMissing:             s.cfg.WLED.StatusColorMissing,
+			StatusColorOverride:            s.cfg.WLED.StatusColorOverride,
+		}
+	}
+	prevFlag := settings.MDNSEnabled
+	v := enabled
+	settings.MDNSEnabled = &v
+
+	if err := s.store.SaveWLEDSettings(ctx, settings); err != nil {
+		return fmt.Errorf("save settings: %w", err)
+	}
+
+	s.cfg.MDNS.Enabled = enabled
+	if s.discoverer != nil {
+		if err := s.discoverer.Restart(); err != nil {
+			settings.MDNSEnabled = prevFlag
+			if serr := s.store.SaveWLEDSettings(ctx, settings); serr != nil {
+				log.Printf("mDNS rollback save failed: %v", serr)
+			}
+			s.cfg.MDNS.Enabled = prev
+			return fmt.Errorf("restart mDNS: %w", err)
+		}
+	}
+	return nil
+}
+
+// handleUpdateMDNSSettings persists the mDNS discovery flag and applies it at
+// runtime.
 func (s *HTTPServer) handleUpdateMDNSSettings(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost && r.Method != http.MethodPut {
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
@@ -277,27 +339,23 @@ func (s *HTTPServer) handleUpdateMDNSSettings(w http.ResponseWriter, r *http.Req
 	}
 
 	var req struct {
-		Enabled bool `json:"enabled"`
+		// Pointer: absent means "not sent" (a bare {} must not disable).
+		Enabled *bool `json:"enabled"`
 	}
 
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		jsonResponse(w, 400, APIResponse{Success: false, Error: "invalid JSON"})
 		return
 	}
+	if req.Enabled == nil {
+		jsonResponse(w, 400, APIResponse{Success: false, Error: "missing enabled"})
+		return
+	}
 
-	// Update config value at runtime
-	s.cfg.MDNS.Enabled = req.Enabled
-
-	// Restart the discoverer to pick up the new enabled state. The restart
-	// also resets the in-memory discovery registry, so re-enabling is a
-	// fresh sweep: previously abandoned controllers can be offered again.
-	if s.discoverer != nil {
-		if err := s.discoverer.Restart(); err != nil {
-			log.Printf("mDNS restart failed: %v", err)
-			s.cfg.MDNS.Enabled = !req.Enabled // Rollback on failure
-			jsonResponse(w, 500, APIResponse{Success: false, Error: "failed to restart mDNS: " + err.Error()})
-			return
-		}
+	if err := s.persistMDNSEnabled(r.Context(), *req.Enabled); err != nil {
+		log.Printf("mDNS update failed: %v", err)
+		jsonResponse(w, 500, APIResponse{Success: false, Error: "failed to update mDNS: " + err.Error()})
+		return
 	}
 
 	log.Printf("mDNS discovery updated: enabled=%v", s.cfg.MDNS.Enabled)

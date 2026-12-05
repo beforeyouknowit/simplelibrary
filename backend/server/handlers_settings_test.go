@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"strings"
 	"testing"
 	"time"
@@ -605,5 +606,114 @@ func TestDestroyStaged_ErrorSurfaces(t *testing.T) {
 	}
 	if data["error"] != "couchdb unreachable" {
 		t.Errorf("status error = %v, want the destroy error", data)
+	}
+}
+
+// TestMDNSSettingsEndpoint verifies the persistence chain for the discovery
+// flag: POST → database row → runtime config → GET. The database is the
+// source of truth across restarts; a bare {} must not disable.
+func TestMDNSSettingsEndpoint(t *testing.T) {
+	os.Setenv("APP_ENV", "development")
+	os.Setenv("MDNS_ENABLED", "true")
+	t.Cleanup(func() {
+		os.Unsetenv("APP_ENV")
+		os.Unsetenv("MDNS_ENABLED")
+	})
+	cfg, err := simplelib.NewConfig()
+	if err != nil {
+		t.Fatalf("NewConfig failed: %v", err)
+	}
+
+	store := newTestStore(t)
+	srv := server.NewHTTPServer(cfg, store, nil, nil)
+	ts := httptest.NewServer(srv.Mux())
+	defer ts.Close()
+
+	postMDNS := func(body string) int {
+		resp, err := http.Post(ts.URL+"/api/settings/mdns", "application/json", strings.NewReader(body))
+		if err != nil {
+			t.Fatalf("POST /api/settings/mdns failed: %v", err)
+		}
+		defer resp.Body.Close()
+		return resp.StatusCode
+	}
+
+	getMDNSEnabled := func() (any, bool) {
+		resp, err := http.Get(ts.URL + "/api/settings")
+		if err != nil {
+			t.Fatalf("GET /api/settings failed: %v", err)
+		}
+		defer resp.Body.Close()
+		var out struct {
+			Data struct {
+				MDNS map[string]any `json:"mdns"`
+			} `json:"data"`
+		}
+		if err := json.NewDecoder(resp.Body).Decode(&out); err != nil {
+			t.Fatalf("decode settings: %v", err)
+		}
+		v, ok := out.Data.MDNS["enabled"]
+		return v, ok
+	}
+
+	// The env var seeds the initial runtime value (the DB row is still unset).
+	if got, _ := getMDNSEnabled(); got != true {
+		t.Errorf("initial mdns.enabled = %v, want true (env-seeded)", got)
+	}
+
+	// A bare {} must not disable, and must not create a stored value.
+	if got := postMDNS(`{}`); got != http.StatusBadRequest {
+		t.Errorf("bare POST status = %d, want 400", got)
+	}
+	ws, err := store.GetWLEDSettings(context.Background())
+	if err != nil {
+		t.Fatalf("GetWLEDSettings failed: %v", err)
+	}
+	if ws.MDNSEnabled != nil {
+		t.Errorf("MDNSEnabled = %v, want nil (a bare POST must not store)", *ws.MDNSEnabled)
+	}
+
+	// false is a meaningful value: it persists and flips the GET response.
+	if got := postMDNS(`{"enabled":false}`); got != http.StatusOK {
+		t.Fatalf("POST enabled=false status = %d, want 200", got)
+	}
+	ws, err = store.GetWLEDSettings(context.Background())
+	if err != nil {
+		t.Fatalf("GetWLEDSettings failed: %v", err)
+	}
+	if ws.MDNSEnabled == nil || *ws.MDNSEnabled {
+		t.Errorf("DB MDNSEnabled = %v, want false", ws.MDNSEnabled)
+	}
+	if got, _ := getMDNSEnabled(); got != false {
+		t.Errorf("mdns.enabled = %v, want false after the toggle", got)
+	}
+
+	// A WLED lighting save must carry the stored flag through, not blank it.
+	putResp, err := http.Post(ts.URL+"/api/settings/wled", "application/json", strings.NewReader(`{"color_locate":"#123456"}`))
+	if err != nil {
+		t.Fatalf("POST /api/settings/wled failed: %v", err)
+	}
+	putResp.Body.Close()
+	if putResp.StatusCode != http.StatusOK {
+		t.Fatalf("wled POST status = %d, want 200", putResp.StatusCode)
+	}
+	ws, err = store.GetWLEDSettings(context.Background())
+	if err != nil {
+		t.Fatalf("GetWLEDSettings failed: %v", err)
+	}
+	if ws.MDNSEnabled == nil || *ws.MDNSEnabled {
+		t.Errorf("MDNSEnabled after a lighting save = %v, want false (carried through)", ws.MDNSEnabled)
+	}
+
+	// Re-enabling flips the stored value back.
+	if got := postMDNS(`{"enabled":true}`); got != http.StatusOK {
+		t.Fatalf("POST enabled=true status = %d, want 200", got)
+	}
+	ws, err = store.GetWLEDSettings(context.Background())
+	if err != nil {
+		t.Fatalf("GetWLEDSettings failed: %v", err)
+	}
+	if ws.MDNSEnabled == nil || !*ws.MDNSEnabled {
+		t.Errorf("DB MDNSEnabled = %v, want true after re-enable", ws.MDNSEnabled)
 	}
 }

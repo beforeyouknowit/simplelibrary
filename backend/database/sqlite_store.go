@@ -12,7 +12,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	_ "github.com/mattn/go-sqlite3"
+	_ "modernc.org/sqlite"
 
 	simplelib "simplelibrary/config"
 	"simplelibrary/models"
@@ -32,7 +32,7 @@ func NewSQLiteStore(cfg *simplelib.Config) (*SQLiteStore, error) {
 		path = "./simplelibrary.db"
 	}
 
-	db, err := sql.Open("sqlite3", path+"?_journal_mode=WAL&_foreign_keys=on")
+	db, err := sql.Open("sqlite", path+"?_journal_mode=WAL&_foreign_keys=on&_busy_timeout=5000")
 	if err != nil {
 		return nil, fmt.Errorf("sqlite open: %w", err)
 	}
@@ -262,6 +262,7 @@ func (s *SQLiteStore) createSchema(ctx context.Context, skipMigrations bool) err
 		highlight_duration INTEGER NOT NULL DEFAULT 10,
 		status_color_missing TEXT NOT NULL DEFAULT '#BF0000',
 		status_color_override TEXT NOT NULL DEFAULT '#BF5000',
+		mdns_enabled INTEGER,
 		updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 	);
 
@@ -374,6 +375,9 @@ var schemaMigrations = []schemaMigration{
 	{"led_mappings", "px_per_m", "ALTER TABLE led_mappings ADD COLUMN px_per_m REAL DEFAULT 0.0"},
 	{"led_mappings", "wled_segment", "ALTER TABLE led_mappings ADD COLUMN wled_segment INTEGER NOT NULL DEFAULT -1"},
 	{"wled_settings", "highlight_colour_suggested_return", "ALTER TABLE wled_settings ADD COLUMN highlight_colour_suggested_return TEXT DEFAULT '#00FF66'"},
+	// Nullable by design: no DEFAULT, so pre-existing rows stay NULL (= unset;
+	// the MDNS_ENABLED env var governs) rather than inheriting a guess.
+	{"wled_settings", "mdns_enabled", "ALTER TABLE wled_settings ADD COLUMN mdns_enabled"},
 }
 
 // Close releases the database handle (checkpointing the WAL on close).
@@ -485,19 +489,24 @@ func (s *SQLiteStore) GetWLEDSettings(ctx context.Context) (*models.WLEDSettings
 	row := s.db.QueryRowContext(ctx, `
 		SELECT id, global_brightness, highlight_color_locate, highlight_color_return,
 			highlight_colour_suggested_return, highlight_duration, status_color_missing,
-			status_color_override, updated_at
+			status_color_override, mdns_enabled, updated_at
 		FROM wled_settings WHERE id = 1
 	`)
 
 	var ws models.WLEDSettings
+	var mdnsEnabled sql.NullInt64
 	err := row.Scan(&ws.ID, &ws.GlobalBrightness, &ws.HighlightColorLocate, &ws.HighlightColorReturn,
 		&ws.HighlightColourSuggestedReturn, &ws.HighlightDuration, &ws.StatusColorMissing,
-		&ws.StatusColorOverride, &ws.UpdatedAt)
+		&ws.StatusColorOverride, &mdnsEnabled, &ws.UpdatedAt)
 	if err == sql.ErrNoRows {
 		return nil, nil // No row yet — caller falls back to config defaults
 	}
 	if err != nil {
 		return nil, fmt.Errorf("query wled_settings: %w", err)
+	}
+	if mdnsEnabled.Valid {
+		b := mdnsEnabled.Int64 == 1
+		ws.MDNSEnabled = &b
 	}
 	return &ws, nil
 }
@@ -507,8 +516,8 @@ func (s *SQLiteStore) SaveWLEDSettings(ctx context.Context, settings *models.WLE
 	_, err := s.db.ExecContext(ctx, `
 		INSERT INTO wled_settings (id, global_brightness, highlight_color_locate, highlight_color_return,
 			highlight_colour_suggested_return, highlight_duration, status_color_missing,
-			status_color_override, updated_at)
-		VALUES (1, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+			status_color_override, mdns_enabled, updated_at)
+		VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
 		ON CONFLICT(id) DO UPDATE SET
 			global_brightness = excluded.global_brightness,
 			highlight_color_locate = excluded.highlight_color_locate,
@@ -517,12 +526,25 @@ func (s *SQLiteStore) SaveWLEDSettings(ctx context.Context, settings *models.WLE
 			highlight_duration = excluded.highlight_duration,
 			status_color_missing = excluded.status_color_missing,
 			status_color_override = excluded.status_color_override,
+			mdns_enabled = excluded.mdns_enabled,
 			updated_at = CURRENT_TIMESTAMP
 	`,
 		settings.GlobalBrightness, settings.HighlightColorLocate, settings.HighlightColorReturn,
 		settings.HighlightColourSuggestedReturn, settings.HighlightDuration,
-		settings.StatusColorMissing, settings.StatusColorOverride)
+		settings.StatusColorMissing, settings.StatusColorOverride, wledSettingsMDNSEnabledParam(settings))
 	return err
+}
+
+// wledSettingsMDNSEnabledParam renders the nullable discovery flag as a
+// bindable value: nil stays NULL ("never chosen" — the env var governs).
+func wledSettingsMDNSEnabledParam(settings *models.WLEDSettings) any {
+	if settings.MDNSEnabled == nil {
+		return nil
+	}
+	if *settings.MDNSEnabled {
+		return 1
+	}
+	return 0
 }
 
 // --- CouchDB Connection Config (the setup wizard's backend choice) ---
@@ -1738,7 +1760,7 @@ func (s *SQLiteStore) Destroy(ctx context.Context) error {
 	_ = os.Remove(s.path + "-shm")
 
 	// Open a fresh database connection
-	db, err := sql.Open("sqlite3", s.path+"?_journal_mode=WAL&_foreign_keys=on")
+	db, err := sql.Open("sqlite", s.path+"?_journal_mode=WAL&_foreign_keys=on&_busy_timeout=5000")
 	if err != nil {
 		return fmt.Errorf("sqlite destroy: failed to reopen database: %w", err)
 	}

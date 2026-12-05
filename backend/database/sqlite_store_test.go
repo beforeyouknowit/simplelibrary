@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	_ "github.com/mattn/go-sqlite3"
+	_ "modernc.org/sqlite"
 
 	simplelib "simplelibrary/config"
 	"simplelibrary/database"
@@ -19,7 +19,7 @@ import (
 // the store exposes no schema-introspection API).
 func bookColumns(t *testing.T, path string) []string {
 	t.Helper()
-	db, err := sql.Open("sqlite3", path)
+	db, err := sql.Open("sqlite", path)
 	if err != nil {
 		t.Fatalf("open %s: %v", path, err)
 	}
@@ -1125,6 +1125,28 @@ func TestSQLiteStore_WLEDSettings(t *testing.T) {
 	if again.HighlightDuration != 25 {
 		t.Errorf("HighlightDuration = %d, want 25", again.HighlightDuration)
 	}
+
+	// The nullable mDNS flag round-trips all three states: true, false, and
+	// NULL (never chosen — the env var governs).
+	off := false
+	on := true
+	for _, want := range []*bool{&on, &off, nil} {
+		again.MDNSEnabled = want
+		if err := store.SaveWLEDSettings(ctx, again); err != nil {
+			t.Fatalf("SaveWLEDSettings (mdns) failed: %v", err)
+		}
+		got, err := store.GetWLEDSettings(ctx)
+		if err != nil {
+			t.Fatalf("GetWLEDSettings (mdns) failed: %v", err)
+		}
+		if want == nil {
+			if got.MDNSEnabled != nil {
+				t.Errorf("MDNSEnabled = %v, want nil (NULL)", *got.MDNSEnabled)
+			}
+		} else if got.MDNSEnabled == nil || *got.MDNSEnabled != *want {
+			t.Errorf("MDNSEnabled = %v, want %v", got.MDNSEnabled, *want)
+		}
+	}
 }
 
 // hasColumn reports whether table has the named column (test-only schema probe).
@@ -1159,7 +1181,7 @@ func TestSQLiteStore_MigrateLegacyDatabase(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "legacy.db")
 
-	db, err := sql.Open("sqlite3", path)
+	db, err := sql.Open("sqlite", path)
 	if err != nil {
 		t.Fatalf("open legacy db: %v", err)
 	}
@@ -1204,7 +1226,7 @@ func TestSQLiteStore_MigrateLegacyDatabase(t *testing.T) {
 	}
 
 	// Reopen the file directly to inspect the upgraded schema.
-	db, err = sql.Open("sqlite3", path)
+	db, err = sql.Open("sqlite", path)
 	if err != nil {
 		t.Fatalf("reopen migrated db: %v", err)
 	}
@@ -1367,7 +1389,7 @@ func TestSQLiteStore_CouchDBConfigMissingTable(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "old.db")
 
-	raw, err := sql.Open("sqlite3", path)
+	raw, err := sql.Open("sqlite", path)
 	if err != nil {
 		t.Fatalf("open raw sqlite: %v", err)
 	}

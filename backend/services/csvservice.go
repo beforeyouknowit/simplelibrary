@@ -36,12 +36,13 @@ func NewCSVService(store database.Store) *CSVService {
 // (fill_colour / image_url / photo_*). Version 3 expands the settings section
 // to the full library config (fit-clearance threshold, overflow-removal mode,
 // check-in auto-navigate, spine display) plus the WLED settings row
-// (brightness, highlight + status colours, highlight duration). Version 1
+// (brightness, highlight + status colours, highlight duration). Version 4
+// adds the mDNS discovery flag (mdns_enabled) to the settings row. Version 1
 // predates spans. The importer maps columns BY NAME, so older files (narrower
 // headers) still import — their missing columns simply read as zero/nil.
 // The Books CSV is a separate, stable header-first format and carries no
 // version row.
-const ConfigCSVVersion = 3
+const ConfigCSVVersion = 4
 
 // --- Book Library Export ---
 
@@ -573,6 +574,7 @@ func (s *CSVService) exportSettingsSection(ctx context.Context, w *csv.Writer) e
 		"wled_global_brightness", "wled_highlight_color_locate",
 		"wled_highlight_color_return", "wled_highlight_colour_suggested_return",
 		"wled_highlight_duration", "wled_status_color_missing", "wled_status_color_override",
+		"mdns_enabled",
 	})
 
 	_ = w.Write([]string{
@@ -592,6 +594,7 @@ func (s *CSVService) exportSettingsSection(ctx context.Context, w *csv.Writer) e
 		strconv.Itoa(wled.HighlightDuration),
 		wled.StatusColorMissing,
 		wled.StatusColorOverride,
+		mdnsEnabledCSV(wled),
 	})
 
 	return nil
@@ -1021,6 +1024,16 @@ func (s *CSVService) importSettingsRow(ctx context.Context, record []string, col
 	setIfWLED("wled_highlight_duration", func(v string) { wled.HighlightDuration = parseInt(v) })
 	setIfWLED("wled_status_color_missing", func(v string) { wled.StatusColorMissing = v })
 	setIfWLED("wled_status_color_override", func(v string) { wled.StatusColorOverride = v })
+	// The mDNS discovery flag shares the wled_settings row (its own settings
+	// domain, so its column is not wled_-prefixed): a pre-expansion file
+	// simply lacks it, and an empty cell keeps the stored value.
+	if _, ok := colIndex["mdns_enabled"]; ok {
+		if v := csvField(record, colIndex, "mdns_enabled"); v != "" {
+			if b, err := strconv.ParseBool(v); err == nil {
+				wled.MDNSEnabled = &b
+			}
+		}
+	}
 	wled.UpdatedAt = time.Now()
 	return s.store.SaveWLEDSettings(ctx, wled)
 }
@@ -1032,6 +1045,16 @@ func boolToStr(b bool) string {
 		return "true"
 	}
 	return "false"
+}
+
+// mdnsEnabledCSV renders the nullable discovery flag for the settings row:
+// an unset flag exports empty (a restore leaves it unset — the env var
+// keeps governing).
+func mdnsEnabledCSV(s *models.WLEDSettings) string {
+	if s.MDNSEnabled == nil {
+		return ""
+	}
+	return boolToStr(*s.MDNSEnabled)
 }
 
 // effectTableCSV renders the captured effect table for the CSV cell; empty

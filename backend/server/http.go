@@ -132,6 +132,11 @@ func NewHTTPServer(cfg *simplelib.Config, store database.Store, wledMgr *wled.Ma
 		if dbWS.StatusColorOverride != "" {
 			cfg.WLED.StatusColorOverride = dbWS.StatusColorOverride
 		}
+		// NULL = never chosen in the UI: the MDNS_ENABLED env var keeps
+		// governing; a stored value (either way) wins over the env var.
+		if dbWS.MDNSEnabled != nil {
+			cfg.MDNS.Enabled = *dbWS.MDNSEnabled
+		}
 	}
 
 	srv.registerRoutes()

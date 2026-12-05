@@ -109,7 +109,7 @@ func TestDiscoveredWLEDs_ListsAndFilters(t *testing.T) {
 		ControllerUUID: "ctrl-adopted",
 		Name:           "wled-x.local",
 		AvahiName:      "wled-x.local",
-		LANURL:         "http://10.0.0.2",
+		LANURL:         "http://192.0.2.2",
 		ControllerType: models.LEDControllerWLED,
 		ConnectionType: "websocket",
 	}); err != nil {
@@ -117,8 +117,8 @@ func TestDiscoveredWLEDs_ListsAndFilters(t *testing.T) {
 	}
 
 	d := simplelibmdns.NewDiscoverer(&simplelib.Config{}, store, nil)
-	d.RegisterDiscovered("wled-x.local", simplelibmdns.WLEDProbe{Name: "WLED X"}, "http://10.0.0.2")
-	d.RegisterDiscovered("wled-y.local", simplelibmdns.WLEDProbe{Name: "WLED Y", Version: "16.0.1"}, "http://10.0.0.3:8080")
+	d.RegisterDiscovered("wled-x.local", simplelibmdns.WLEDProbe{Name: "WLED X"}, "http://192.0.2.2")
+	d.RegisterDiscovered("wled-y.local", simplelibmdns.WLEDProbe{Name: "WLED Y", Version: "16.0.1"}, "http://192.0.2.3:8080")
 
 	srv := server.NewHTTPServer(&simplelib.Config{}, store, nil, nil)
 	srv.SetDiscoverer(d)
@@ -267,7 +267,7 @@ func TestAbandonLEDController(t *testing.T) {
 		ControllerUUID: "ctrl-abandon",
 		Name:           "wled-gone.local",
 		AvahiName:      "wled-gone.local",
-		LANURL:         "http://10.0.0.9",
+		LANURL:         "http://192.0.2.9",
 		ControllerType: models.LEDControllerWLED,
 		ConnectionType: "websocket",
 	}
@@ -318,7 +318,7 @@ func TestAbandonLEDController(t *testing.T) {
 		t.Error("the live client must be removed")
 	}
 	// Declined: re-registering the same box stays suppressed.
-	d.RegisterDiscovered("wled-gone.local", simplelibmdns.WLEDProbe{Name: "wled-gone.local"}, "http://10.0.0.9")
+	d.RegisterDiscovered("wled-gone.local", simplelibmdns.WLEDProbe{Name: "wled-gone.local"}, "http://192.0.2.9")
 	if got := d.GetDiscovered(); len(got) != 0 {
 		t.Errorf("an abandoned box must not be re-offered: %v", got)
 	}

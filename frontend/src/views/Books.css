@@ -913,27 +913,64 @@
   color: var(--color-text-muted);
 
 }
-/* restored bem override (pre-consolidation form) */
-.locate-btn--books {
-  border-color: var(--color-accent-locate);
-  color: var(--color-accent-locate);
-
+/* Books action buttons mirror the Locate page styling, scoped to the page */
+.books-page .locate-btn--books,
+.books-page .book-details-btn--books {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 2.25rem;
+  min-width: 7rem;
+  padding: 0 12px;
+  box-sizing: border-box;
+  gap: 6px;
 }
 
-/* restored lost rule */
-.books-page .locate-btn:hover {
-    background: var(--color-accent-locate-dim);
-  }
-/* restored bem override (pre-consolidation form) */
+.books-page .locate-btn--books {
+  background: transparent;
+  border: 1px solid var(--color-accent-locate);
+  border-radius: 6px;
+  color: var(--color-accent-locate);
+  cursor: pointer;
+  font-family: 'Inter Display', sans-serif;
+  font-size: 0.85rem;
+  font-weight: 600;
+  transition: all 0.2s ease;
+}
+
+.books-page .locate-btn--books:hover {
+  background: var(--color-accent-locate);
+  color: var(--color-white);
+}
+
+.books-page .book-details-btn--books {
+  background: transparent;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 6px;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  font-size: 0.85rem;
+  font-weight: 600;
+  transition: all 0.2s ease;
+}
+
+.books-page .book-details-btn--books:hover {
+  color: var(--color-text);
+  border-color: var(--color-text-muted);
+}
+
 .edit-icon-inline--books {
   width: 20px;
   height: 20px;
-
 }
-/* restored bem override (pre-consolidation form) */
-.locate-btn--books:hover {
-  background: var(--color-accent-locate-dim);
 
+.locate-icon-inline--books {
+  width: 20px;
+  height: 20px;
+}
+
+.books-page .books-table .row-cell-clickable {
+  cursor: pointer;
 }
 /* restored lost rule */
 @media (width <= 600px) {

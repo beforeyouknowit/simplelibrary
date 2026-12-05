@@ -73,7 +73,7 @@
       <details>
         <summary>View warnings</summary>
         <ul class="error-list">
-          {#each restoreResult.errors.slice(0, 10) as err}
+          {#each restoreResult.errors.slice(0, 10) as err, i (i)}
             <li>{err}</li>
           {/each}
         </ul>

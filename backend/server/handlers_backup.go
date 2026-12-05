@@ -178,8 +178,8 @@ func (s *HTTPServer) gcBackupUploads() {
 		if err != nil || fi.ModTime().After(cutoff) {
 			continue
 		}
-		os.Remove(filepath.Join(s.backupUploadDir, strings.TrimSuffix(e.Name(), ".info")))
-		os.Remove(filepath.Join(s.backupUploadDir, e.Name()))
+		_ = os.Remove(filepath.Join(s.backupUploadDir, strings.TrimSuffix(e.Name(), ".info")))
+		_ = os.Remove(filepath.Join(s.backupUploadDir, e.Name()))
 	}
 }
 

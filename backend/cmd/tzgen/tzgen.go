@@ -104,7 +104,7 @@ func canonicalNames(archivePath string) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer f.Close()
+	defer f.Close() //nolint:errcheck
 	st, err := f.Stat()
 	if err != nil {
 		return nil, err
@@ -160,7 +160,7 @@ func (s *source) read(name string) ([]byte, bool) {
 	if err != nil {
 		return nil, false
 	}
-	defer f.Close()
+	defer f.Close() //nolint:errcheck
 	st, err := f.Stat()
 	if err != nil {
 		return nil, false
@@ -176,7 +176,7 @@ func (s *source) read(name string) ([]byte, bool) {
 				return nil, false
 			}
 			data, err := io.ReadAll(r)
-			r.Close()
+			_ = r.Close()
 			if err != nil {
 				return nil, false
 			}
@@ -194,13 +194,13 @@ func (s *source) dir() string { return s.path }
 // names that were missing (skipped) and the count of zones written.
 func writeArchive(outPath, release string, names []string, src *source) (missing []string, included int, err error) {
 	tmp := outPath + ".tmp"
-	os.Remove(tmp)
+	_ = os.Remove(tmp)
 	f, err := os.Create(tmp)
 	if err != nil {
 		return nil, 0, err
 	}
 	zw := zip.NewWriter(f)
-	defer zw.Close()
+	defer zw.Close() //nolint:errcheck
 
 	add := func(name string, data []byte) error {
 		h := &zip.FileHeader{
@@ -225,30 +225,30 @@ func writeArchive(outPath, release string, names []string, src *source) (missing
 			continue
 		}
 		if err := add(name, data); err != nil {
-			f.Close()
-			os.Remove(tmp)
+			_ = f.Close()
+			_ = os.Remove(tmp)
 			return missing, included, fmt.Errorf("write %s: %w", name, err)
 		}
 		included++
 	}
 
 	if err := add(tzdbVersionName, []byte(release+"\n")); err != nil {
-		f.Close()
-		os.Remove(tmp)
+		_ = f.Close()
+		_ = os.Remove(tmp)
 		return missing, included, fmt.Errorf("write %s: %w", tzdbVersionName, err)
 	}
 
 	if err := zw.Close(); err != nil {
-		f.Close()
-		os.Remove(tmp)
+		_ = f.Close()
+		_ = os.Remove(tmp)
 		return missing, included, fmt.Errorf("close archive: %w", err)
 	}
 	if err := f.Close(); err != nil {
-		os.Remove(tmp)
+		_ = os.Remove(tmp)
 		return missing, included, fmt.Errorf("close file: %w", err)
 	}
 	if err := os.Rename(tmp, outPath); err != nil {
-		os.Remove(tmp)
+		_ = os.Remove(tmp)
 		return missing, included, fmt.Errorf("rename into place: %w", err)
 	}
 	return missing, included, nil

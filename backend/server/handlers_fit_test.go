@@ -1,4 +1,4 @@
-// Handler-level tests for the Phase 5 endpoints. The fit-check *logic* is covered
+// Handler-level tests for endpoints. The fit-check *logic* is covered
 // in services/fit_service_test.go; these guard the thin HTTP contract the frontend
 // will build against: the 409 fit-block + force override, the canvas-adjusted
 // dimension round-trip, reset-to-physical, and the lightweight missing toggle.

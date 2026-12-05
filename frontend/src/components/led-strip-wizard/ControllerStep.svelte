@@ -19,7 +19,6 @@
   // snapshot when the box is unreachable).
   let outputsSource = $state(''); // "live" | "snapshot" ("" = unknown / errored)
   let outputsError = $state('');
-  let loadingOutputs = $state(false);
 
   // The selected controller's declared outputs: a live read of the device,
   // falling back (server-side) to the saved confirmed-outputs snapshot when
@@ -34,7 +33,6 @@
       return;
     }
     let cancelled = false;
-    loadingOutputs = true;
     outputsError = '';
     outputs = [];
     selectedOutputIndex = null;
@@ -71,9 +69,6 @@
       })
       .catch(() => {
         if (!cancelled) outputsError = 'could not read the controller outputs';
-      })
-      .finally(() => {
-        if (!cancelled) loadingOutputs = false;
       });
     return () => {
       cancelled = true;
@@ -99,7 +94,10 @@
         <div
           class="controller-card controller-card--ledstrip-wizard"
           class:selected={isSelected}
+          role="button"
+          tabindex="0"
           onclick={() => onPickController(controller.controller_uuid)}
+          onkeydown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPickController(controller.controller_uuid); } }}
         >
           <div class="controller-card-top">
             <div class="controller-info">
@@ -130,27 +128,49 @@
             <div class="output-tiles">
               {#each outputs as output (output.index)}
                 {@const tileSelected = selectedOutputIndex === output.index}
+                {@const tilePx = output.pixel_start + Math.max(output.pixel_len - 1, 0)}
+                {#if output.addressable}
                 <div
                   class="output-tile"
                   class:selected={tileSelected}
-                  class:dimmed={!output.addressable}
-                  title={output.addressable ? 'Select this output' : 'Non-addressable output — cannot take an LED mapping'}
-                  onclick={output.addressable ? () => onPickOutput(output.index) : undefined}
+                  role="button"
+                  tabindex="0"
+                  title="Select this output"
+                  onclick={() => onPickOutput(output.index)}
+                  onkeydown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPickOutput(output.index); } }}
                 >
                   <span class="output-label">{output.label || 'Output ' + (output.index + 1)}</span>
                   <span class="output-type">LED type: {output.type_name}</span>
-                  <span class="output-px">{output.pixel_start}–{output.pixel_start + Math.max(output.pixel_len - 1, 0)} ({output.pixel_len}px)</span>
-                  {#if !output.addressable}
-                    <span class="output-flag">non-addressable</span>
-                  {/if}
+                  <span class="output-px">{output.pixel_start}–{tilePx} ({output.pixel_len}px)</span>
                   <WLEDIdentifyButton
                     controllerUuid={controller.controller_uuid}
                     output={output.index}
-                    disabled={!output.addressable || !tileSelected}
+                    disabled={!tileSelected}
                     buttonClass="lszw-identify"
                     countless
                   />
                 </div>
+                {:else}
+                <div
+                  class="output-tile"
+                  class:selected={tileSelected}
+                  class:dimmed={true}
+                  role="presentation"
+                  title="Non-addressable output — cannot take an LED mapping"
+                >
+                  <span class="output-label">{output.label || 'Output ' + (output.index + 1)}</span>
+                  <span class="output-type">LED type: {output.type_name}</span>
+                  <span class="output-px">{output.pixel_start}–{tilePx} ({output.pixel_len}px)</span>
+                  <span class="output-flag">non-addressable</span>
+                  <WLEDIdentifyButton
+                    controllerUuid={controller.controller_uuid}
+                    output={output.index}
+                    disabled
+                    buttonClass="lszw-identify"
+                    countless
+                  />
+                </div>
+                {/if}
               {/each}
             </div>
           {/if}

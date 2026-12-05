@@ -136,7 +136,6 @@ function baseName(typeName) {
 export function ratioHelperTexts(typeName, code, era = ERA_MODERN) {
   const base = baseName(typeName);
   const { options } = ratioOptions(code, era);
-  const plural = `${base} strips`;
 
   let line2;
   if (options.includes(1) && options.includes(2) && options.length <= 2) {

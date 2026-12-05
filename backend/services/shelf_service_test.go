@@ -1301,7 +1301,7 @@ func TestDuplicateShelf_NotFound(t *testing.T) {
 	}
 }
 
-// TestDuplicateShelf_HardwareCopy covers the item-44 contract: next-free
+// TestDuplicateShelf_HardwareCopy covers the duplicate-shelf contract: next-free
 // letter, full container copy (span / state / adjustments / diagonal edge),
 // label re-derivation, SpannedBy re-aim, no photo, source untouched.
 func TestDuplicateShelf_HardwareCopy(t *testing.T) {

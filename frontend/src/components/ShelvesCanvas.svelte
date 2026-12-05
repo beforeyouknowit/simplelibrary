@@ -72,6 +72,7 @@
   import './ShelvesCanvas.css';
   import MaskedIcon from './icons/MaskedIcon.svelte';
   import { onMount, onDestroy } from 'svelte';
+  import { SvelteMap } from 'svelte/reactivity';
   import Konva from 'konva';
   import ContainerDetailsModal from './ContainerDetailsModal.svelte';
   import {
@@ -195,10 +196,10 @@
   // in locatingContainerUUID). While listed, the canvas glows each container's
   // slot outline + LED summaries in the held colour (the persisted
   // colour_suggested_return / color_return by flow context, or the payload's
-  // colour when the server sends one — ticket 74).
+  // colour when the server sends one).
   let heldContainerUUIDs = $state([]);
   let heldColour = $state(null);
-  // The flow context of the held light (ticket 74): "suggestion" (fit
+  // The flow context of the held light: "suggestion" (fit
   // candidates) or "return" (the pre-split default when the backend predates
   // the context field) — picks the matching status token as fallback.
   let heldContext = $state('return');
@@ -478,7 +479,7 @@
   // Decoded reference photos (uuid → { url, img: HTMLImageElement }). Loading
   // is fire-and-forget: an onload queues a re-render, and a photo still
   // decoding simply paints nothing until it is ready.
-  let imageCache = new Map();
+  let imageCache = new SvelteMap();
 
   // --- Camera fit (ported from the old CanvasArea) ---
   // How much of the stage the content should fill when fitted, by viewport:
@@ -877,7 +878,7 @@
   let dimAnimToken = 0; // cancels a superseded fade
   let dimRaf = 0;
   // shelf_uuid → its drawn group (rebuilt every render): the fade's targets.
-  let shelfNodeMap = new Map();
+  let shelfNodeMap = new SvelteMap();
 
   // The opacity of ONE drawn shelf group under the current view + fade: the
   // focused shelf (and every shelf in the all view) is full-bright; a
@@ -997,7 +998,7 @@
     if (view !== 'all') view = 'all';
   }
 
-  // --- Duplicate shelf (item 44) ---
+  // --- Duplicate shelf ---
   let duplicating = $state(false);
 
   // The duplicate target: in the aggregate view exactly ONE selected shelf
@@ -1078,7 +1079,7 @@
     zoomCentered(pct / 100);
   }
 
-  // The toolbar zoom slider (ticket 68, D1/D2): a linear 5–1000% range
+  // The toolbar zoom slider: a linear 5–1000% range
   // input, two-way synced with the number box. Its value derives from the
   // same `scale` state every zoom source writes, so wheel / double-click /
   // [Reset View] / the step buttons move it for free; dragging it runs the
@@ -1194,7 +1195,7 @@
     const isLocating = locatingContainerUUID === container.container_uuid;
     // The held "highlight available" glow (suggestion candidates / the return
     // container) uses the persisted held colour for its context (or the
-    // payload's — ticket 74).
+    // payload's).
     const isHeld = heldContainerUUIDs.includes(container.container_uuid);
     const heldFill = isHeld ? (heldColour || heldStatusFill(statusColours, heldContext)) : null;
     const locateColour = (isLocating ? statusColours.locating : null) || heldFill;
@@ -1912,7 +1913,7 @@
     const outline = shelfOutlineStroke(scheme);
 
     // Per-shelf slot colour (cached once per shelf per render).
-    const slotFills = new Map();
+    const slotFills = new SvelteMap();
     for (const s of shelves) slotFills.set(s.shelf_uuid, shelfSlotColour(s.fill_colour || DEFAULT_SHELF_COLOUR));
 
     const ctx = {
@@ -2002,7 +2003,6 @@
       }
     }
     if (!Object.keys(changed).length) {
-      console.debug('[ShelvesCanvas] Auto-Align: already on the floor');
       return;
     }
     pushHistory();
@@ -2245,14 +2245,14 @@
       requestSnapEvaluation();
     });
 
-    // Two-finger pinch zoom (ticket 75, D1): native touch listeners on the
+    // Two-finger pinch zoom: native touch listeners on the
     // wrapper. ONE finger = Konva's drag-pan (untouched); the moment a
     // SECOND finger lands, stage-drag is suspended and the pinch owns the
     // gesture — scale = live ÷ start × the scale at pinch-start, re-centred
     // so the world point under the START midpoint tracks the live midpoint
     // (generalising the wheel handler's pointer-centred re-aim). The first
     // lift ends the pinch and re-arms pan. The math lives in
-    // lib/pinch-zoom.js; the zoom state (number box + the ticket-68 slider),
+    // lib/pinch-zoom.js; the zoom state (number box + the toolbar slider),
     // the saved view and the source-agnostic smart-zoom snap all follow
     // exactly as with the wheel.
     let pinch = null;
@@ -2479,8 +2479,10 @@
   // the occluded region). Keyed on DID-THE-SIDEBAR-INPUTS-CHANGE, not on
   // `view`: a smart-zoom snap (view change, sidebar unchanged) must keep the
   // user's manual frame — the same invariant as suppressReFit above.
-  let lastSidebarVisible = sidebarVisible;
-  let lastSidebarSide = sidebarSide;
+  // Sentinel seeds: the first pass reads them as "changed", but the
+  // initialFitDone guard in the effect below keeps that a no-op.
+  let lastSidebarVisible = null;
+  let lastSidebarSide = '';
   $effect(() => {
     const v = view; // tracked
     const visible = sidebarVisible; // tracked
@@ -2621,7 +2623,7 @@
   </div>
 
   <div class="toolbar-group toolbar-right">
-    <!-- Duplicate (item 44): sits between [Discard Changes] (the center
+    <!-- Duplicate: sits between [Discard Changes] (the center
          group) and [Reset View]. Enabled only with exactly one shelf
          selected — the focused shelf in a single-shelf view. -->
     <button

@@ -241,7 +241,7 @@
       } else {
         alert('Sorry, LED mapping failed to save: ' + (result.error || 'Unknown error'));
       }
-    } catch (err) {
+    } catch {
       alert('Sorry, LED mapping failed to save.');
     }
   }
@@ -402,7 +402,7 @@
       }
       if (!silent) alert('Sorry, LED strip failed to save: ' + (result.error || 'Unknown error'));
       return false;
-    } catch (err) {
+    } catch {
       if (!silent) alert('Sorry, LED strip failed to save.');
       return false;
     }
@@ -521,7 +521,7 @@
   });
 </script>
 
-<div class="modal-overlay modal-overlay--container-details-modal" onclick={(e) => { if (e.target === e.currentTarget && !showWizard && !editStripOpen) onClose(); }}>
+<div class="modal-overlay modal-overlay--container-details-modal" role="presentation" onclick={(e) => { if (e.target === e.currentTarget && !showWizard && !editStripOpen) onClose(); }}>
   <div class="container-modal" bind:this={modalEl} role="dialog" aria-label="Container details" tabindex="-1">
     <!-- Smartphone portrait: top-edge grip — drag to resize the panel's height
          (reveal / cover the canvas behind it). -->
@@ -678,14 +678,10 @@
             <p class="empty-state empty-state--container-details-modal">
               No books currently checked in to this container.<br />
               Need to assign a book here?
-              <a
+              <button
                 class="inbox-link"
-                href="#"
-                onclick={(e) => {
-                  e.preventDefault();
-                  navigate('inbox');
-                }}
-              >Go to the Inbox.</a>
+                onclick={() => navigate('inbox')}
+              >Go to the Inbox.</button>
             </p>
           {:else}
             <div class="books-list">
@@ -734,7 +730,7 @@
     <!-- LED Strip Wizard (a standard medium modal floating above this one;
          clicking the blurred backdrop dismisses it) -->
     {#if showWizard}
-      <div class="wizard-overlay" onclick={(e) => { if (e.target === e.currentTarget) handleWizardCancel(); }}>
+      <div class="wizard-overlay" role="presentation" onclick={(e) => { if (e.target === e.currentTarget) handleWizardCancel(); }}>
         <LEDStripWizard 
           {container} 
           {controllers} 

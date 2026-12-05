@@ -1,5 +1,6 @@
 <script>
   import MaskedIcon from '../icons/MaskedIcon.svelte';
+  import { SvelteMap, SvelteSet } from 'svelte/reactivity';
   import { trapFocus } from '../../lib/focus-trap.js';
 
   let { localData = $bindable({}), sizingModeTouched, sizingModeAuto, onSizingModeTouched, onSizingModeAuto } = $props();
@@ -102,27 +103,15 @@
     return `${d.w > 0 ? d.w : '—'} × ${d.h > 0 ? d.h : '—'}`;
   }
 
-  const absorbedCellCount = $derived.by(() => {
-    const rows = localData.gridRows || 1;
-    const cols = localData.gridColumns || 1;
-    let n = 0;
-    for (const sp of localData.spans || []) {
-      const sr = Math.max(1, Number(sp.span_rows) || 1);
-      const sc = Math.max(1, Number(sp.span_cols) || 1);
-      if (sp.grid_row < 0 || sp.grid_col < 0 || sp.grid_row + sr > rows || sp.grid_col + sc > cols) continue;
-      n += sr * sc - 1;
-    }
-    return n;
-  });
 
   // Grid preview (simplified — reused for the per-cell dims grid)
-  const disabledSet = $derived.by(() => new Set(localData.disabledCells || []));
+  const disabledSet = $derived.by(() => new SvelteSet(localData.disabledCells || []));
   let gridPreview = $derived.by(() => {
     const rows = localData.gridRows || 1;
     const cols = localData.gridColumns || 1;
     const letter = (localData.shelfLetter || 'A').toUpperCase();
     const covered = {};
-    const origins = new Map();
+    const origins = new SvelteMap();
     for (const sp of localData.spans || []) {
       const sr = Math.max(1, Number(sp.span_rows) || 1);
       const sc = Math.max(1, Number(sp.span_cols) || 1);
@@ -157,10 +146,10 @@
 <div class="wizard-step">
   <h4><MaskedIcon name="ruler" size="16px" colorVar="--color-text-heading" /> Container Sizing</h4>
   <div class="form-group form-group--shelf-wizard-modal">
-    <label>How are the compartments sized?</label>
+    <label for="sizing-uniformity-same">How are the compartments sized?</label>
     <div class="radio-group">
       <label class="radio-option {localData.uniformity === 'same' ? 'selected' : ''}">
-        <input type="radio" name="uniformity-a" checked={localData.uniformity === 'same'} onclick={() => { localData.uniformity = 'same'; if (onSizingModeTouched) onSizingModeTouched(); if (onSizingModeAuto) onSizingModeAuto(false); }} />
+        <input type="radio" id="sizing-uniformity-same" name="uniformity-a" checked={localData.uniformity === 'same'} onclick={() => { localData.uniformity = 'same'; if (onSizingModeTouched) onSizingModeTouched(); if (onSizingModeAuto) onSizingModeAuto(false); }} />
         <span>All containers are the same size</span>
       </label>
       <label class="radio-option {localData.uniformity === 'vary-height' ? 'selected' : ''}">
@@ -197,11 +186,11 @@
 
   {#if localData.uniformity === 'vary-height'}
     <div class="form-group form-group--shelf-wizard-modal">
-      <label>Row heights (mm) — a blank row uses the default height above</label>
+      <label for="wizard-row-0">Row heights (mm) — a blank row uses the default height above</label>
       <div class="per-axis-inputs per-axis-vertical">
         {#each Array.from({ length: localData.gridRows || 1 }, (_, i) => i) as i (i)}
           <label class="per-axis-input">Row {i + 1}
-            <input type="number" min="0" placeholder="…" aria-label="Row {i + 1} height" value={localData.rowHeights?.[i] || ''} oninput={(e) => setDimArray('rowHeights', i, e.target.value)} />
+            <input type="number" id={`wizard-row-${i}`} min="0" placeholder="…" aria-label="Row {i + 1} height" value={localData.rowHeights?.[i] || ''} oninput={(e) => setDimArray('rowHeights', i, e.target.value)} />
           </label>
         {/each}
       </div>
@@ -210,11 +199,11 @@
 
   {#if localData.uniformity === 'vary-width'}
     <div class="form-group form-group--shelf-wizard-modal">
-      <label>Column widths (mm) — a blank column uses the default width above</label>
+      <label for="wizard-col-0">Column widths (mm) — a blank column uses the default width above</label>
       <div class="per-axis-inputs">
         {#each Array.from({ length: localData.gridColumns || 1 }, (_, i) => i) as i (i)}
           <label class="per-axis-input">Col {i + 1}
-            <input type="number" min="0" placeholder="…" aria-label="Column {i + 1} width" value={localData.colWidths?.[i] || ''} oninput={(e) => setDimArray('colWidths', i, e.target.value)} />
+            <input type="number" id={`wizard-col-${i}`} min="0" placeholder="…" aria-label="Column {i + 1} width" value={localData.colWidths?.[i] || ''} oninput={(e) => setDimArray('colWidths', i, e.target.value)} />
           </label>
         {/each}
       </div>
@@ -224,7 +213,7 @@
   {#if localData.uniformity === 'all-different'}
     <div class="form-group form-group--shelf-wizard-modal">
       <div class="per-cell-head">
-        <label>Per-cell sizes (mm) — a blank cell uses the shelf's standard container size</label>
+        <label for="wizard-cell-0-0">Per-cell sizes (mm) — a blank cell uses the shelf's standard container size</label>
         <span class="cell-legend"><span class="cell-legend-swatch"></span> Merged (span) <span class="cell-legend-swatch cell-legend-swatch-disabled"></span> Disabled (reserved)</span>
       </div>
       <div class="cell-dims-grid" bind:this={cellGridEl} style="grid-template-columns: repeat({localData.gridColumns || 1}, 1fr);">
@@ -238,7 +227,7 @@
               </button>
             {:else}
               <div class="cell-dims-inputs">
-                <input type="number" min="0" placeholder="W" aria-label="{cell.label} width" value={localData.cellDims?.[cell.row]?.[cell.col]?.w || ''} oninput={(e) => setCellDim(cell.row, cell.col, 'w', e.target.value)} />
+                <input type="number" id={`wizard-cell-${cell.row}-${cell.col}`} min="0" placeholder="W" aria-label="{cell.label} width" value={localData.cellDims?.[cell.row]?.[cell.col]?.w || ''} oninput={(e) => setCellDim(cell.row, cell.col, 'w', e.target.value)} />
                 <input type="number" min="0" placeholder="H" aria-label="{cell.label} height" value={localData.cellDims?.[cell.row]?.[cell.col]?.h || ''} oninput={(e) => setCellDim(cell.row, cell.col, 'h', e.target.value)} />
               </div>
             {/if}
@@ -250,7 +239,7 @@
 </div>
 
 {#if cellModal.open}
-  <div class="cell-modal-overlay" onclick={(e) => e.target === e.currentTarget && cancelCellModal()}>
+  <div class="cell-modal-overlay" role="presentation" onclick={(e) => e.target === e.currentTarget && cancelCellModal()}>
     <div class="cell-modal" bind:this={cellModalEl} role="dialog" aria-label={`Set size for ${cellModal.label}`} tabindex="-1" onkeydown={(e) => e.key === 'Escape' && cancelCellModal()}>
       <h4>Set size — {cellModal.label}</h4>
       <p class="cell-modal-hint">In millimetres. A blank field keeps the shelf's standard container size.</p>

@@ -14,7 +14,7 @@ vi.mock('../lib/api.js', async (importOriginal) => {
   };
 });
 
-import { listBooks, searchBooks, locateContainer, scanISBN, searchOpenLibrary } from '../lib/api.js';
+import { listBooks, searchBooks, locateContainer } from '../lib/api.js';
 
 import Books from './Books.svelte';
 

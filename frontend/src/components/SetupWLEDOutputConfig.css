@@ -1,0 +1,78 @@
+/* SetupWLEDOutputConfig — the W1c wizard's output-layout fields, as a
+   dashed inset card so it reads as "fill this in" rather than a finished
+   control. Rendered inside the step card, below the output it describes. */
+
+.swoc {
+  border: 1px dashed var(--color-border-strong);
+  border-radius: 8px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: var(--color-bg-inset);
+}
+
+.swoc-title {
+  margin: 0;
+  font-weight: 600;
+  color: var(--color-text-heading);
+}
+
+.swoc-hint {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 0.925em;
+  line-height: 1.4;
+}
+
+.swoc-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.swoc-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1 1 160px;
+  min-width: 0;
+  font-size: 0.8em;
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.swoc-field select,
+.swoc-field input {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: var(--color-bg-surface);
+  color: var(--color-text);
+  font-size: 0.925em;
+  font-weight: 400;
+}
+
+.swoc-power {
+  margin: 0;
+  font-size: 0.85em;
+  color: var(--color-text-muted);
+}
+
+.swoc-power strong {
+  color: var(--color-text-heading);
+}
+
+.swoc-error {
+  margin: 0;
+  color: var(--color-danger);
+  font-size: 0.875em;
+}
+
+.swoc-actions {
+  display: flex;
+  gap: 10px;
+  align-items: flex-end;
+  flex-wrap: wrap;
+}

@@ -162,24 +162,34 @@ func (s *ResilientStore) run(ctx context.Context, op string, fn func() error) er
 // --- Lifecycle: plain delegation (boot/shutdown must fail or finish
 // honestly; retrying them adds nothing) ---
 
+// Initialize brings the store online, creating or migrating its schema on first use.
 func (s *ResilientStore) Initialize(ctx context.Context) error {
 	return s.inner.Initialize(ctx)
 }
 
+// Close releases the store's underlying resources.
 func (s *ResilientStore) Close(ctx context.Context) error {
 	return s.inner.Close(ctx)
 }
 
+// Destroy tears the store down, deleting its data.
 func (s *ResilientStore) Destroy(ctx context.Context) error {
 	return s.inner.Destroy(ctx)
 }
 
+// DestroyStaged tears the store down in stages, reporting each step via report.
+func (s *ResilientStore) DestroyStaged(ctx context.Context, report func(step int, total int, label string)) error {
+	return s.inner.DestroyStaged(ctx, report)
+}
+
+// BackendType returns the store's backend type string.
 func (s *ResilientStore) BackendType() string {
 	return s.inner.BackendType()
 }
 
 // --- Library Config ---
 
+// GetLibraryConfig returns the library configuration.
 func (s *ResilientStore) GetLibraryConfig(ctx context.Context) (*models.LibraryConfig, error) {
 	var out *models.LibraryConfig
 	err := s.run(ctx, "GetLibraryConfig", func() error {
@@ -190,6 +200,7 @@ func (s *ResilientStore) GetLibraryConfig(ctx context.Context) (*models.LibraryC
 	return out, err
 }
 
+// SaveLibraryConfig persists the library configuration.
 func (s *ResilientStore) SaveLibraryConfig(ctx context.Context, config *models.LibraryConfig) error {
 	return s.run(ctx, "SaveLibraryConfig", func() error {
 		return s.inner.SaveLibraryConfig(ctx, config)
@@ -198,6 +209,7 @@ func (s *ResilientStore) SaveLibraryConfig(ctx context.Context, config *models.L
 
 // --- WLED Settings ---
 
+// GetWLEDSettings returns the WLED lighting settings.
 func (s *ResilientStore) GetWLEDSettings(ctx context.Context) (*models.WLEDSettings, error) {
 	var out *models.WLEDSettings
 	err := s.run(ctx, "GetWLEDSettings", func() error {
@@ -208,6 +220,7 @@ func (s *ResilientStore) GetWLEDSettings(ctx context.Context) (*models.WLEDSetti
 	return out, err
 }
 
+// SaveWLEDSettings persists the WLED lighting settings.
 func (s *ResilientStore) SaveWLEDSettings(ctx context.Context, settings *models.WLEDSettings) error {
 	return s.run(ctx, "SaveWLEDSettings", func() error {
 		return s.inner.SaveWLEDSettings(ctx, settings)
@@ -216,6 +229,7 @@ func (s *ResilientStore) SaveWLEDSettings(ctx context.Context, settings *models.
 
 // --- CouchDB Connection Config ---
 
+// GetCouchDBConfig returns the CouchDB connection settings.
 func (s *ResilientStore) GetCouchDBConfig(ctx context.Context) (*models.CouchDBConfig, error) {
 	var out *models.CouchDBConfig
 	err := s.run(ctx, "GetCouchDBConfig", func() error {
@@ -226,6 +240,7 @@ func (s *ResilientStore) GetCouchDBConfig(ctx context.Context) (*models.CouchDBC
 	return out, err
 }
 
+// SaveCouchDBConfig persists the CouchDB connection settings.
 func (s *ResilientStore) SaveCouchDBConfig(ctx context.Context, config *models.CouchDBConfig) error {
 	return s.run(ctx, "SaveCouchDBConfig", func() error {
 		return s.inner.SaveCouchDBConfig(ctx, config)
@@ -234,12 +249,14 @@ func (s *ResilientStore) SaveCouchDBConfig(ctx context.Context, config *models.C
 
 // --- Books ---
 
+// CreateBook adds a book to the library.
 func (s *ResilientStore) CreateBook(ctx context.Context, book *models.Book) error {
 	return s.run(ctx, "CreateBook", func() error {
 		return s.inner.CreateBook(ctx, book)
 	})
 }
 
+// GetBookByUUID returns the book with the given UUID.
 func (s *ResilientStore) GetBookByUUID(ctx context.Context, uuid string) (*models.Book, error) {
 	var out *models.Book
 	err := s.run(ctx, "GetBookByUUID", func() error {
@@ -250,6 +267,7 @@ func (s *ResilientStore) GetBookByUUID(ctx context.Context, uuid string) (*model
 	return out, err
 }
 
+// GetBookByISBN13 returns the book with the given ISBN-13.
 func (s *ResilientStore) GetBookByISBN13(ctx context.Context, isbn13 string) (*models.Book, error) {
 	var out *models.Book
 	err := s.run(ctx, "GetBookByISBN13", func() error {
@@ -260,6 +278,7 @@ func (s *ResilientStore) GetBookByISBN13(ctx context.Context, isbn13 string) (*m
 	return out, err
 }
 
+// ListBooks returns the books matching the given filter.
 func (s *ResilientStore) ListBooks(ctx context.Context, filter BookFilter) ([]models.Book, error) {
 	var out []models.Book
 	err := s.run(ctx, "ListBooks", func() error {
@@ -270,36 +289,42 @@ func (s *ResilientStore) ListBooks(ctx context.Context, filter BookFilter) ([]mo
 	return out, err
 }
 
+// UpdateBook saves changes to a book.
 func (s *ResilientStore) UpdateBook(ctx context.Context, book *models.Book) error {
 	return s.run(ctx, "UpdateBook", func() error {
 		return s.inner.UpdateBook(ctx, book)
 	})
 }
 
+// UpdateBookSpineColour sets a book's spine colour.
 func (s *ResilientStore) UpdateBookSpineColour(ctx context.Context, bookUUID, colour string) error {
 	return s.run(ctx, "UpdateBookSpineColour", func() error {
 		return s.inner.UpdateBookSpineColour(ctx, bookUUID, colour)
 	})
 }
 
+// UpdateBookMissing sets a book's missing flag.
 func (s *ResilientStore) UpdateBookMissing(ctx context.Context, bookUUID string, isMissing bool) error {
 	return s.run(ctx, "UpdateBookMissing", func() error {
 		return s.inner.UpdateBookMissing(ctx, bookUUID, isMissing)
 	})
 }
 
+// UpdateBookFitOverride sets a book's fit override flag.
 func (s *ResilientStore) UpdateBookFitOverride(ctx context.Context, bookUUID string, override bool) error {
 	return s.run(ctx, "UpdateBookFitOverride", func() error {
 		return s.inner.UpdateBookFitOverride(ctx, bookUUID, override)
 	})
 }
 
+// DeleteBook removes the book with the given UUID.
 func (s *ResilientStore) DeleteBook(ctx context.Context, uuid string) error {
 	return s.run(ctx, "DeleteBook", func() error {
 		return s.inner.DeleteBook(ctx, uuid)
 	})
 }
 
+// SearchBooks returns the books matching the search query.
 func (s *ResilientStore) SearchBooks(ctx context.Context, q SearchQuery) ([]models.Book, error) {
 	var out []models.Book
 	err := s.run(ctx, "SearchBooks", func() error {
@@ -312,12 +337,14 @@ func (s *ResilientStore) SearchBooks(ctx context.Context, q SearchQuery) ([]mode
 
 // --- Shelves ---
 
+// CreateShelf adds a shelf to the library.
 func (s *ResilientStore) CreateShelf(ctx context.Context, shelf *models.Shelf) error {
 	return s.run(ctx, "CreateShelf", func() error {
 		return s.inner.CreateShelf(ctx, shelf)
 	})
 }
 
+// GetShelfByUUID returns the shelf with the given UUID.
 func (s *ResilientStore) GetShelfByUUID(ctx context.Context, uuid string) (*models.Shelf, error) {
 	var out *models.Shelf
 	err := s.run(ctx, "GetShelfByUUID", func() error {
@@ -328,6 +355,7 @@ func (s *ResilientStore) GetShelfByUUID(ctx context.Context, uuid string) (*mode
 	return out, err
 }
 
+// ListShelves returns all shelves.
 func (s *ResilientStore) ListShelves(ctx context.Context) ([]models.Shelf, error) {
 	var out []models.Shelf
 	err := s.run(ctx, "ListShelves", func() error {
@@ -338,12 +366,14 @@ func (s *ResilientStore) ListShelves(ctx context.Context) ([]models.Shelf, error
 	return out, err
 }
 
+// UpdateShelf saves changes to a shelf.
 func (s *ResilientStore) UpdateShelf(ctx context.Context, shelf *models.Shelf) error {
 	return s.run(ctx, "UpdateShelf", func() error {
 		return s.inner.UpdateShelf(ctx, shelf)
 	})
 }
 
+// DeleteShelfByUUID removes the shelf with the given UUID.
 func (s *ResilientStore) DeleteShelfByUUID(ctx context.Context, uuid string) error {
 	return s.run(ctx, "DeleteShelfByUUID", func() error {
 		return s.inner.DeleteShelfByUUID(ctx, uuid)
@@ -352,12 +382,14 @@ func (s *ResilientStore) DeleteShelfByUUID(ctx context.Context, uuid string) err
 
 // --- Containers ---
 
+// CreateContainer adds a container.
 func (s *ResilientStore) CreateContainer(ctx context.Context, container *models.Container) error {
 	return s.run(ctx, "CreateContainer", func() error {
 		return s.inner.CreateContainer(ctx, container)
 	})
 }
 
+// GetContainerByUUID returns the container with the given UUID.
 func (s *ResilientStore) GetContainerByUUID(ctx context.Context, uuid string) (*models.Container, error) {
 	var out *models.Container
 	err := s.run(ctx, "GetContainerByUUID", func() error {
@@ -368,6 +400,7 @@ func (s *ResilientStore) GetContainerByUUID(ctx context.Context, uuid string) (*
 	return out, err
 }
 
+// ListContainers returns all containers.
 func (s *ResilientStore) ListContainers(ctx context.Context) ([]models.Container, error) {
 	var out []models.Container
 	err := s.run(ctx, "ListContainers", func() error {
@@ -378,24 +411,28 @@ func (s *ResilientStore) ListContainers(ctx context.Context) ([]models.Container
 	return out, err
 }
 
+// UpdateContainer saves changes to a container.
 func (s *ResilientStore) UpdateContainer(ctx context.Context, container *models.Container) error {
 	return s.run(ctx, "UpdateContainer", func() error {
 		return s.inner.UpdateContainer(ctx, container)
 	})
 }
 
+// DeleteContainerByUUID removes the container with the given UUID.
 func (s *ResilientStore) DeleteContainerByUUID(ctx context.Context, uuid string) error {
 	return s.run(ctx, "DeleteContainerByUUID", func() error {
 		return s.inner.DeleteContainerByUUID(ctx, uuid)
 	})
 }
 
+// UpdateCanvasPosition saves a container's canvas geometry.
 func (s *ResilientStore) UpdateCanvasPosition(ctx context.Context, containerUUID string, x, y, w, h float64) error {
 	return s.run(ctx, "UpdateCanvasPosition", func() error {
 		return s.inner.UpdateCanvasPosition(ctx, containerUUID, x, y, w, h)
 	})
 }
 
+// UpdateShelfImage saves a shelf's photo URL.
 func (s *ResilientStore) UpdateShelfImage(ctx context.Context, shelfUUID string, imageURL string) error {
 	return s.run(ctx, "UpdateShelfImage", func() error {
 		return s.inner.UpdateShelfImage(ctx, shelfUUID, imageURL)
@@ -404,12 +441,14 @@ func (s *ResilientStore) UpdateShelfImage(ctx context.Context, shelfUUID string,
 
 // --- LED Mappings ---
 
+// CreateLEDMapping adds an LED mapping.
 func (s *ResilientStore) CreateLEDMapping(ctx context.Context, mapping *models.LEDMapping) error {
 	return s.run(ctx, "CreateLEDMapping", func() error {
 		return s.inner.CreateLEDMapping(ctx, mapping)
 	})
 }
 
+// GetLEDMappingByUUID returns the LED mapping with the given UUID.
 func (s *ResilientStore) GetLEDMappingByUUID(ctx context.Context, uuid string) (*models.LEDMapping, error) {
 	var out *models.LEDMapping
 	err := s.run(ctx, "GetLEDMappingByUUID", func() error {
@@ -420,6 +459,7 @@ func (s *ResilientStore) GetLEDMappingByUUID(ctx context.Context, uuid string) (
 	return out, err
 }
 
+// ListLEDMappingsByContainer returns the LED mappings for a container.
 func (s *ResilientStore) ListLEDMappingsByContainer(ctx context.Context, containerUUID string) ([]models.LEDMapping, error) {
 	var out []models.LEDMapping
 	err := s.run(ctx, "ListLEDMappingsByContainer", func() error {
@@ -430,6 +470,7 @@ func (s *ResilientStore) ListLEDMappingsByContainer(ctx context.Context, contain
 	return out, err
 }
 
+// ListLEDMappingsByController returns the LED mappings for a controller.
 func (s *ResilientStore) ListLEDMappingsByController(ctx context.Context, controllerUUID string) ([]models.LEDMapping, error) {
 	var out []models.LEDMapping
 	err := s.run(ctx, "ListLEDMappingsByController", func() error {
@@ -440,6 +481,7 @@ func (s *ResilientStore) ListLEDMappingsByController(ctx context.Context, contro
 	return out, err
 }
 
+// ListLEDMappings returns all LED mappings.
 func (s *ResilientStore) ListLEDMappings(ctx context.Context) ([]models.LEDMapping, error) {
 	var out []models.LEDMapping
 	err := s.run(ctx, "ListLEDMappings", func() error {
@@ -450,18 +492,21 @@ func (s *ResilientStore) ListLEDMappings(ctx context.Context) ([]models.LEDMappi
 	return out, err
 }
 
+// UpdateLEDMapping saves changes to an LED mapping.
 func (s *ResilientStore) UpdateLEDMapping(ctx context.Context, mapping *models.LEDMapping) error {
 	return s.run(ctx, "UpdateLEDMapping", func() error {
 		return s.inner.UpdateLEDMapping(ctx, mapping)
 	})
 }
 
+// DeleteLEDMappingByUUID removes the LED mapping with the given UUID.
 func (s *ResilientStore) DeleteLEDMappingByUUID(ctx context.Context, uuid string) error {
 	return s.run(ctx, "DeleteLEDMappingByUUID", func() error {
 		return s.inner.DeleteLEDMappingByUUID(ctx, uuid)
 	})
 }
 
+// DeleteLEDMappingsByController removes all LED mappings for a controller, returning the count.
 func (s *ResilientStore) DeleteLEDMappingsByController(ctx context.Context, controllerUUID string) (int, error) {
 	var n int
 	err := s.run(ctx, "DeleteLEDMappingsByController", func() error {
@@ -474,12 +519,14 @@ func (s *ResilientStore) DeleteLEDMappingsByController(ctx context.Context, cont
 
 // --- LED Controllers ---
 
+// CreateLEDController adds an LED controller.
 func (s *ResilientStore) CreateLEDController(ctx context.Context, ctrl *models.LEDController) error {
 	return s.run(ctx, "CreateLEDController", func() error {
 		return s.inner.CreateLEDController(ctx, ctrl)
 	})
 }
 
+// GetLEDControllerByUUID returns the LED controller with the given UUID.
 func (s *ResilientStore) GetLEDControllerByUUID(ctx context.Context, uuid string) (*models.LEDController, error) {
 	var out *models.LEDController
 	err := s.run(ctx, "GetLEDControllerByUUID", func() error {
@@ -490,6 +537,7 @@ func (s *ResilientStore) GetLEDControllerByUUID(ctx context.Context, uuid string
 	return out, err
 }
 
+// ListLEDControllers returns all LED controllers.
 func (s *ResilientStore) ListLEDControllers(ctx context.Context) ([]models.LEDController, error) {
 	var out []models.LEDController
 	err := s.run(ctx, "ListLEDControllers", func() error {
@@ -500,12 +548,14 @@ func (s *ResilientStore) ListLEDControllers(ctx context.Context) ([]models.LEDCo
 	return out, err
 }
 
+// UpdateLEDController saves changes to an LED controller.
 func (s *ResilientStore) UpdateLEDController(ctx context.Context, ctrl *models.LEDController) error {
 	return s.run(ctx, "UpdateLEDController", func() error {
 		return s.inner.UpdateLEDController(ctx, ctrl)
 	})
 }
 
+// DeleteLEDController removes the LED controller with the given UUID.
 func (s *ResilientStore) DeleteLEDController(ctx context.Context, uuid string) error {
 	return s.run(ctx, "DeleteLEDController", func() error {
 		return s.inner.DeleteLEDController(ctx, uuid)
@@ -514,12 +564,14 @@ func (s *ResilientStore) DeleteLEDController(ctx context.Context, uuid string) e
 
 // --- Transactions ---
 
+// CreateTransaction records a book transaction.
 func (s *ResilientStore) CreateTransaction(ctx context.Context, tx *models.BookTransaction) error {
 	return s.run(ctx, "CreateTransaction", func() error {
 		return s.inner.CreateTransaction(ctx, tx)
 	})
 }
 
+// GetTransactionsByBook returns the transactions for a book.
 func (s *ResilientStore) GetTransactionsByBook(ctx context.Context, bookUUID string) ([]models.BookTransaction, error) {
 	var out []models.BookTransaction
 	err := s.run(ctx, "GetTransactionsByBook", func() error {
@@ -532,6 +584,7 @@ func (s *ResilientStore) GetTransactionsByBook(ctx context.Context, bookUUID str
 
 // --- System Logs ---
 
+// CreateSystemLog records a system log entry.
 func (s *ResilientStore) CreateSystemLog(ctx context.Context, logEntry *models.SystemLog) error {
 	return s.run(ctx, "CreateSystemLog", func() error {
 		return s.inner.CreateSystemLog(ctx, logEntry)
@@ -540,12 +593,14 @@ func (s *ResilientStore) CreateSystemLog(ctx context.Context, logEntry *models.S
 
 // --- Users ---
 
+// CreateUser adds a user.
 func (s *ResilientStore) CreateUser(ctx context.Context, user *models.User) error {
 	return s.run(ctx, "CreateUser", func() error {
 		return s.inner.CreateUser(ctx, user)
 	})
 }
 
+// GetUserByUUID returns the user with the given UUID.
 func (s *ResilientStore) GetUserByUUID(ctx context.Context, uuid string) (*models.User, error) {
 	var out *models.User
 	err := s.run(ctx, "GetUserByUUID", func() error {
@@ -556,6 +611,7 @@ func (s *ResilientStore) GetUserByUUID(ctx context.Context, uuid string) (*model
 	return out, err
 }
 
+// GetUserByUsername returns the user with the given username.
 func (s *ResilientStore) GetUserByUsername(ctx context.Context, username string) (*models.User, error) {
 	var out *models.User
 	err := s.run(ctx, "GetUserByUsername", func() error {
@@ -566,6 +622,7 @@ func (s *ResilientStore) GetUserByUsername(ctx context.Context, username string)
 	return out, err
 }
 
+// ListUsers returns all users.
 func (s *ResilientStore) ListUsers(ctx context.Context) ([]models.User, error) {
 	var out []models.User
 	err := s.run(ctx, "ListUsers", func() error {
@@ -576,12 +633,14 @@ func (s *ResilientStore) ListUsers(ctx context.Context) ([]models.User, error) {
 	return out, err
 }
 
+// UpdateUser saves changes to a user.
 func (s *ResilientStore) UpdateUser(ctx context.Context, user *models.User) error {
 	return s.run(ctx, "UpdateUser", func() error {
 		return s.inner.UpdateUser(ctx, user)
 	})
 }
 
+// DeleteUserByUUID removes the user with the given UUID.
 func (s *ResilientStore) DeleteUserByUUID(ctx context.Context, uuid string) error {
 	return s.run(ctx, "DeleteUserByUUID", func() error {
 		return s.inner.DeleteUserByUUID(ctx, uuid)
@@ -590,6 +649,7 @@ func (s *ResilientStore) DeleteUserByUUID(ctx context.Context, uuid string) erro
 
 // --- Aggregate Stats ---
 
+// GetLibraryStats returns aggregate library statistics.
 func (s *ResilientStore) GetLibraryStats(ctx context.Context) (*models.LibraryStats, error) {
 	var out *models.LibraryStats
 	err := s.run(ctx, "GetLibraryStats", func() error {

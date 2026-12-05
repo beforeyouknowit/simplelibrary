@@ -1,4 +1,4 @@
-// Two-finger pinch → zoom conversion for the Shelves canvas (ticket 75).
+// Two-finger pinch → zoom conversion for the Shelves canvas.
 //
 // Mirrors `wheel-zoom.js` as the pure, unit-testable half of the pinch
 // gesture: the distance→scale math, the midpoint, and the clamp live here;

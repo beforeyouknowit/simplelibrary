@@ -108,6 +108,7 @@
     aria-label={`Turn off ${label}`}
     tabindex="-1"
     onclick={(e) => e.stopPropagation()}
+    onkeydown={(e) => { if (e.key === 'Escape') cancel(); }}
   >
     <h3>Turn off {label}?</h3>
 

@@ -15,6 +15,7 @@ import (
 // AppEnv identifies the runtime environment the application was started in.
 type AppEnv string
 
+// App environment values.
 const (
 	AppEnvDevelopment AppEnv = "development"
 	AppEnvStaging     AppEnv = "staging"

@@ -2,7 +2,7 @@
 // SIZES (the length ↔ pitch ↔ count ↔ density model) and where it LANDS
 // (the dock rule against a named edge of a container rect).
 //
-// Sizing (ticket 70, D1–D5 — "one model instead of three"): the user enters
+// Sizing ("one model instead of three"): the user enters
 // three things — the pixel range, the strip length, and the spec's pixels
 // per metre. The PIXEL PITCH is a read-only derivation from that model,
 // never an independent input: a confirmed px/m implies the physical pitch
@@ -72,7 +72,7 @@ export function dockedStripOrigin(position, containerW, containerH, stripW, stri
 }
 
 // ---------------------------------------------------------------------------
-// Strip dimensioning — the one model (ticket 70).
+// Strip dimensioning — the one model.
 //
 // The mapping object shape (frontend casing; the API returns these fields):
 //   pixel_start / pixel_end  0-based inclusive range on the device

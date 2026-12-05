@@ -89,7 +89,7 @@ describe('dockedStripOrigin — custom / unknown positions', () => {
   });
 });
 
-// --- The one model: length ↔ pitch ↔ count ↔ density (ticket 70) ---
+// --- The one model: length ↔ pitch ↔ count ↔ density ---
 
 describe('stripPitchMM (the read-only derivation)', () => {
   it('derives from a confirmed spec density (1000 ÷ px/m)', () => {

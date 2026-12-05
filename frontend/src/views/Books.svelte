@@ -2,13 +2,14 @@
   import './Books.css';
   import MaskedIcon from '../components/icons/MaskedIcon.svelte';
   import { onMount, unmount } from 'svelte';
+  import { SvelteSet } from 'svelte/reactivity';
   import { searchBooks, listBooks, locateContainer } from '../lib/api.js';
   import BookModal from '../components/BookModal.svelte';
   import BooksList from '../components/books/BooksList.svelte';
   import BooksIconView from '../components/books/BooksIconView.svelte';
   import BooksMasonry from '../components/books/BooksMasonry.svelte';
 
-  let { searchQuery = $bindable(''), navigate = () => {} } = $props();
+  let { searchQuery = $bindable('') } = $props();
   let books = $state([]);
   let searchCapped = $derived(searchQuery.trim() !== '' && books.length === 1000);
   let loading = $state(false);
@@ -66,7 +67,7 @@
   }
 
   let userTileSize = $state(loadSetting('iconSize', null));
-  let tileSize = $state(userTileSize ?? defaultTileSizeForViewport());
+  let tileSize = $state(() => userTileSize ?? defaultTileSizeForViewport());
 
   $effect(() => {
     const nd = nonDesktop;
@@ -302,11 +303,11 @@
   function toggleSelect(uuid, event) {
     event.stopPropagation();
     if (selectedUUIDs.has(uuid)) {
-      const newSet = new Set(selectedUUIDs);
+      const newSet = new SvelteSet(selectedUUIDs);
       newSet.delete(uuid);
       selectedUUIDs = newSet;
     } else {
-      const newSet = new Set(selectedUUIDs);
+      const newSet = new SvelteSet(selectedUUIDs);
       newSet.add(uuid);
       selectedUUIDs = newSet;
     }
@@ -404,7 +405,6 @@
       onLocate={handleLocate}
       onPrevPage={goPrev}
       onNextPage={goNext}
-      onSetPageSize={setPageSize}
     />
   {:else if viewMode === 'icon'}
     <BooksIconView
@@ -423,6 +423,6 @@
     />
   {/if}
 
-  <BookModal mode="add" bind:open={showAddBookModal} {navigate} onSaved={handleBookSaved} />
+  <BookModal mode="add" bind:open={showAddBookModal} onSaved={handleBookSaved} />
   <BookModal mode="edit-book" bind:data={editingBook} onSaved={handleEditSaved} onDelete={handleBookDeleted} />
 </div>

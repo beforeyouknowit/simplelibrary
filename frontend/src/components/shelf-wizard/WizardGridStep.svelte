@@ -1,4 +1,5 @@
 <script>
+  import { SvelteMap, SvelteSet } from 'svelte/reactivity';
   import MaskedIcon from '../icons/MaskedIcon.svelte';
 
   let { localData = $bindable({}) } = $props();
@@ -11,13 +12,13 @@
     return `${letter}-${n}`;
   };
 
-  const disabledSet = $derived.by(() => new Set(localData.disabledCells || []));
+  const disabledSet = $derived.by(() => new SvelteSet(localData.disabledCells || []));
 
   let gridPreview = $derived.by(() => {
     const rows = localData.gridRows || 1;
     const cols = localData.gridColumns || 1;
     const covered = {};
-    const origins = new Map();
+    const origins = new SvelteMap();
     for (const sp of localData.spans || []) {
       const sr = Math.max(1, Number(sp.span_rows) || 1);
       const sc = Math.max(1, Number(sp.span_cols) || 1);
@@ -105,7 +106,7 @@
     const sc = Math.max(1, Number(sp.span_cols) || 1);
     const okey = `${sp.grid_row},${sp.grid_col}`;
     if (!(localData.disabledCells || []).includes(okey)) return;
-    const set = new Set(localData.disabledCells);
+    const set = new SvelteSet(localData.disabledCells);
     for (let r = sp.grid_row; r < sp.grid_row + sr; r++) {
       for (let c = sp.grid_col; c < sp.grid_col + sc; c++) set.add(`${r},${c}`);
     }
@@ -113,7 +114,7 @@
   }
 
   function clearDisabledInRect(rect) {
-    const covered = new Set();
+    const covered = new SvelteSet();
     for (let r = rect.r0; r <= rect.r1; r++) {
       for (let c = rect.c0; c <= rect.c1; c++) covered.add(`${r},${c}`);
     }
@@ -127,7 +128,7 @@
 
   function toggleDisabled(r, c) {
     const key = `${r},${c}`;
-    const set = new Set(localData.disabledCells || []);
+    const set = new SvelteSet(localData.disabledCells || []);
     if (set.has(key)) set.delete(key);
     else set.add(key);
     localData.disabledCells = [...set];
@@ -213,7 +214,7 @@
       <div class="cell-legend wizard-grid-legend" style="display:none">
         <span>Merged (span)</span> <span>Disabled (reserved)</span>
       </div>
-      <div class="grid-preview" style="grid-template-columns: repeat({localData.gridColumns}, 1fr);" role="grid" aria-label="Grid preview." onpointerdown={onPreviewPointerDown} onpointermove={onPreviewPointerMove} onpointerup={onPreviewPointerUp}>
+      <div class="grid-preview" style="grid-template-columns: repeat({localData.gridColumns}, 1fr);" role="grid" aria-label="Grid preview." tabindex="-1" onpointerdown={onPreviewPointerDown} onpointermove={onPreviewPointerMove} onpointerup={onPreviewPointerUp}>
         {#each gridPreview as cell (cell.row + ',' + cell.col)}
           {@const inDrag = dragRect && cell.row >= dragRect.r0 && cell.row <= dragRect.r1 && cell.col >= dragRect.c0 && cell.col <= dragRect.c1}
           <div

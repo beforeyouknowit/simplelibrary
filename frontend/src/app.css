@@ -199,13 +199,19 @@ h2 {
   background: var(--color-danger-strong);
 }
 
-/* Solid green action buttons (--color-primary / --color-success are the same
-   bright green in the dark theme) sit on top of white text, which is hard to
-   read on some displays — a soft black shadow behind the text restores the
-   contrast without changing the button's appearance in normal conditions. */
-button.btn-primary,
-button.btn-success,
-button.btn-danger {
+/* Solid green/red action buttons (--color-primary / --color-success are the
+   same bright green in the dark theme) sit on top of white text, which is
+   hard to read on some displays — a soft black shadow behind the text
+   restores the contrast without changing the button's appearance in normal
+   conditions. The selectors are element-agnostic ON PURPOSE: a <button>,
+   an <a>, or a div carrying these classes must all get the same treatment.
+   (The old `button.btn-*` form missed non-button elements.) Any LOCAL rule
+   that paints a green/red fill with white text for a class OUTSIDE this set
+   (e.g. a ".selected" state) must repeat this text-shadow — the Setup
+   wizard's .db-option.selected / .step pills do. */
+.btn-primary,
+.btn-success,
+.btn-danger {
   text-shadow: 2px 3px 4px rgb(0 0 0 / 50%);
 }
 
@@ -538,7 +544,7 @@ button.btn-danger {
 }.settings-page .form-group input[type="text"]:focus, .wizard-page .form-group input[type="text"]:focus, .modal-overlay.modal-overlay--shelf-wizard-modal.shelf-wizard-modal .form-group input[type="text"]:focus, .modal-overlay.modal-overlay--book-modal .form-group input[type="text"]:focus, .settings-section.settings-section--library-settings-panel .form-group input[type="text"]:focus, .settings-section.settings-section--wled-settings-panel .form-group input[type="text"]:focus{
   outline: none;
   border-color: var(--color-secondary);
-}.settings-page .form-group select:focus, .wizard-page .form-group select:focus, .modal-overlay.modal-overlay--shelf-wizard-modal.shelf-wizard-modal .form-group select:focus, .modal-overlay.modal-overlay--book-modal .form-group select:focus, .settings-section.settings-section--library-settings-panel .form-group select:focus, .settings-section.settings-section--wled-settings-panel .form-group select:focus{
+}.form-group select:focus {
   outline: none;
   border-color: var(--color-secondary);
 }.settings-section.settings-section--cover-cache-panel .settings-section.settings-section--library-settings-panel .save-confirmation, .settings-page .settings-section.settings-section--library-settings-panel .save-confirmation, .settings-section.settings-section--library-settings-panel .settings-section.settings-section--library-settings-panel .save-confirmation, .settings-section.import-export-panel .settings-section.settings-section--library-settings-panel .save-confirmation, .settings-section.settings-section--wled-settings-panel .settings-section.settings-section--library-settings-panel .save-confirmation, .settings-section.settings-section--cover-cache-panel .settings-section.settings-section--wled-settings-panel .save-confirmation, .settings-page .settings-section.settings-section--wled-settings-panel .save-confirmation, .settings-section.settings-section--library-settings-panel .settings-section.settings-section--wled-settings-panel .save-confirmation, .settings-section.import-export-panel .settings-section.settings-section--wled-settings-panel .save-confirmation, .settings-section.settings-section--wled-settings-panel .settings-section.settings-section--wled-settings-panel .save-confirmation{
@@ -857,8 +863,8 @@ border-top: 1px solid var(--color-border);
 .settings-page .form-group input[type="text"], .wizard-page .form-group input[type="text"], .modal-overlay.modal-overlay--shelf-wizard-modal.shelf-wizard-modal .form-group input[type="text"], .modal-overlay.modal-overlay--book-modal .form-group input[type="text"], .settings-section.settings-section--library-settings-panel .form-group input[type="text"], .settings-section.settings-section--wled-settings-panel .form-group input[type="text"]{
 width: 100%;
   border: 1px solid var(--color-border-strong);
-}.settings-page .form-group select, .wizard-page .form-group select, .modal-overlay.modal-overlay--shelf-wizard-modal.shelf-wizard-modal .form-group select, .modal-overlay.modal-overlay--book-modal .form-group select, .settings-section.settings-section--library-settings-panel .form-group select, .settings-section.settings-section--wled-settings-panel .form-group select{
-border-radius: 6px;
+}.form-group select {
+  border-radius: 6px;
   width: 100%;
   border: 1px solid var(--color-border-strong);
 }.settings-page .form-group input[type="number"], .wizard-page .form-group input[type="number"], .modal-overlay.modal-overlay--shelf-wizard-modal.shelf-wizard-modal .form-group input[type="number"], .modal-overlay.modal-overlay--book-modal .form-group input[type="number"], .settings-section.settings-section--library-settings-panel .form-group input[type="number"], .settings-section.settings-section--wled-settings-panel .form-group input[type="number"]{

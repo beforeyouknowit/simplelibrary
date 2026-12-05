@@ -36,13 +36,13 @@
   } = $props();
 
   // --- Shelf field state ---
-  let letter = $state((shelf?.letter || '').toUpperCase());
-  let description = $state(shelf?.description || '');
-  let fillColour = $state(shelf?.fill_colour || '#F5F5F5');
-  let hexText = $state(shelf?.fill_colour || '#F5F5F5');
-  let width = $state(shelf?.width || 0);
-  let height = $state(shelf?.height || 0);
-  let depth = $state(shelf?.depth || 0);
+  let letter = $state('');
+  let description = $state('');
+  let fillColour = $state('#F5F5F5');
+  let hexText = $state('#F5F5F5');
+  let width = $state(0);
+  let height = $state(0);
+  let depth = $state(0);
 
   // Container form state (bound to the child)
   let cLabel = $state('');

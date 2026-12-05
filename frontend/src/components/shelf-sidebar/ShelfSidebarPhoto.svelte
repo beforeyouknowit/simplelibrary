@@ -6,7 +6,7 @@
   const PHOTO_MAX_BYTES = 10 * 1024 * 1024;
   const PHOTO_EXT_RE = /\.(png|jpe?g|heic|webp)$/i;
 
-  let imageURL = $state(shelf?.image_url || '');
+  let imageURL = $state('');
   let photoPreviewBroken = $state(false);
   let photoBusy = $state(false);
   let photoError = $state('');
@@ -86,7 +86,7 @@
       {#if photoPreviewBroken}
         <div class="photo-preview photo-preview--shelf-sidebar photo-broken">⚠ Preview unavailable in this browser</div>
       {:else}
-        <img class="photo-preview photo-preview--shelf-sidebar" src={imageURL} alt="Shelf reference photo" onerror={() => (photoPreviewBroken = true)} />
+        <img class="photo-preview photo-preview--shelf-sidebar" src={imageURL} alt={`Shelf ${shelf?.letter || ''} reference`} onerror={() => (photoPreviewBroken = true)} />
       {/if}
     {:else}
       <div

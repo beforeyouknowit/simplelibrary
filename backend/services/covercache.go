@@ -193,7 +193,7 @@ func (s *CoverCacheService) generateVariantInline(isbn13, basePath, variantFile,
 		log.Printf("Cover cache: failed to open source for %s variant: %v", isbn13, err)
 		return
 	}
-	defer srcFile.Close()
+	defer srcFile.Close() //nolint:errcheck
 
 	srcImg, _, err := image.Decode(srcFile)
 	if err != nil {
@@ -225,13 +225,13 @@ func (s *CoverCacheService) generateVariantInline(isbn13, basePath, variantFile,
 	}
 
 	if err := imaging.Encode(outFile, resized, imaging.JPEG, imaging.JPEGQuality(85)); err != nil {
-		outFile.Close()
-		os.Remove(variantPath) // Clean up partial file
+		_ = outFile.Close()
+		_ = os.Remove(variantPath) // Clean up partial file
 		log.Printf("Cover cache: failed to encode variant %s: %v", variantFile, err)
 		return
 	}
 
-	outFile.Close()
+	_ = outFile.Close()
 	log.Printf("Cover variant generated: %s (%d bytes)", variantFile, fileSize(variantPath))
 }
 
@@ -298,7 +298,7 @@ func (s *CoverCacheService) CacheCover(isbn13 string, url string) (string, error
 		log.Printf("CacheCover: download failed: %v", err)
 		return "", fmt.Errorf("download cover: %w", err)
 	}
-	defer resp.Body.Close()
+	defer resp.Body.Close() //nolint:errcheck
 
 	if resp.StatusCode != http.StatusOK {
 		s.mu.Unlock()
@@ -335,16 +335,16 @@ func (s *CoverCacheService) CacheCover(isbn13 string, url string) (string, error
 
 	// Copy the response body to the file
 	written, err := io.Copy(outFile, resp.Body)
-	outFile.Close()
+	_ = outFile.Close()
 
 	if err != nil {
-		os.Remove(localPath) // Clean up partial download
+		_ = os.Remove(localPath) // Clean up partial download
 		s.mu.Unlock()
 		return "", fmt.Errorf("write cache file: %w", err)
 	}
 
 	if written == 0 {
-		os.Remove(localPath)
+		_ = os.Remove(localPath)
 		s.mu.Unlock()
 		return "", fmt.Errorf("download cover: empty response")
 	}
@@ -417,8 +417,8 @@ func (s *CoverCacheService) CacheStats() map[string]any {
 
 // ClearCache removes all cached cover images (both OL and user uploads).
 func (s *CoverCacheService) ClearCache() error {
-	s.ClearOLCache()
-	s.ClearUserUploads()
+	_ = s.ClearOLCache()
+	_ = s.ClearUserUploads()
 	return nil
 }
 
@@ -489,7 +489,7 @@ func (s *CoverCacheService) DeleteCover(isbn13 string) error {
 	if !ok {
 		// Even if not in OL cache, check for user upload
 		userPath := filepath.Join(s.Cfg.Path, "user-uploads", isbn13+".jpg")
-		os.Remove(userPath)
+		_ = os.Remove(userPath)
 		return nil
 	}
 
@@ -507,7 +507,7 @@ func (s *CoverCacheService) DeleteCover(isbn13 string) error {
 
 	// Also remove user upload if it exists
 	userPath := filepath.Join(s.Cfg.Path, "user-uploads", isbn13+".jpg")
-	os.Remove(userPath)
+	_ = os.Remove(userPath)
 
 	delete(s.cache, isbn13)
 	log.Printf("Cover deleted: %s", isbn13)
@@ -547,11 +547,11 @@ func (s *CoverCacheService) UploadCover(isbn13 string, reader io.Reader) (string
 	}
 
 	if err := imaging.Encode(outFile, srcImg, imaging.JPEG, imaging.JPEGQuality(90)); err != nil {
-		outFile.Close()
-		os.Remove(localPath)
+		_ = outFile.Close()
+		_ = os.Remove(localPath)
 		return "", fmt.Errorf("encode uploaded image: %w", err)
 	}
-	outFile.Close()
+	_ = outFile.Close()
 
 	log.Printf("Cover uploaded: %s (%d bytes)", isbn13, fileSize(localPath))
 	return "/covers/user-uploads/" + filename, nil
@@ -570,11 +570,11 @@ func (s *CoverCacheService) deleteCoverLocked(isbn13 string) { //nolint:unused /
 	for _, variant := range []string{"L", "S", "M"} {
 		variantFile := nameWithoutExt + "-" + variant + ext
 		variantPath := filepath.Join(s.Cfg.Path, variantFile)
-		os.Remove(variantPath)
+		_ = os.Remove(variantPath)
 	}
 
 	customPath := filepath.Join(s.Cfg.Path, isbn13+"-custom.jpg")
-	os.Remove(customPath)
+	_ = os.Remove(customPath)
 
 	delete(s.cache, isbn13)
 }

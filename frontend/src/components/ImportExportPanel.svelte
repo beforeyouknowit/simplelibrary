@@ -130,7 +130,7 @@
             <details>
               <summary>View errors</summary>
               <ul class="error-list">
-                {#each importBooksResult.errors.slice(0, 10) as err}
+                {#each importBooksResult.errors.slice(0, 10) as err, i (i)}
                   <li>{err}</li>
                 {/each}
               </ul>
@@ -166,7 +166,7 @@
             <details>
               <summary>View errors</summary>
               <ul class="error-list">
-                {#each importConfigResult.errors.slice(0, 10) as err}
+                {#each importConfigResult.errors.slice(0, 10) as err, i (i)}
                   <li>{err}</li>
                 {/each}
               </ul>

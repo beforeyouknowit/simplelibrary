@@ -1,6 +1,7 @@
 <script>
   import './Inbox.css';
   import { onMount } from 'svelte';
+  import { SvelteSet } from 'svelte/reactivity';
   import {
     listInboxAwaiting,
     updateBook,
@@ -12,10 +13,7 @@
   import ReturnConfirmationModal from '../components/ReturnConfirmationModal.svelte';
   import InboxTable from '../components/InboxTable.svelte';
 
-  let { navigate = () => {} } = $props();
-
   let books = $state([]);
-  let loading = $state(true);
   let editingBook = $state(null);
   let storeBook = $state(null);
   let showStoreModal = $state(false);
@@ -48,7 +46,7 @@
 
   function toggleSelect(uuid) {
     if (selectedUUIDs.has(uuid)) {
-      const s = new Set(selectedUUIDs);
+      const s = new SvelteSet(selectedUUIDs);
       s.delete(uuid);
       selectedUUIDs = s;
     } else {
@@ -150,14 +148,12 @@
   }
 
   async function refresh() {
-    loading = true;
     const data = await listInboxAwaiting();
     if (data.success) {
       books = Array.isArray(data.data) ? data.data : [];
     } else {
       console.error('[Inbox] refresh failed:', data);
     }
-    loading = false;
   }
 
   onMount(() => {

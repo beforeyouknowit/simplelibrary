@@ -56,7 +56,7 @@ func (c *OpenLibraryClient) GetBookByISBN(isbn13 string) (*OpenLibraryData, erro
 	if err != nil {
 		return nil, fmt.Errorf("openlibrary request: %w", err)
 	}
-	defer resp.Body.Close()
+	defer resp.Body.Close() //nolint:errcheck
 
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("openlibrary returned status: %d", resp.StatusCode)
@@ -111,7 +111,7 @@ func (c *OpenLibraryClient) GetCoverURL(isbn13 string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	defer resp.Body.Close()
+	defer resp.Body.Close() //nolint:errcheck
 
 	if resp.StatusCode == http.StatusOK {
 		// Return the URL without ?default=false for actual display
@@ -130,7 +130,7 @@ func (c *OpenLibraryClient) lookupEditionData(isbn13 string) (*OpenLibraryData, 
 	if err != nil {
 		return nil, fmt.Errorf("search request: %w", err)
 	}
-	defer resp.Body.Close()
+	defer resp.Body.Close() //nolint:errcheck
 
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("search returned status: %d", resp.StatusCode)
@@ -159,7 +159,7 @@ func (c *OpenLibraryClient) lookupEditionData(isbn13 string) (*OpenLibraryData, 
 	if err != nil {
 		return nil, fmt.Errorf("editions request: %w", err)
 	}
-	defer resp2.Body.Close()
+	defer resp2.Body.Close() //nolint:errcheck
 
 	if resp2.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("editions returned status: %d", resp2.StatusCode)

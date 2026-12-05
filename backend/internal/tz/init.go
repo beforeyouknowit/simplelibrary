@@ -35,14 +35,14 @@ func Init() (cleanup func()) {
 		return func() {}
 	}
 	if err := extractArchive(dir); err != nil {
-		os.RemoveAll(dir)
+		_ = os.RemoveAll(dir)
 		log.Printf("tz: host time zone data is stale or absent (via %s); extracting the embedded snapshot failed (%v); keeping host data", source, err)
 		return func() {}
 	}
 
-	os.Setenv("ZONEINFO", dir)
+	_ = os.Setenv("ZONEINFO", dir)
 	log.Printf("tz: host time zone data is stale or absent (via %s); using embedded tzdata %s (ZONEINFO=%s)", source, Release(), dir)
-	return func() { os.RemoveAll(dir) }
+	return func() { _ = os.RemoveAll(dir) }
 }
 
 // extractArchive writes every zone in the embedded snapshot under dir,

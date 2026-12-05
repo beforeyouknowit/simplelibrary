@@ -47,7 +47,7 @@
     vertical-align: middle;
 }
 
-.checkin-page .checkin-table tbody tr:last-child td {
+.checkin-page .checkin-table tr:last-child td {
  border-bottom: none;
 }
 

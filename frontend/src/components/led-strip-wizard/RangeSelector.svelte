@@ -14,15 +14,10 @@
     // programmatic edits (the summary canvas); the selector's own inputs and
     // drag write it back.
     editByKeyboard = $bindable(false),
-    container = null,
     containers = [],
     selectedControllerUUID = '',
     selectedOutput = null,
   } = $props();
-
-  // The strip runs right-to-left (or bottom-to-top): the range anchors are
-  // mirrored, and the own-section bar mirrors with them.
-  const swapped = $derived(layout === 'horizontal-righttoleft' || layout === 'vertical-bottomtotop');
 
   // The lit (new) selection as a real, DRAGGABLE bar: its left/width as a
   // percentage of the line. The bar is the only non-thumb visual between the
@@ -62,20 +57,18 @@
   let sectionsLoaded = $state(false);
   let sectionsLoadFailed = $state(false);
   let labelMap = $state({}); // container_uuid → display_label
-  // (The swap direction itself lives in `layout` above — the `swapped`
-  // derived from it mirrors this container's own mapped section, and the
-  // save records it on the mapping.)
+  // (The swap direction lives in `layout` above — persisted on the mapping
+  // at save; it drives the selection mirror in swapRange, not the sections.)
   let sectionsSeq = 0; // stale-response guard for the load below
   let lineEl = $state(null); // the .slider-line (drag-scale reference)
   let barDrag = $state(null); // in-flight whole-bar drag (see below)
 
-  // The selected output's sections, local + 1-based ("C-3" and friends).
-  // `own` marks this wizard's container's existing mapping. While the range
-  // is swapped, the OWN section's displayed span is mirrored (the same
-  // physical strip, run the other way) — the raw local span is mirrored
-  // BEFORE the off-strip check + clamp, so a swapped truncated section
-  // re-clamps correctly and a second press restores the original. Other
-  // containers' sections are separate strips and stay put.
+  // The selected output's sections, local + 1-based ("C-3" and friends):
+  // the library's stored mappings converted into the output's LOCAL 1-based
+  // space. Each section is drawn at its STORED pixel span — [Horizontal
+  // swap] moves only the NEW selection's anchors, never these existing
+  // mappings' bars (the 2D strip `layout` orientation is a canvas concern,
+  // not a 1D position, so it never re-positions a stored section).
   const mappedSections = $derived.by(() => {
     if (!selectedOutput || !Number.isFinite(maxPixels) || maxPixels < 1) return [];
     const base = selectedOutput.pixel_start ?? 0;
@@ -83,14 +76,8 @@
     for (const m of allMappings) {
       if (m.controller_uuid !== selectedControllerUUID) continue;
       if ((m.output ?? 0) !== (selectedOutput.index ?? 0)) continue;
-      const own = m.belongs_to_container === (container?.container_uuid || '');
       let s = (m.pixel_start ?? 0) - base + 1;
       let e = (m.pixel_end ?? 0) - base + 1;
-      if (swapped && own) {
-        const t = s;
-        s = maxPixels - e + 1;
-        e = maxPixels - t + 1;
-      }
       if (e < 1 || s > maxPixels) continue; // fully off the current strip
       let truncated = false;
       if (s < 1) { s = 1; truncated = true; }
@@ -101,7 +88,6 @@
         start: s,
         end: e,
         truncated,
-        own,
       });
     }
     return out.sort((a, b) => a.start - b.start);
@@ -293,9 +279,9 @@
   // runs the other way. The range's width is preserved; both anchors move
   // to their mirrored positions, and the mapping's LAYOUT direction toggles
   // with them (persisted on save — the mirror of the mirror is the
-  // identity, so a second press restores). The `swapped` derived mirrors
-  // the display of this container's own mapped section (see mappedSections),
-  // so the black bar moves with the selection.
+  // identity, so a second press restores). The existing sections are left
+  // untouched — they always sit at their stored pixel spans (see
+  // mappedSections); only this selection's anchors move.
   function swapRange() {
     editByKeyboard = false; // a mirrored pair is complete — the fit is instant
     layout = {
@@ -402,6 +388,7 @@
       {#if barPct}
         <div
           class="lit-range-hit"
+          role="presentation"
           class:dragging={!!barDrag}
           style={`left: ${barPct.left}%; width: ${barPct.width}%;`}
           onpointerdown={beginBarDrag}

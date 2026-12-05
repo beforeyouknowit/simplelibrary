@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, fireEvent, waitFor } from '@testing-library/svelte/svelte5';
 
 vi.mock('../lib/api.js', async (importOriginal) => {
@@ -9,6 +9,9 @@ vi.mock('../lib/api.js', async (importOriginal) => {
     rerunSetup: vi.fn(),
     updateMDNSSettings: vi.fn(),
     destroyAndReset: vi.fn(),
+    destroyAndResetStaged: vi.fn(),
+    destroyStatus: vi.fn(),
+    listBooks: vi.fn(),
     listLEDControllers: vi.fn(),
     listDiscoveredWLEDs: vi.fn(),
     inspectWLEDController: vi.fn(),
@@ -27,11 +30,15 @@ import {
   rerunSetup,
   updateMDNSSettings,
   destroyAndReset,
+  destroyAndResetStaged,
+  destroyStatus,
+  listBooks,
   listLEDControllers,
   listDiscoveredWLEDs,
   inspectWLEDController,
 } from '../lib/api.js';
 import Settings from './Settings.svelte';
+import { DEV_WLED_CONTROLLER_URL } from '../lib/test-fixtures.js';
 
 const SETTINGS_DATA = {
   library: {
@@ -82,11 +89,12 @@ describe('Settings', () => {
   };
 
   // A box the scan verified but the user has not adopted yet.
+  // (Keep this const above the destroy-flow tests' fixtures.)
   const DISCOVERED_ENTRY = {
     hostname: 'wled-89273c.local',
     name: 'wled-89273c',
     avahi_name: 'wled-89273c.local',
-    lan_url: 'http://<DEV_CONTROLLER_IP>',
+    lan_url: DEV_WLED_CONTROLLER_URL,
     version: '16.0.1',
   };
 
@@ -94,8 +102,17 @@ describe('Settings', () => {
     vi.clearAllMocks();
     window.confirm = vi.fn(() => true);
     window.alert = vi.fn();
+    // jsdom makes Location.reload an unforgeable (non-configurable) property,
+    // so it cannot be assigned or spied on in place. Replace the whole
+    // location object instead (window.location is a configurable accessor).
+    vi.stubGlobal('location', { hash: '', reload: vi.fn() });
     window.location.hash = '';
     getSettings.mockResolvedValue({ success: true, data: SETTINGS_DATA });
+    // The LibraryDestroyModal's engine paths (hermetic — no real HTTP).
+    destroyAndReset.mockResolvedValue({ success: true });
+    destroyAndResetStaged.mockResolvedValue({ success: true, data: { active: true, step: 0, step_count: 12, label: 'Starting…' } });
+    destroyStatus.mockResolvedValue({ success: true, data: { active: false, done: true, error: null } });
+    listBooks.mockResolvedValue({ success: true, data: [] });
     listLEDControllers.mockResolvedValue({ success: true, data: [] });
     listDiscoveredWLEDs.mockResolvedValue({ success: true, data: [] });
     // Harmless inspect payload: the Adopt & Configure modal polls this when a
@@ -153,31 +170,8 @@ describe('Settings', () => {
     // covered by App-level/Playwright testing instead.)
   });
 
-  it('canceling the second destroy confirmation never erases data', async () => {
-    window.confirm = vi.fn()
-      .mockReturnValueOnce(true)
-      .mockReturnValueOnce(false);
-    const view = render(Settings);
-    await loaded(view);
-    const btn = [...view.container.querySelectorAll('button')].find((b) =>
-      b.textContent.includes('Destroy & Reset'),
-    );
-    fireEvent.click(btn);
-    await waitFor(() => expect(window.confirm).toHaveBeenCalledTimes(2));
-    expect(destroyAndReset).not.toHaveBeenCalled();
-  });
-
-  it('destroy & reset with both confirmations calls the API and reloads', async () => {
-    destroyAndReset.mockResolvedValue({ success: true });
-    const view = render(Settings);
-    await loaded(view);
-    const btn = [...view.container.querySelectorAll('button')].find((b) =>
-      b.textContent.includes('Destroy & Reset'),
-    );
-    fireEvent.click(btn);
-    await waitFor(() => expect(destroyAndReset).toHaveBeenCalled());
-    expect(window.confirm).toHaveBeenCalledTimes(2);
-  });
+  // (The old bare double-window.confirm() flow was replaced by the shared
+  // LibraryDestroyModal — the modal tests below cover both flavours.)
 
   it('renders the WLED controllers panel in Network Discovery & WLED Controllers, after the mDNS note', async () => {
     listLEDControllers.mockResolvedValue({ success: true, data: [DISCOVERED_CTRL] });
@@ -333,5 +327,139 @@ describe('Settings', () => {
         'Discovered WLED Controllers (1)',
       ),
     );
+  });
+
+  // --- "Destroy & Reset" (the shared LibraryDestroyModal, both flavours) ---
+  function dangerButton(container) {
+    return [...container.querySelectorAll('.danger-zone button')].find((b) =>
+      b.textContent.includes('Destroy & Reset'),
+    );
+  }
+
+  it('opens the destroy modal from [Destroy & Reset] — no native double-confirm', async () => {
+    const view = render(Settings);
+    await loaded(view);
+
+    fireEvent.click(dangerButton(view.container));
+
+    await waitFor(() => expect(view.container.querySelector('.destroy-modal')).not.toBeNull());
+    expect(view.container.textContent).toContain('permanently deletes your existing library');
+    // The modal replaces the old bare double window.confirm() — the trigger
+    // must not call it.
+    expect(window.confirm).not.toHaveBeenCalled();
+  });
+
+  it('gates [Confirm, Destroy] on the typed library name (case-insensitive)', async () => {
+    const view = render(Settings);
+    await loaded(view);
+    fireEvent.click(dangerButton(view.container));
+
+    const confirmBtn = await waitFor(() => {
+      const b = [...view.container.querySelectorAll('.destroy-modal button')].find((x) =>
+        x.textContent.includes('Confirm, Destroy'),
+      );
+      expect(b).toBeDefined();
+      return b;
+    });
+    expect(confirmBtn.disabled).toBe(true);
+
+    await fireEvent.input(view.container.querySelector('#destroy-confirm-name'), {
+      target: { value: 'home library' },
+    });
+    // The named library matches case-insensitively — but a wrong name does not.
+    await waitFor(() => expect(confirmBtn.disabled).toBe(false));
+    await fireEvent.input(view.container.querySelector('#destroy-confirm-name'), {
+      target: { value: 'Wrong Name' },
+    });
+    await waitFor(() => expect(confirmBtn.disabled).toBe(true));
+  });
+
+  it('sqlite flavour: a completed one-shot destroy re-reads settings, then lands in the wizard', async () => {
+    const view = render(Settings);
+    await loaded(view);
+    const firstLoad = getSettings.mock.calls.length;
+
+    fireEvent.click(dangerButton(view.container));
+    const confirmBtn = await waitFor(() => {
+      const b = [...view.container.querySelectorAll('.destroy-modal button')].find((x) =>
+        x.textContent.includes('Confirm, Destroy'),
+      );
+      expect(b).toBeDefined();
+      return b;
+    });
+    await fireEvent.input(view.container.querySelector('#destroy-confirm-name'), {
+      target: { value: 'Home Library' },
+    });
+    await waitFor(() => expect(confirmBtn.disabled).toBe(false));
+
+    // The destroy succeeded — but the library is now fresh + unwalked.
+    getSettings.mockResolvedValue({
+      success: true,
+      data: { ...SETTINGS_DATA, library: { ...SETTINGS_DATA.library, setup_complete: false } },
+    });
+    fireEvent.click(confirmBtn);
+
+    await waitFor(() => expect(destroyAndReset).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(getSettings).toHaveBeenCalledTimes(firstLoad + 1));
+    await waitFor(() => expect(window.location.hash).toBe('wizard'));
+    await waitFor(() => expect(window.location.reload).toHaveBeenCalled());
+  });
+
+  it('couchdb flavour: the staged destroy (not the one-shot) runs, then lands in the wizard', async () => {
+    getSettings.mockResolvedValue({
+      success: true,
+      data: {
+        ...SETTINGS_DATA,
+        database: { type: 'couchdb' },
+        library: { ...SETTINGS_DATA.library, setup_complete: false },
+      },
+    });
+    const view = render(Settings);
+    await loaded(view);
+    const firstLoad = getSettings.mock.calls.length;
+
+    fireEvent.click(dangerButton(view.container));
+    // The couchdb flavour renders the staged progress bar.
+    await waitFor(() => expect(view.container.querySelector('#destroy-confirm-name')).not.toBeNull());
+    const confirmBtn = [...view.container.querySelectorAll('.destroy-modal button')].find((x) =>
+      x.textContent.includes('Confirm, Destroy'),
+    );
+    await fireEvent.input(view.container.querySelector('#destroy-confirm-name'), {
+      target: { value: 'Home Library' },
+    });
+    await waitFor(() => expect(confirmBtn.disabled).toBe(false));
+    fireEvent.click(confirmBtn);
+
+    await waitFor(() => expect(destroyAndResetStaged).toHaveBeenCalledTimes(1));
+    expect(destroyAndReset).not.toHaveBeenCalled();
+    await waitFor(() => expect(destroyStatus).toHaveBeenCalled());
+    await waitFor(() => expect(getSettings).toHaveBeenCalledTimes(firstLoad + 1));
+    await waitFor(() => expect(window.location.reload).toHaveBeenCalled());
+  });
+
+  it('cancelling the modal changes nothing (no wizard redirect)', async () => {
+    const view = render(Settings);
+    await loaded(view);
+    const firstLoad = getSettings.mock.calls.length;
+
+    fireEvent.click(dangerButton(view.container));
+    const cancelBtn = await waitFor(() => {
+      const b = [...view.container.querySelectorAll('.destroy-modal button')].find((x) =>
+        x.textContent.trim() === 'Cancel',
+      );
+      expect(b).toBeDefined();
+      return b;
+    });
+    fireEvent.click(cancelBtn);
+
+    await waitFor(() => expect(view.container.querySelector('.destroy-modal')).toBeNull());
+    // The re-read ran (setup_complete still true) — so no navigation.
+    await waitFor(() => expect(getSettings).toHaveBeenCalledTimes(firstLoad + 1));
+    expect(window.location.hash).toBe('');
+    expect(window.location.reload).not.toHaveBeenCalled();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
   });
 });

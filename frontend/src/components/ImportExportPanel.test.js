@@ -70,7 +70,7 @@ describe('ImportExportPanel', () => {
         resolvePromise = () => resolve(new Blob(['data']));
       }));
 
-      const { getByText, queryByText } = render(ImportExportPanel);
+      const { getByText } = render(ImportExportPanel);
 
       const exportButton = getByText('Export Books');
       await act(async () => {
@@ -118,7 +118,7 @@ describe('ImportExportPanel', () => {
         resolvePromise = () => resolve(new Blob(['data']));
       }));
 
-      const { getByText, queryByText } = render(ImportExportPanel);
+      const { getByText } = render(ImportExportPanel);
 
       const exportButton = getByText('Export Configuration');
       await act(async () => {
@@ -139,7 +139,7 @@ describe('ImportExportPanel', () => {
       const { container } = render(ImportExportPanel);
 
       // Find the file input for books
-      const fileInputs = container.querySelectorAll('input[type="file"]');
+
       const booksInput = container.querySelector('input[aria-label="Import books file"]');
 
       await act(async () => {
@@ -155,7 +155,6 @@ describe('ImportExportPanel', () => {
 
       const { container, getByText } = render(ImportExportPanel);
 
-      const fileInputs = container.querySelectorAll('input[type="file"]');
       const booksInput = container.querySelector('input[aria-label="Import books file"]');
 
       await act(async () => {
@@ -174,7 +173,6 @@ describe('ImportExportPanel', () => {
 
       const { container } = render(ImportExportPanel);
 
-      const fileInputs = container.querySelectorAll('input[type="file"]');
       const booksInput = container.querySelector('input[aria-label="Import books file"]');
 
       await act(async () => {
@@ -191,7 +189,6 @@ describe('ImportExportPanel', () => {
 
       const { container } = render(ImportExportPanel);
 
-      const fileInputs = container.querySelectorAll('input[type="file"]');
       const booksInput = container.querySelector('input[aria-label="Import books file"]');
 
       await act(async () => {
@@ -365,7 +362,7 @@ describe('ImportExportPanel', () => {
     };
 
     // Hash + upload resolve immediately so tests land in the prepare result.
-    function mockTransport(file) {
+    function mockTransport() {
       hashFile.mockImplementation(async (f, { onProgress } = {}) => {
         onProgress?.(f.size, f.size);
         return 'abc123';
@@ -394,7 +391,7 @@ describe('ImportExportPanel', () => {
 
     it('runs the phase machine, skips the decisions on a fresh install, and shows the post-flight summary', async () => {
       const mockFile = new File(['fake archive bytes'], 'backup.zip', { type: 'application/zip' });
-      mockTransport(mockFile);
+      mockTransport();
       prepareBackupRestore.mockResolvedValue(emptyPrep);
       commitBackupRestore.mockResolvedValue(summaryFixture);
 
@@ -433,7 +430,7 @@ describe('ImportExportPanel', () => {
 
     it('pauses for the user\'s decisions and shows every reconciliation row', async () => {
       const mockFile = new File(['fake archive bytes'], 'backup.zip', { type: 'application/zip' });
-      mockTransport(mockFile);
+      mockTransport();
       prepareBackupRestore.mockResolvedValue(prepFixture);
       commitBackupRestore.mockResolvedValue(summaryFixture);
 
@@ -453,7 +450,7 @@ describe('ImportExportPanel', () => {
 
     it('live-updates the destination with the shelf decisions and sends the user\'s choices on confirm', async () => {
       const mockFile = new File(['fake archive bytes'], 'backup.zip', { type: 'application/zip' });
-      mockTransport(mockFile);
+      mockTransport();
       prepareBackupRestore.mockResolvedValue(prepFixture);
       commitBackupRestore.mockResolvedValue(summaryFixture);
 
@@ -503,7 +500,7 @@ describe('ImportExportPanel', () => {
       prepareBackupRestore.mockResolvedValue(bigPrep);
 
       const mockFile = new File(['fake archive bytes'], 'backup.zip', { type: 'application/zip' });
-      mockTransport(mockFile);
+      mockTransport();
 
       const { container, getByLabelText, getByText } = render(ImportExportPanel);
       await startRestore(container, mockFile);
@@ -527,7 +524,7 @@ describe('ImportExportPanel', () => {
 
     it('sorts the consolidated table by column header', async () => {
       const mockFile = new File(['fake archive bytes'], 'backup.zip', { type: 'application/zip' });
-      mockTransport(mockFile);
+      mockTransport();
       prepareBackupRestore.mockResolvedValue(prepFixture);
       commitBackupRestore.mockResolvedValue(summaryFixture);
 
@@ -552,7 +549,7 @@ describe('ImportExportPanel', () => {
 
     it('renders the covers cell with the size flags', async () => {
       const mockFile = new File(['fake archive bytes'], 'backup.zip', { type: 'application/zip' });
-      mockTransport(mockFile);
+      mockTransport();
       prepareBackupRestore.mockResolvedValue(prepFixture);
       commitBackupRestore.mockResolvedValue(summaryFixture);
 
@@ -597,7 +594,7 @@ describe('ImportExportPanel', () => {
 
     it('shows the server error when the commit rejects', async () => {
       const mockFile = new File(['data'], 'backup.zip', { type: 'application/zip' });
-      mockTransport(mockFile);
+      mockTransport();
       prepareBackupRestore.mockResolvedValue(prepFixture);
       commitBackupRestore.mockRejectedValue(new Error('restore session not found or expired'));
 
@@ -639,7 +636,6 @@ describe('ImportExportPanel', () => {
 
       const { container, getByText } = render(ImportExportPanel);
 
-      const fileInputs = container.querySelectorAll('input[type="file"]');
       const booksInput = container.querySelector('input[aria-label="Import books file"]');
 
       await act(async () => {
@@ -660,7 +656,6 @@ describe('ImportExportPanel', () => {
 
       const { container, getByText } = render(ImportExportPanel);
 
-      const fileInputs = container.querySelectorAll('input[type="file"]');
       const booksInput = container.querySelector('input[aria-label="Import books file"]');
 
       await act(async () => {

@@ -17,7 +17,8 @@
     onImageUpload = () => {},
   } = $props();
 
-  let localData = $state({ ...wizardData });
+  function readWizardData() { return { ...wizardData }; }
+  let localData = $state(readWizardData());
   let prevWizardOpen = false;
 
   let wizardEl = $state(null);
@@ -154,7 +155,7 @@
 </script>
 
 {#if wizardOpen}
-  <div class="modal-overlay modal-overlay--shelf-wizard-modal shelf-wizard-modal" onclick={handleOverlayClick}>
+  <div class="modal-overlay modal-overlay--shelf-wizard-modal shelf-wizard-modal" role="presentation" onclick={handleOverlayClick}>
     <div class="wizard-modal" bind:this={wizardEl} role="dialog" aria-label="Add new shelf" tabindex="-1">
       <div class="wizard-header wizard-header--shelf-wizard-modal">
         <h3>Add New Shelf — Step {wizardStep + 1} of {wizardSteps.length}</h3>
@@ -162,7 +163,7 @@
       </div>
 
       <div class="wizard-progress">
-        {#each wizardSteps as step, i}
+        {#each wizardSteps as step, i (step)}
           <div class="progress-step progress-step--shelf-wizard-modal {i <= wizardStep ? 'active' : ''} {i === wizardStep ? 'current' : ''}">
             <span class="progress-step-num">{i + 1}</span>
             <div class="progress-step-bar"></div>

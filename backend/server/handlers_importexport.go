@@ -62,7 +62,7 @@ func (s *HTTPServer) handleExportConfig(w http.ResponseWriter, r *http.Request) 
 	// Set headers for CSV download
 	w.Header().Set("Content-Type", "text/csv")
 	w.Header().Set("Content-Disposition", `attachment; filename="simplelibrary-config.csv"`)
-	w.Write([]byte(csvData))
+	_, _ = w.Write([]byte(csvData))
 }
 
 // handleImportBooks reads a CSV file from the request body and imports books.
@@ -75,7 +75,7 @@ func (s *HTTPServer) handleImportBooks(w http.ResponseWriter, r *http.Request) {
 	// Read CSV from request body — allow variable field counts for flexibility
 	reader := csv.NewReader(r.Body)
 	reader.FieldsPerRecord = -1 // Allow variable number of fields per record
-	defer r.Body.Close()
+	defer r.Body.Close()        //nolint:errcheck
 
 	result, err := s.csvSvc.ImportBooks(r.Context(), reader)
 	if err != nil {
@@ -97,7 +97,7 @@ func (s *HTTPServer) handleImportConfig(w http.ResponseWriter, r *http.Request) 
 	// Read CSV from request body — allow variable field counts (each section has different columns)
 	reader := csv.NewReader(r.Body)
 	reader.FieldsPerRecord = -1 // Allow variable number of fields per record
-	defer r.Body.Close()
+	defer r.Body.Close()        //nolint:errcheck
 
 	result, err := s.csvSvc.ImportConfig(r.Context(), reader)
 	if err != nil {

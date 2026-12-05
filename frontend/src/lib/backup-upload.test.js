@@ -59,7 +59,7 @@ describe('hashFile', () => {
     const content = 'abcdef';
     const file = fakeFile(content);
     const progress = [];
-    const hex = await hashFile(file, { chunkSize: 4, onProgress: (s, t) => progress.push(s) });
+    const hex = await hashFile(file, { chunkSize: 4, onProgress: (s) => progress.push(s) });
     expect(hex).toBe(createHash('sha256').update(content).digest('hex'));
     expect(progress).toEqual([4, 6]);
   });

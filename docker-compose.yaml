@@ -29,6 +29,7 @@ services:
       - "8080"
     volumes:
       - ./data:/app/data          # SQLite database, local storage
+      - ./covers:/app/covers      # cached book covers
       - ./backend/shelf-photos:/app/shelf-photos  # shelf reference photos
       - ./.env:/app/.env:ro       # Environment configuration
     environment:
@@ -39,6 +40,9 @@ services:
       - COUCHDB_PORT=${COUCHDB_PORT:-5984}
       - COUCHDB_USER=${COUCHDB_USER:-admin}
       - COUCHDB_PASS=${COUCHDB_PASS:-password}
+      - COUCHDB_NODENAME=${COUCHDB_NODENAME:-}
+      - COVER_CACHE_ENABLED=${COVER_CACHE_ENABLED:-false}
+      - COVER_CACHE_PATH=/app/covers
       - HOMEASSISTANT_HOST=${HOMEASSISTANT_HOST:-}
       - HOMEASSISTANT_TOKEN=${HOMEASSISTANT_TOKEN:-}
       - MDNS_ENABLED=${MDNS_ENABLED:-true}

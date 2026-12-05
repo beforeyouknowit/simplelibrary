@@ -84,7 +84,7 @@ describe('App — setup wizard gate + #/wizard routing', () => {
 
   it('stays on the dashboard when setup is complete', async () => {
     stubFetch(true);
-    const { queryByText, getByText } = render(App);
+    const { queryByText } = render(App);
 
     // Let any async boot fetches settle, then assert the wizard never appeared.
     await new Promise((r) => setTimeout(r, 50));

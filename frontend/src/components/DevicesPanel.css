@@ -37,22 +37,13 @@
 
 .devices-panel .devices-content {
     padding: 1rem;
-    max-height: 300px;
+    max-height: 340px;
     overflow-y: auto;
 }
 
 .devices-panel .avahi-name {
     font-size: 0.8rem;
     color: var(--color-text-muted);
-}
-
-.devices-panel .controller-meta {
-    display: flex;
-    gap: 1rem;
-    font-size: 0.8rem;
-    align-items: center;
-    flex-wrap: wrap;
-    justify-content: flex-end;
 }
 
 .devices-panel .devices-section-label {
@@ -73,56 +64,125 @@
     color: var(--color-warning);
 }
 
-.devices-panel .btn-primary--devices-panel {
-    padding: 0.3rem 0.6rem;
+.devices-panel .status {
+    font-weight: 500;
+}
+
+.devices-panel .connected {
+    color: var(--color-success);
+}
+
+.devices-panel .disconnected {
+    color: var(--color-danger);
+}
+
+.devices-panel .empty-state {
+    text-align: center;
+    color: var(--color-text-muted);
+    padding: 1rem;
+}
+
+/* --- Controller info-tables (adopted + available) ---------------------
+   Each row is a two-column grid: the left cell stacks the controller's
+   identity (name + status badge, address, one line per LED output, a
+   totals line); the right cell is a merged column of equal-size buttons
+   stacked vertically. The .info-group inset surface from the global
+   settings layer provides the table background. */
+
+.devices-panel .dp-table {
+    background: var(--color-bg-inset);
+    border-radius: 8px;
+    padding: 0.25rem 1rem;
+}
+
+.devices-panel .dp-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 1rem;
+    align-items: center;
+    padding: 0.6rem 0;
+    border-bottom: 1px solid var(--color-border);
+}
+
+.devices-panel .dp-row:last-child {
+    border-bottom: none;
+}
+
+.devices-panel .dp-row-info {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    min-width: 0;
+}
+
+.devices-panel .dp-id {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    flex-wrap: wrap;
+}
+
+.devices-panel .dp-id strong {
+    font-size: 0.9rem;
+    color: var(--color-text-heading);
+}
+
+.devices-panel .dp-url {
+    font-size: 0.8rem;
+    color: var(--color-text-muted);
+    word-break: break-all;
+}
+
+.devices-panel .dp-px {
+    font-size: 0.75rem;
+    color: var(--color-text-muted);
+}
+
+.devices-panel .dp-output {
+    font-size: 0.8rem;
+    color: var(--color-text);
+}
+
+.devices-panel .dp-output--dimmed {
+    color: var(--color-text-muted);
+}
+
+.devices-panel .dp-output--error {
+    color: var(--color-warning);
+}
+
+.devices-panel .dp-totals {
+    font-size: 0.75rem;
+    color: var(--color-text-muted);
+}
+
+/* The merged action column: equal width/height, centred, stacked. */
+.devices-panel .dp-row-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    align-items: center;
+    justify-content: center;
+}
+
+.devices-panel .dp-btn {
+    width: 10.5rem;
+    height: 2rem;
+    padding: 0.2rem 0.6rem;
     font-size: 0.8rem;
     white-space: nowrap;
 }
 
-.devices-panel .status {
- font-weight: 500;
-}.devices-panel /* re-scoped from the global layer: single-component rule */
-.controller-card:last-child {
-  border-bottom: none;
+.devices-panel .btn-primary--devices-panel {
+    padding: 0.2rem 0.6rem;
+    font-size: 0.8rem;
 }
 
-.devices-panel /* re-scoped from the global layer: single-component rule */
-.controller-info strong {
-  display: block;
-  font-size: 0.9rem;
-}
-
-.devices-panel /* re-scoped from the global layer: single-component rule */
-.connected {
-  color: var(--color-success);
-}
-
-.devices-panel /* re-scoped from the global layer: single-component rule */
-.disconnected {
-  color: var(--color-danger);
-}
-
-/* re-scoped from the global layer */
-.devices-panel .empty-state{ text-align: center; color: var(--color-text-muted); padding: 1rem; }
-
-/* re-scoped from the global layer */
-.devices-panel .controller-card{
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 0.75rem;
-    border-bottom: 1px solid var(--color-border);
-  }
-/* restored bem override (pre-consolidation form) */
-.empty-state--devices-panel {
-  padding: 1rem;
-
-}
-/* restored bem override (pre-consolidation form) */
-.controller-card--devices-panel {
-  padding: 0.75rem;
-  border-bottom: 1px solid var(--color-border);
-
+.devices-panel .dp-identify-error {
+    margin: -0.15rem 0 0.25rem;
+    font-size: 0.75rem;
+    color: var(--color-danger);
+    text-align: center;
 }
 
 /* Ghost placeholder for the Available section (mDNS discovery on, nothing
@@ -144,4 +204,16 @@
 @keyframes scanning-pulse {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.5; }
+}
+
+/* Narrow screens: the action column wraps below the info cell. */
+@media (width <= 560px) {
+  .devices-panel .dp-row {
+    grid-template-columns: 1fr;
+  }
+
+  .devices-panel .dp-row-actions {
+    flex-flow: row wrap;
+    justify-content: flex-start;
+  }
 }

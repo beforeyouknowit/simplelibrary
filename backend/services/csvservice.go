@@ -339,7 +339,7 @@ func (s *CSVService) ExportConfigCSV(ctx context.Context) (string, error) {
 	// Format version marker (leading row, before the first section). The
 	// importer tolerates both v1 files (no marker) and v2; see
 	// ConfigCSVVersion.
-	w.Write([]string{"simplelibrary_csv_version", strconv.Itoa(ConfigCSVVersion)})
+	_ = w.Write([]string{"simplelibrary_csv_version", strconv.Itoa(ConfigCSVVersion)})
 
 	// --- Section: shelves ---
 	if err := s.exportShelvesSection(ctx, w); err != nil {
@@ -380,8 +380,8 @@ func (s *CSVService) exportShelvesSection(ctx context.Context, w *csv.Writer) er
 		return err
 	}
 
-	w.Write([]string{"section", "shelves"})
-	w.Write([]string{
+	_ = w.Write([]string{"section", "shelves"})
+	_ = w.Write([]string{
 		"shelf_uuid", "letter", "description", "width_mm", "height_mm", "depth_mm",
 		"ignored", "grid_rows", "grid_columns", "fill_order",
 		"container_width_mm", "container_height_mm", "container_depth_mm",
@@ -390,7 +390,7 @@ func (s *CSVService) exportShelvesSection(ctx context.Context, w *csv.Writer) er
 	})
 
 	for _, sh := range shelves {
-		w.Write([]string{
+		_ = w.Write([]string{
 			sh.ShelfUUID,
 			sh.Letter,
 			sh.Description,
@@ -423,8 +423,8 @@ func (s *CSVService) exportContainersSection(ctx context.Context, w *csv.Writer)
 		return err
 	}
 
-	w.Write([]string{"section", "containers"})
-	w.Write([]string{
+	_ = w.Write([]string{"section", "containers"})
+	_ = w.Write([]string{
 		"container_uuid", "belongs_to_shelf", "grid_row", "grid_column",
 		"display_label", "description", "width_mm", "height_mm", "depth_mm",
 		"diagonal_edge_json", "ignored",
@@ -434,7 +434,7 @@ func (s *CSVService) exportContainersSection(ctx context.Context, w *csv.Writer)
 	})
 
 	for _, c := range containers {
-		w.Write([]string{
+		_ = w.Write([]string{
 			c.ContainerUUID,
 			c.BelongsToShelf,
 			strconv.Itoa(c.GridRow),
@@ -469,8 +469,8 @@ func (s *CSVService) exportLEDMappingsSection(ctx context.Context, w *csv.Writer
 		return err
 	}
 
-	w.Write([]string{"section", "led_mappings"})
-	w.Write([]string{
+	_ = w.Write([]string{"section", "led_mappings"})
+	_ = w.Write([]string{
 		"mapping_uuid", "belongs_to_container", "controller_uuid",
 		"pixel_start", "pixel_end", "output", "position", "layout", "order_index",
 		"pixel_pitch_mm", "strip_width_mm", "strip_height_mm",
@@ -484,7 +484,7 @@ func (s *CSVService) exportLEDMappingsSection(ctx context.Context, w *csv.Writer
 		}
 
 		for _, m := range mappings {
-			w.Write([]string{
+			_ = w.Write([]string{
 				m.MappingUUID,
 				m.BelongsToContainer,
 				m.ControllerUUID,
@@ -512,15 +512,15 @@ func (s *CSVService) exportLEDControllersSection(ctx context.Context, w *csv.Wri
 		return err
 	}
 
-	w.Write([]string{"section", "led_controllers"})
-	w.Write([]string{
+	_ = w.Write([]string{"section", "led_controllers"})
+	_ = w.Write([]string{
 		"controller_uuid", "name", "avahi_name", "lan_url",
 		"controller_type", "connection_type", "connected", "pixel_count",
 		"configured", "confirmed_outputs", "effect_table",
 	})
 
 	for _, c := range controllers {
-		w.Write([]string{
+		_ = w.Write([]string{
 			c.ControllerUUID,
 			c.Name,
 			c.AvahiName,
@@ -565,8 +565,8 @@ func (s *CSVService) exportSettingsSection(ctx context.Context, w *csv.Writer) e
 		}
 	}
 
-	w.Write([]string{"section", "settings"})
-	w.Write([]string{
+	_ = w.Write([]string{"section", "settings"})
+	_ = w.Write([]string{
 		"library_name", "timezone", "setup_complete", "sort_by", "database_type",
 		"fit_clearance_threshold_pct", "overflow_removal_mode",
 		"checkin_auto_navigate", "spine_display",
@@ -575,7 +575,7 @@ func (s *CSVService) exportSettingsSection(ctx context.Context, w *csv.Writer) e
 		"wled_highlight_duration", "wled_status_color_missing", "wled_status_color_override",
 	})
 
-	w.Write([]string{
+	_ = w.Write([]string{
 		cfg.LibraryName,
 		cfg.Timezone,
 		boolToStr(cfg.SetupComplete),

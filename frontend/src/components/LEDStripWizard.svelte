@@ -585,7 +585,7 @@
 
   <!-- Progress Bar -->
   <div class="progress-bar progress-bar--ledstrip-wizard">
-    {#each stepLabels as label, i}
+    {#each stepLabels as label, i (i)}
       {@const lines = label.split('\n')}
       <div 
         class="progress-step progress-step--ledstrip-wizard" 
@@ -593,7 +593,7 @@
         class:completed={i < currentStepIndex}
       >
         <span class="step-number">{#if i < currentStepIndex}<MaskedIcon name="check" size="1em" />{:else}{i + 1}{/if}</span>
-        <span class="step-label">{#each lines as line, i2}{#if i2 > 0}<br />{/if}{line}{/each}</span>
+        <span class="step-label">{#each lines as line, i2 (i2)}{#if i2 > 0}<br />{/if}{line}{/each}</span>
       </div>
     {/each}
   </div>
@@ -660,7 +660,6 @@
           bind:maxPixels
           bind:layout
           bind:editByKeyboard={rangeEditByKeyboard}
-          {container}
           {containers}
           {selectedControllerUUID}
           {selectedOutput}

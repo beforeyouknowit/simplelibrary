@@ -9,7 +9,7 @@
   import './ContainerCanvas.css';
   import { onMount, onDestroy } from 'svelte';
   import Konva from 'konva';
-  import { locateContainer, getSettings, getWLEDLocateState } from '../lib/api.js';
+  import { getSettings, getWLEDLocateState } from '../lib/api.js';
   import { theme } from '../lib/stores.js';
   import {
     activeColourScheme,
@@ -211,7 +211,6 @@
 
   // --- Editing state ---
   let editingUUID = $state(null);
-  let locating = $state(false);
   // Transient "locating" state: set by the backend's led_highlight_active /
   // led_highlight_done WebSocket events (re-emitted as window events by App)
   // while the WLED locate animation for THIS container is running. Drives the
@@ -245,8 +244,8 @@
   // Set when the backend reports kind "held" for THIS container: its WLED
   // strip is pulsing (fit-suggestion candidate / the return destination).
   // The container outline and the LED strip rects glow in the held colour
-  // (colour_suggested_return for suggestion flows, color_return for returns
-  // — ticket 74) so the user can SEE which container the (already-open or
+  // (colour_suggested_return for suggestion flows, color_return for returns)
+  // so the user can SEE which container the (already-open or
   // not-yet-open) flow is referring to, even in this modal canvas. The book
   // spines are deliberately NOT touched — the spine status band stays
   // locate-only (a held glow is about the CONTAINER, not the books).
@@ -254,7 +253,7 @@
   // The colour the server is pulsing with (its persisted held colour);
   // null → the context's status token (same default, live-updated).
   let heldColour = $state(null);
-  // The flow context of the held light (ticket 74): "suggestion" (fit
+  // The flow context of the held light: "suggestion" (fit
   // candidates) or "return" (the pre-split default when the backend predates
   // the context field) — picks the matching status token as fallback.
   let heldContext = $state('return');
@@ -343,8 +342,8 @@
   // servers and non-production builds, e.g. --mode staging) and excluded
   // from unit tests (vitest runs with MODE "test") and production builds.
   const DEV_TRACE = import.meta.env.DEV && import.meta.env.MODE !== 'test';
-  function snapTrace(label, payload) {
-    if (DEV_TRACE) console.debug(`[snap:${label}]`, JSON.stringify(payload));
+  function snapTrace() {
+    /* dev-only trace point (no-op) */
   }
 
   // Pre-transform geometry captured on transformstart (distinguishes rotate vs resize)
@@ -416,7 +415,7 @@
   // --- Perpendicular-edge auto-rotation ---
   // A strip dropped (or transformed) into this many px of an edge its long
   // axis runs perpendicular to rotates 90° so it can run along that edge.
-  // The auto-90°-rotation trigger's FLOOR (ticket 73, 73-D1): the hitbox is
+  // The auto-90°-rotation trigger's FLOOR: the hitbox is
   // scale-relative — `max(40 px, 20% × min(ghostW, ghostH))` — matching the
   // dock bands' 0.20 so the whole dock system speaks one number, and the
   // trigger is never narrower than the bands it serves. Computed at decision
@@ -426,17 +425,6 @@
 
   function autoRotateHitboxPx() {
     return Math.max(AUTO_ROTATE_HITBOX_FLOOR_PX, 0.2 * Math.min(ghostW, ghostH));
-  }
-
-  // Distance from a point to one ghost edge line (clamped at 0 for points
-  // outside the ghost).
-  function edgeDistance(edge, x, y) {
-    let d;
-    if (edge === 'top') d = y - ghostY;
-    else if (edge === 'bottom') d = ghostY + ghostH - y;
-    else if (edge === 'left') d = x - ghostX;
-    else d = ghostX + ghostW - x;
-    return Math.max(0, d);
   }
 
   // Distance from the strip BODY's near edge to one ghost wall line, for a
@@ -1084,7 +1072,7 @@
     // strip rects glow in the configured locate colour (the same colour the
     // physical WLED strip uses).
     // Locate wins over held; held glows in the server's colour (or the
-    // context's status token — ticket 74) when no locate animation is in flight.
+    // context's status token) when no locate animation is in flight.
     const highlightColour =
       (highlightActive ? statusColours.locating : null) ||
       (heldActive ? heldColour || heldStatusFill(statusColours, heldContext) : null);
@@ -2056,7 +2044,7 @@
   // container prop. The parent mutates the shared container object in place
   // after a save/reset — Svelte 5 in-place mutations don't re-trigger the
   // $effect below, so the canvas needs this explicit refresh.
-  function refreshContainer() {
+  export function refreshContainer() {
     renderAll();
   }
 

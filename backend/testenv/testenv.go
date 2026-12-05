@@ -19,7 +19,7 @@ func RequireDevelopment(m *testing.M) int {
 	raw := os.Getenv("APP_ENV")
 	switch strings.ToLower(strings.TrimSpace(raw)) {
 	case "development", "dev":
-		os.Setenv("APP_ENV", "development")
+		_ = os.Setenv("APP_ENV", "development")
 		return m.Run()
 	case "":
 		fmt.Fprintln(os.Stderr, "testenv: APP_ENV is not set; the Go test suite requires APP_ENV=development.")

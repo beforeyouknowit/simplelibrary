@@ -1,0 +1,34 @@
+/* CouchDBDestroyProgress.css — the staged-destroy progress block. */
+
+.destroy-progress {
+    margin: 1rem 0;
+}
+
+.destroy-progress-label {
+    margin-bottom: 0.4rem;
+    font-size: 0.9rem;
+    color: var(--color-text-muted);
+}
+
+.destroy-progress-count {
+    color: var(--color-text-faint, var(--color-text-muted));
+}
+
+.destroy-progress-error {
+    color: var(--color-danger);
+    font-weight: 500;
+}
+
+.destroy-progress-track {
+    height: 8px;
+    border-radius: 4px;
+    background: var(--color-bg-inset);
+    overflow: hidden;
+}
+
+.destroy-progress-fill {
+    height: 100%;
+    border-radius: 4px;
+    background: var(--color-danger);
+    transition: width 0.3s ease;
+}

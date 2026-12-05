@@ -668,7 +668,7 @@ func (s *HTTPServer) handleDeleteBook(w http.ResponseWriter, r *http.Request) {
 
 	// Delete cached cover images if they exist
 	if s.coverCache != nil && book.ISBN13 != "" {
-		s.coverCache.DeleteCover(book.ISBN13)
+		_ = s.coverCache.DeleteCover(book.ISBN13)
 	}
 
 	// Broadcast updated stats to all connected clients

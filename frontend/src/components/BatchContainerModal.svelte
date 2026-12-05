@@ -193,6 +193,7 @@
     }
     tabindex="-1"
     onclick={(e) => e.stopPropagation()}
+    onkeydown={(e) => { if (e.key === 'Escape') cancel(); }}
   >
     {#if mode === 'inbox'}
       <h3>Send {residents.length} book{residents.length === 1 ? '' : 's'} to the Inbox?</h3>

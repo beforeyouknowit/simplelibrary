@@ -68,7 +68,7 @@ func (s *CoverCacheService) AverageCoverColour(isbn13 string) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("open cover file %s: %w", path, err)
 	}
-	defer file.Close()
+	defer file.Close() //nolint:errcheck
 
 	src, _, err := image.Decode(file)
 	if err != nil {

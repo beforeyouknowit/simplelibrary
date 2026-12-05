@@ -46,7 +46,7 @@ describe('getFocusableElements', () => {
 
 describe('trapFocus — activation', () => {
   it('moves focus to the first focusable element inside the container', () => {
-    const el = setup('<div id="c"><button id="x">X</button><button id="y">Y</button></div>');
+    setup('<div id="c"><button id="x">X</button><button id="y">Y</button></div>');
     trapFocus(document.getElementById('c'));
 
     expect(document.activeElement.id).toBe('x');
@@ -55,7 +55,7 @@ describe('trapFocus — activation', () => {
 
 describe('trapFocus — Tab wrapping', () => {
   it('wraps Tab from the last element to the first', () => {
-    const el = setup('<div id="c"><button id="x">X</button><button id="y">Y</button></div>');
+    setup('<div id="c"><button id="x">X</button><button id="y">Y</button></div>');
     const c = document.getElementById('c');
     trapFocus(c);
 
@@ -65,7 +65,7 @@ describe('trapFocus — Tab wrapping', () => {
   });
 
   it('wraps Shift+Tab from the first element to the last', () => {
-    const el = setup('<div id="c"><button id="x">X</button><button id="y">Y</button></div>');
+    setup('<div id="c"><button id="x">X</button><button id="y">Y</button></div>');
     const c = document.getElementById('c');
     trapFocus(c);
 
@@ -75,7 +75,7 @@ describe('trapFocus — Tab wrapping', () => {
   });
 
   it('does not intercept Tab in the middle of the list (native order applies)', () => {
-    const el = setup('<div id="c"><button id="a">A</button><button id="b">B</button><button id="c3">C</button></div>');
+    setup('<div id="c"><button id="a">A</button><button id="b">B</button><button id="c3">C</button></div>');
     const c = document.getElementById('c');
     trapFocus(c);
 
@@ -87,7 +87,7 @@ describe('trapFocus — Tab wrapping', () => {
 
 describe('trapFocus — focus escape', () => {
   it('pulls focus back into the container when it escapes', () => {
-    const el = setup(`
+    setup(`
       <button id="outside">Outside</button>
       <div id="c"><button id="x">X</button><button id="y">Y</button></div>
     `);
@@ -102,7 +102,7 @@ describe('trapFocus — focus escape', () => {
 
 describe('trapFocus — cleanup', () => {
   it('restores focus to the previously focused element', () => {
-    const el = setup(`
+    setup(`
       <button id="trigger">Trigger</button>
       <div id="c"><button id="x">X</button></div>
     `);
@@ -117,7 +117,7 @@ describe('trapFocus — cleanup', () => {
   });
 
   it('does not throw if the previously focused element was removed', () => {
-    const el = setup(`
+    setup(`
       <button id="trigger">Trigger</button>
       <div id="c"><button id="x">X</button></div>
     `);
@@ -135,7 +135,7 @@ describe('trapFocus — stacked (nested) traps', () => {
   // Mirrors the LED strip edit panel (inner) living inside a modal (outer):
   // the innermost trap whose boundary matches the active element wins.
   it('wraps at the inner panel boundary, not the outer modal boundary', () => {
-    const el = setup(`
+    setup(`
       <div id="outer">
         <button id="o1">O1</button>
         <div id="inner">
@@ -164,7 +164,7 @@ describe('trapFocus — stacked (nested) traps', () => {
   });
 
   it('cleaning up the inner trap leaves the outer trap in charge', () => {
-    const el = setup(`
+    setup(`
       <div id="outer">
         <button id="o1">O1</button>
         <div id="inner"><input id="i1" /><button id="i2">I2</button></div>

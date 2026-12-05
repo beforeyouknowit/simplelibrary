@@ -71,7 +71,7 @@ func listDocIDs[T any](ctx context.Context, db *kivik.DB, match func(T) bool) ([
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer rows.Close() //nolint:errcheck
 
 	var ids []string
 	for rows.Next() {
@@ -125,6 +125,13 @@ func (s *CouchDBStore) dbHandle(ctx context.Context, name string) *kivik.DB {
 // underscore) — hence "sl_wledsettings", not "_SL_WLEDSettings".
 func couchDBName(prefix string) string {
 	return "sl_" + strings.ToLower(prefix)
+}
+
+// CouchDBName is the exported form of couchDBName: database names follow a
+// fixed convention, so callers outside the package (e.g. the server's
+// remote-config probe) can build them without re-deriving it.
+func CouchDBName(prefix string) string {
+	return couchDBName(prefix)
 }
 
 // NewCouchDBStore creates a new CouchDB-backed store.
@@ -319,7 +326,7 @@ func (s *CouchDBStore) ensureDefaultConfig(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("query config db: %w", err)
 	}
-	defer rows.Close()
+	defer rows.Close() //nolint:errcheck
 
 	hasConfig := rows.Next()
 
@@ -344,6 +351,7 @@ func (s *CouchDBStore) ensureDefaultConfig(ctx context.Context) error {
 
 // --- Library Config ---
 
+// GetLibraryConfig returns the library configuration.
 func (s *CouchDBStore) GetLibraryConfig(ctx context.Context) (*models.LibraryConfig, error) {
 	configDB := s.dbHandle(ctx, couchDBName("Config"))
 
@@ -351,7 +359,7 @@ func (s *CouchDBStore) GetLibraryConfig(ctx context.Context) (*models.LibraryCon
 	if err != nil {
 		return nil, fmt.Errorf("all docs: %w", err)
 	}
-	defer rows.Close()
+	defer rows.Close() //nolint:errcheck
 
 	if !rows.Next() {
 		return nil, fmt.Errorf("config not found")
@@ -369,6 +377,7 @@ func (s *CouchDBStore) GetLibraryConfig(ctx context.Context) (*models.LibraryCon
 	return &lc, nil
 }
 
+// SaveLibraryConfig persists the library configuration.
 func (s *CouchDBStore) SaveLibraryConfig(ctx context.Context, config *models.LibraryConfig) error {
 	configDB := s.dbHandle(ctx, couchDBName("Config"))
 
@@ -376,7 +385,7 @@ func (s *CouchDBStore) SaveLibraryConfig(ctx context.Context, config *models.Lib
 	if err != nil {
 		return fmt.Errorf("query existing config: %w", err)
 	}
-	defer rows.Close()
+	defer rows.Close() //nolint:errcheck
 
 	config.UpdatedAt = time.Now()
 
@@ -427,7 +436,7 @@ func (s *CouchDBStore) ensureDefaultWLEDSettings(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("query wled settings db: %w", err)
 	}
-	defer rows.Close()
+	defer rows.Close() //nolint:errcheck
 
 	if !rows.Next() {
 		defaults := &models.WLEDSettings{
@@ -449,6 +458,7 @@ func (s *CouchDBStore) ensureDefaultWLEDSettings(ctx context.Context) error {
 	return nil
 }
 
+// GetWLEDSettings returns the WLED lighting settings.
 func (s *CouchDBStore) GetWLEDSettings(ctx context.Context) (*models.WLEDSettings, error) {
 	wledDB := s.dbHandle(ctx, couchDBName("WLEDSettings"))
 
@@ -456,7 +466,7 @@ func (s *CouchDBStore) GetWLEDSettings(ctx context.Context) (*models.WLEDSetting
 	if err != nil {
 		return nil, fmt.Errorf("all docs: %w", err)
 	}
-	defer rows.Close()
+	defer rows.Close() //nolint:errcheck
 
 	if !rows.Next() {
 		return nil, nil // No row yet — caller falls back to config defaults
@@ -472,6 +482,7 @@ func (s *CouchDBStore) GetWLEDSettings(ctx context.Context) (*models.WLEDSetting
 	return &ws, nil
 }
 
+// SaveWLEDSettings persists the WLED lighting settings.
 func (s *CouchDBStore) SaveWLEDSettings(ctx context.Context, settings *models.WLEDSettings) error {
 	wledDB := s.dbHandle(ctx, couchDBName("WLEDSettings"))
 
@@ -479,7 +490,7 @@ func (s *CouchDBStore) SaveWLEDSettings(ctx context.Context, settings *models.WL
 	if err != nil {
 		return fmt.Errorf("query existing wled settings: %w", err)
 	}
-	defer rows.Close()
+	defer rows.Close() //nolint:errcheck
 
 	settings.ID = 1
 	settings.UpdatedAt = time.Now()
@@ -511,6 +522,7 @@ func (s *CouchDBStore) SaveWLEDSettings(ctx context.Context, settings *models.WL
 // couchDBConfigDocID is the singleton document id in the sl_couchdbconfig db.
 const couchDBConfigDocID = "couchdb-config"
 
+// GetCouchDBConfig returns the CouchDB connection settings.
 func (s *CouchDBStore) GetCouchDBConfig(ctx context.Context) (*models.CouchDBConfig, error) {
 	cfgDB := s.dbHandle(ctx, couchDBName("CouchDBConfig"))
 
@@ -518,7 +530,7 @@ func (s *CouchDBStore) GetCouchDBConfig(ctx context.Context) (*models.CouchDBCon
 	if err != nil {
 		return nil, fmt.Errorf("all docs: %w", err)
 	}
-	defer rows.Close()
+	defer rows.Close() //nolint:errcheck
 
 	if !rows.Next() {
 		return nil, nil // The wizard never saved a choice — the environment governs
@@ -534,6 +546,7 @@ func (s *CouchDBStore) GetCouchDBConfig(ctx context.Context) (*models.CouchDBCon
 	return &cc, nil
 }
 
+// SaveCouchDBConfig persists the CouchDB connection settings.
 func (s *CouchDBStore) SaveCouchDBConfig(ctx context.Context, config *models.CouchDBConfig) error {
 	cfgDB := s.dbHandle(ctx, couchDBName("CouchDBConfig"))
 
@@ -541,7 +554,7 @@ func (s *CouchDBStore) SaveCouchDBConfig(ctx context.Context, config *models.Cou
 	if err != nil {
 		return fmt.Errorf("query existing couchdb config: %w", err)
 	}
-	defer rows.Close()
+	defer rows.Close() //nolint:errcheck
 
 	config.ID = 1
 	config.UpdatedAt = time.Now()
@@ -596,6 +609,7 @@ func wledSettingsToMap(settings *models.WLEDSettings) map[string]any {
 
 // --- Books ---
 
+// CreateBook adds a book to the library.
 func (s *CouchDBStore) CreateBook(ctx context.Context, book *models.Book) error {
 	if book.BookUUID == "" {
 		book.BookUUID = uuid.New().String()
@@ -608,6 +622,7 @@ func (s *CouchDBStore) CreateBook(ctx context.Context, book *models.Book) error 
 	return err
 }
 
+// GetBookByUUID returns the book with the given UUID.
 func (s *CouchDBStore) GetBookByUUID(ctx context.Context, uuidStr string) (*models.Book, error) {
 	row := s.dbHandle(ctx, couchDBName("Books")).Get(ctx, uuidStr)
 	if row.Err != nil {
@@ -621,13 +636,14 @@ func (s *CouchDBStore) GetBookByUUID(ctx context.Context, uuidStr string) (*mode
 	return &book, nil
 }
 
+// GetBookByISBN13 returns the book with the given ISBN-13.
 func (s *CouchDBStore) GetBookByISBN13(ctx context.Context, isbn13 string) (*models.Book, error) {
 	booksDB := s.dbHandle(ctx, couchDBName("Books"))
 	rows, err := booksDB.Query(ctx, designDocID, "by_isbn13", kivik.Options{"reduce": false, "key": isbn13, "include_docs": true})
 	if err != nil {
 		return nil, fmt.Errorf("query by isbn: %w", err)
 	}
-	defer rows.Close()
+	defer rows.Close() //nolint:errcheck
 
 	if !rows.Next() {
 		return nil, fmt.Errorf("book with ISBN13 %s not found", isbn13)
@@ -644,13 +660,14 @@ func (s *CouchDBStore) GetBookByISBN13(ctx context.Context, isbn13 string) (*mod
 	return &book, nil
 }
 
+// ListBooks returns the books matching the given filter.
 func (s *CouchDBStore) ListBooks(ctx context.Context, filter BookFilter) ([]models.Book, error) {
 	booksDB := s.dbHandle(ctx, couchDBName("Books"))
 	rows, err := booksDB.AllDocs(ctx, kivik.Options{"include_docs": true})
 	if err != nil {
 		return nil, fmt.Errorf("all docs: %w", err)
 	}
-	defer rows.Close()
+	defer rows.Close() //nolint:errcheck
 
 	var books []models.Book
 	for rows.Next() {
@@ -688,6 +705,7 @@ func (s *CouchDBStore) ListBooks(ctx context.Context, filter BookFilter) ([]mode
 	return books, nil
 }
 
+// UpdateBook saves changes to a book.
 func (s *CouchDBStore) UpdateBook(ctx context.Context, book *models.Book) error {
 	booksDB := s.dbHandle(ctx, couchDBName("Books"))
 
@@ -780,6 +798,7 @@ func (s *CouchDBStore) UpdateBookFitOverride(ctx context.Context, bookUUID strin
 	return err
 }
 
+// DeleteBook removes the book with the given UUID.
 func (s *CouchDBStore) DeleteBook(ctx context.Context, uuidStr string) error {
 	booksDB := s.dbHandle(ctx, couchDBName("Books"))
 	row := booksDB.Get(ctx, uuidStr)
@@ -797,6 +816,7 @@ func (s *CouchDBStore) DeleteBook(ctx context.Context, uuidStr string) error {
 	return err
 }
 
+// SearchBooks returns the books matching the search query.
 func (s *CouchDBStore) SearchBooks(ctx context.Context, q SearchQuery) ([]models.Book, error) {
 	books, err := s.ListBooks(ctx, BookFilter{})
 	if err != nil {
@@ -844,6 +864,7 @@ func bookToMap(book *models.Book) map[string]any {
 
 // --- Shelves (furniture pieces with grid layout) ---
 
+// CreateShelf adds a shelf to the library.
 func (s *CouchDBStore) CreateShelf(ctx context.Context, shelf *models.Shelf) error {
 	if shelf.ShelfUUID == "" {
 		shelf.ShelfUUID = uuid.New().String()
@@ -861,6 +882,7 @@ func (s *CouchDBStore) CreateShelf(ctx context.Context, shelf *models.Shelf) err
 	return err
 }
 
+// GetShelfByUUID returns the shelf with the given UUID.
 func (s *CouchDBStore) GetShelfByUUID(ctx context.Context, uuidStr string) (*models.Shelf, error) {
 	row := s.dbHandle(ctx, couchDBName("Shelves")).Get(ctx, uuidStr)
 	if row.Err != nil {
@@ -874,12 +896,13 @@ func (s *CouchDBStore) GetShelfByUUID(ctx context.Context, uuidStr string) (*mod
 	return &shelf, nil
 }
 
+// ListShelves returns all shelves.
 func (s *CouchDBStore) ListShelves(ctx context.Context) ([]models.Shelf, error) {
 	rows, err := s.dbHandle(ctx, couchDBName("Shelves")).AllDocs(ctx, kivik.Options{"include_docs": true})
 	if err != nil {
 		return nil, fmt.Errorf("all docs: %w", err)
 	}
-	defer rows.Close()
+	defer rows.Close() //nolint:errcheck
 
 	var shelves []models.Shelf
 	for rows.Next() {
@@ -899,6 +922,7 @@ func (s *CouchDBStore) ListShelves(ctx context.Context) ([]models.Shelf, error) 
 	return shelves, nil
 }
 
+// UpdateShelf saves changes to a shelf.
 func (s *CouchDBStore) UpdateShelf(ctx context.Context, shelf *models.Shelf) error {
 	db := s.dbHandle(ctx, couchDBName("Shelves"))
 
@@ -922,6 +946,7 @@ func (s *CouchDBStore) UpdateShelf(ctx context.Context, shelf *models.Shelf) err
 	return err
 }
 
+// DeleteShelfByUUID removes the shelf with the given UUID.
 func (s *CouchDBStore) DeleteShelfByUUID(ctx context.Context, uuidStr string) error {
 	db := s.dbHandle(ctx, couchDBName("Shelves"))
 
@@ -1004,6 +1029,7 @@ func shelfToMap(shelf *models.Shelf) map[string]any {
 
 // --- Containers (individual cells within a shelf grid) ---
 
+// CreateContainer adds a container.
 func (s *CouchDBStore) CreateContainer(ctx context.Context, container *models.Container) error {
 	if container.ContainerUUID == "" {
 		container.ContainerUUID = uuid.New().String()
@@ -1016,6 +1042,7 @@ func (s *CouchDBStore) CreateContainer(ctx context.Context, container *models.Co
 	return err
 }
 
+// GetContainerByUUID returns the container with the given UUID.
 func (s *CouchDBStore) GetContainerByUUID(ctx context.Context, uuidStr string) (*models.Container, error) {
 	row := s.dbHandle(ctx, couchDBName("Containers")).Get(ctx, uuidStr)
 	if row.Err != nil {
@@ -1029,12 +1056,13 @@ func (s *CouchDBStore) GetContainerByUUID(ctx context.Context, uuidStr string) (
 	return &c, nil
 }
 
+// ListContainers returns all containers.
 func (s *CouchDBStore) ListContainers(ctx context.Context) ([]models.Container, error) {
 	rows, err := s.dbHandle(ctx, couchDBName("Containers")).AllDocs(ctx, kivik.Options{"include_docs": true})
 	if err != nil {
 		return nil, fmt.Errorf("all docs: %w", err)
 	}
-	defer rows.Close()
+	defer rows.Close() //nolint:errcheck
 
 	var containers []models.Container
 	for rows.Next() {
@@ -1054,6 +1082,7 @@ func (s *CouchDBStore) ListContainers(ctx context.Context) ([]models.Container, 
 	return containers, nil
 }
 
+// UpdateContainer saves changes to a container.
 func (s *CouchDBStore) UpdateContainer(ctx context.Context, container *models.Container) error {
 	db := s.dbHandle(ctx, couchDBName("Containers"))
 
@@ -1077,6 +1106,7 @@ func (s *CouchDBStore) UpdateContainer(ctx context.Context, container *models.Co
 	return err
 }
 
+// DeleteContainerByUUID removes the container with the given UUID.
 func (s *CouchDBStore) DeleteContainerByUUID(ctx context.Context, uuidStr string) error {
 	// Delete this container's LED mappings first (include_docs: a bare
 	// _all_docs row carries no body, so the previous filter never matched).
@@ -1164,6 +1194,7 @@ func (s *CouchDBStore) UpdateShelfImage(ctx context.Context, shelfUUID string, i
 
 // --- LED Mappings (pixel ranges mapped to containers) ---
 
+// CreateLEDMapping adds an LED mapping.
 func (s *CouchDBStore) CreateLEDMapping(ctx context.Context, mapping *models.LEDMapping) error {
 	if mapping.MappingUUID == "" {
 		mapping.MappingUUID = uuid.New().String()
@@ -1174,6 +1205,7 @@ func (s *CouchDBStore) CreateLEDMapping(ctx context.Context, mapping *models.LED
 	return err
 }
 
+// GetLEDMappingByUUID returns the LED mapping with the given UUID.
 func (s *CouchDBStore) GetLEDMappingByUUID(ctx context.Context, uuidStr string) (*models.LEDMapping, error) {
 	row := s.dbHandle(ctx, couchDBName("LEDMappings")).Get(ctx, uuidStr)
 	if row.Err != nil {
@@ -1187,6 +1219,7 @@ func (s *CouchDBStore) GetLEDMappingByUUID(ctx context.Context, uuidStr string) 
 	return &m, nil
 }
 
+// ListLEDMappingsByContainer returns the LED mappings for a container.
 func (s *CouchDBStore) ListLEDMappingsByContainer(ctx context.Context, containerUUID string) ([]models.LEDMapping, error) {
 	db := s.dbHandle(ctx, couchDBName("LEDMappings"))
 
@@ -1203,7 +1236,7 @@ func (s *CouchDBStore) ListLEDMappingsByContainer(ctx context.Context, container
 			return nil, fmt.Errorf("all docs fallback: %w", err)
 		}
 	}
-	defer rows.Close()
+	defer rows.Close() //nolint:errcheck
 
 	var mappings []models.LEDMapping
 	for rows.Next() {
@@ -1233,7 +1266,7 @@ func (s *CouchDBStore) ListLEDMappings(ctx context.Context) ([]models.LEDMapping
 	if err != nil {
 		return nil, fmt.Errorf("all docs: %w", err)
 	}
-	defer rows.Close()
+	defer rows.Close() //nolint:errcheck
 
 	var mappings []models.LEDMapping
 	for rows.Next() {
@@ -1252,6 +1285,7 @@ func (s *CouchDBStore) ListLEDMappings(ctx context.Context) ([]models.LEDMapping
 	return mappings, nil
 }
 
+// ListLEDMappingsByController returns the LED mappings for a controller.
 func (s *CouchDBStore) ListLEDMappingsByController(ctx context.Context, controllerUUID string) ([]models.LEDMapping, error) {
 	db := s.dbHandle(ctx, couchDBName("LEDMappings"))
 
@@ -1267,7 +1301,7 @@ func (s *CouchDBStore) ListLEDMappingsByController(ctx context.Context, controll
 			return nil, fmt.Errorf("all docs fallback: %w", err)
 		}
 	}
-	defer rows.Close()
+	defer rows.Close() //nolint:errcheck
 
 	var mappings []models.LEDMapping
 	for rows.Next() {
@@ -1289,6 +1323,7 @@ func (s *CouchDBStore) ListLEDMappingsByController(ctx context.Context, controll
 	return mappings, nil
 }
 
+// UpdateLEDMapping saves changes to an LED mapping.
 func (s *CouchDBStore) UpdateLEDMapping(ctx context.Context, mapping *models.LEDMapping) error {
 	db := s.dbHandle(ctx, couchDBName("LEDMappings"))
 
@@ -1312,6 +1347,7 @@ func (s *CouchDBStore) UpdateLEDMapping(ctx context.Context, mapping *models.LED
 	return err
 }
 
+// DeleteLEDMappingByUUID removes the LED mapping with the given UUID.
 func (s *CouchDBStore) DeleteLEDMappingByUUID(ctx context.Context, uuidStr string) error {
 	db := s.dbHandle(ctx, couchDBName("LEDMappings"))
 	row := db.Get(ctx, uuidStr)
@@ -1375,6 +1411,7 @@ func ledMappingToMap(mapping *models.LEDMapping) map[string]any {
 
 // --- LED Controllers (WLED devices on the network) ---
 
+// CreateLEDController adds an LED controller.
 func (s *CouchDBStore) CreateLEDController(ctx context.Context, ctrl *models.LEDController) error {
 	if ctrl.ControllerUUID == "" {
 		ctrl.ControllerUUID = uuid.New().String()
@@ -1390,6 +1427,7 @@ func (s *CouchDBStore) CreateLEDController(ctx context.Context, ctrl *models.LED
 	return err
 }
 
+// GetLEDControllerByUUID returns the LED controller with the given UUID.
 func (s *CouchDBStore) GetLEDControllerByUUID(ctx context.Context, uuidStr string) (*models.LEDController, error) {
 	row := s.dbHandle(ctx, couchDBName("LEDControllers")).Get(ctx, uuidStr)
 	if row.Err != nil {
@@ -1403,12 +1441,13 @@ func (s *CouchDBStore) GetLEDControllerByUUID(ctx context.Context, uuidStr strin
 	return &ctrl, nil
 }
 
+// ListLEDControllers returns all LED controllers.
 func (s *CouchDBStore) ListLEDControllers(ctx context.Context) ([]models.LEDController, error) {
 	rows, err := s.dbHandle(ctx, couchDBName("LEDControllers")).AllDocs(ctx, kivik.Options{"include_docs": true})
 	if err != nil {
 		return nil, fmt.Errorf("all docs: %w", err)
 	}
-	defer rows.Close()
+	defer rows.Close() //nolint:errcheck
 
 	var controllers []models.LEDController
 	for rows.Next() {
@@ -1431,6 +1470,7 @@ func (s *CouchDBStore) ListLEDControllers(ctx context.Context) ([]models.LEDCont
 	return controllers, nil
 }
 
+// UpdateLEDController saves changes to an LED controller.
 func (s *CouchDBStore) UpdateLEDController(ctx context.Context, ctrl *models.LEDController) error {
 	db := s.dbHandle(ctx, couchDBName("LEDControllers"))
 
@@ -1454,6 +1494,7 @@ func (s *CouchDBStore) UpdateLEDController(ctx context.Context, ctrl *models.LED
 	return err
 }
 
+// DeleteLEDController removes the LED controller with the given UUID.
 func (s *CouchDBStore) DeleteLEDController(ctx context.Context, uuidStr string) error {
 	db := s.dbHandle(ctx, couchDBName("LEDControllers"))
 	row := db.Get(ctx, uuidStr)
@@ -1492,6 +1533,7 @@ func ledControllerToMap(ctrl *models.LEDController) map[string]any {
 
 // --- Transactions ---
 
+// CreateTransaction records a book transaction.
 func (s *CouchDBStore) CreateTransaction(ctx context.Context, tx *models.BookTransaction) error {
 	if tx.TransactionUUID == "" {
 		tx.TransactionUUID = uuid.New().String()
@@ -1502,6 +1544,7 @@ func (s *CouchDBStore) CreateTransaction(ctx context.Context, tx *models.BookTra
 	return err
 }
 
+// GetTransactionsByBook returns the transactions for a book.
 func (s *CouchDBStore) GetTransactionsByBook(ctx context.Context, bookUUID string) ([]models.BookTransaction, error) {
 	db := s.dbHandle(ctx, couchDBName("Transactions"))
 
@@ -1517,7 +1560,7 @@ func (s *CouchDBStore) GetTransactionsByBook(ctx context.Context, bookUUID strin
 			return nil, fmt.Errorf("all docs fallback: %w", err)
 		}
 	}
-	defer rows.Close()
+	defer rows.Close() //nolint:errcheck
 
 	var transactions []models.BookTransaction
 	for rows.Next() {
@@ -1553,6 +1596,7 @@ func transactionToMap(tx *models.BookTransaction) map[string]any {
 
 // --- System Logs ---
 
+// CreateSystemLog records a system log entry.
 func (s *CouchDBStore) CreateSystemLog(ctx context.Context, logEntry *models.SystemLog) error {
 	if logEntry.LogUUID == "" {
 		logEntry.LogUUID = uuid.New().String()
@@ -1577,6 +1621,7 @@ func systemLogToMap(logEntry *models.SystemLog) map[string]any {
 
 // --- Users ---
 
+// CreateUser adds a user.
 func (s *CouchDBStore) CreateUser(ctx context.Context, user *models.User) error {
 	if user.UserUUID == "" {
 		user.UserUUID = uuid.New().String()
@@ -1587,6 +1632,7 @@ func (s *CouchDBStore) CreateUser(ctx context.Context, user *models.User) error 
 	return err
 }
 
+// GetUserByUUID returns the user with the given UUID.
 func (s *CouchDBStore) GetUserByUUID(ctx context.Context, uuidStr string) (*models.User, error) {
 	row := s.dbHandle(ctx, couchDBName("Users")).Get(ctx, uuidStr)
 	if row.Err != nil {
@@ -1600,12 +1646,13 @@ func (s *CouchDBStore) GetUserByUUID(ctx context.Context, uuidStr string) (*mode
 	return &user, nil
 }
 
+// GetUserByUsername returns the user with the given username.
 func (s *CouchDBStore) GetUserByUsername(ctx context.Context, username string) (*models.User, error) {
 	rows, err := s.dbHandle(ctx, couchDBName("Users")).AllDocs(ctx, kivik.Options{"include_docs": true})
 	if err != nil {
 		return nil, fmt.Errorf("all docs: %w", err)
 	}
-	defer rows.Close()
+	defer rows.Close() //nolint:errcheck
 
 	for rows.Next() {
 		if strings.HasPrefix(rows.ID(), "_design/") {
@@ -1623,12 +1670,13 @@ func (s *CouchDBStore) GetUserByUsername(ctx context.Context, username string) (
 	return nil, fmt.Errorf("user %q not found", username)
 }
 
+// ListUsers returns all users.
 func (s *CouchDBStore) ListUsers(ctx context.Context) ([]models.User, error) {
 	rows, err := s.dbHandle(ctx, couchDBName("Users")).AllDocs(ctx, kivik.Options{"include_docs": true})
 	if err != nil {
 		return nil, fmt.Errorf("all docs: %w", err)
 	}
-	defer rows.Close()
+	defer rows.Close() //nolint:errcheck
 
 	var users []models.User
 	for rows.Next() {
@@ -1648,6 +1696,7 @@ func (s *CouchDBStore) ListUsers(ctx context.Context) ([]models.User, error) {
 	return users, nil
 }
 
+// UpdateUser saves changes to a user.
 func (s *CouchDBStore) UpdateUser(ctx context.Context, user *models.User) error {
 	db := s.dbHandle(ctx, couchDBName("Users"))
 
@@ -1670,6 +1719,7 @@ func (s *CouchDBStore) UpdateUser(ctx context.Context, user *models.User) error 
 	return err
 }
 
+// DeleteUserByUUID removes the user with the given UUID.
 func (s *CouchDBStore) DeleteUserByUUID(ctx context.Context, uuidStr string) error {
 	db := s.dbHandle(ctx, couchDBName("Users"))
 	row := db.Get(ctx, uuidStr)
@@ -1706,6 +1756,7 @@ func userToMap(user *models.User) map[string]any {
 
 // --- Aggregate Stats ---
 
+// GetLibraryStats returns aggregate library statistics.
 func (s *CouchDBStore) GetLibraryStats(ctx context.Context) (*models.LibraryStats, error) {
 	stats := &models.LibraryStats{}
 
@@ -1718,7 +1769,7 @@ func (s *CouchDBStore) GetLibraryStats(ctx context.Context) (*models.LibraryStat
 		if err != nil {
 			return 0, fmt.Errorf("stats %s: %w", entity, err)
 		}
-		defer rows.Close()
+		defer rows.Close() //nolint:errcheck
 		n := 0
 		for rows.Next() {
 			if strings.HasPrefix(rows.ID(), "_design/") {
@@ -1747,7 +1798,7 @@ func (s *CouchDBStore) GetLibraryStats(ctx context.Context) (*models.LibraryStat
 	if err != nil {
 		return nil, fmt.Errorf("stats books: %w", err)
 	}
-	defer bookRows.Close()
+	defer bookRows.Close() //nolint:errcheck
 
 	// The flag counters mirror the SQLite definitions exactly: a missing
 	// book that was also checked out counts as checked-out AND missing, and
@@ -1787,32 +1838,44 @@ func (s *CouchDBStore) GetLibraryStats(ctx context.Context) (*models.LibraryStat
 	return stats, nil
 }
 
-// Destroy wipes all data and resets the database to its initial state.
-// For CouchDB, this drops all databases and recreates them with a fresh schema.
-func (s *CouchDBStore) Destroy(ctx context.Context) error {
-	databases := []string{
-		couchDBName("CouchDBConfig"), // the wizard's backend choice
-		couchDBName("Books"),
-		couchDBName("Shelves"),
-		couchDBName("Containers"),
-		couchDBName("LEDMappings"),
-		couchDBName("LEDControllers"),
-		couchDBName("Transactions"),
-		couchDBName("SystemLogs"),
-		couchDBName("Users"),
-		couchDBName("Config"),
-		couchDBName("WLEDSettings"),
-	}
+// destroyDatabaseNames lists every database the store creates, paired with a
+// user-facing label for staged-destroy progress reporting.
+var destroyDatabaseNames = []struct {
+	Name  string
+	Label string
+}{
+	{couchDBName("CouchDBConfig"), "CouchDB configuration"}, // the wizard's backend choice
+	{couchDBName("Books"), "Books"},
+	{couchDBName("Shelves"), "Shelves"},
+	{couchDBName("Containers"), "Containers"},
+	{couchDBName("LEDMappings"), "LED mappings"},
+	{couchDBName("LEDControllers"), "LED controllers"},
+	{couchDBName("Transactions"), "Transactions"},
+	{couchDBName("SystemLogs"), "System logs"},
+	{couchDBName("Users"), "Users"},
+	{couchDBName("Config"), "Library settings"},
+	{couchDBName("WLEDSettings"), "WLED settings"},
+}
+
+// DestroyStaged wipes all data and resets the database to its initial state,
+// reporting progress through report (step, total, label): one step per
+// database plus the final reinitialize. A nil report runs the plain
+// one-shot destroy.
+func (s *CouchDBStore) DestroyStaged(ctx context.Context, report func(step int, total int, label string)) error {
+	total := len(destroyDatabaseNames) + 1 // the final reinitialize step
 
 	// A missing database is expected (nothing to drop); any other failure
 	// means the server is not usable and must surface.
 	var failures []string
-	for _, dbName := range databases {
-		if err := s.client.DestroyDB(ctx, dbName); err != nil {
+	for i, db := range destroyDatabaseNames {
+		if report != nil {
+			report(i+1, total, fmt.Sprintf("Dropping the %s database", db.Label))
+		}
+		if err := s.client.DestroyDB(ctx, db.Name); err != nil {
 			if kivik.StatusCode(err) == http.StatusNotFound {
 				continue
 			}
-			failures = append(failures, fmt.Sprintf("%s: %v", dbName, err))
+			failures = append(failures, fmt.Sprintf("%s: %v", db.Name, err))
 		}
 	}
 	if len(failures) > 0 {
@@ -1820,10 +1883,19 @@ func (s *CouchDBStore) Destroy(ctx context.Context) error {
 	}
 
 	// Re-initialize with fresh schema and databases
+	if report != nil {
+		report(total, total, "Reinitializing the library")
+	}
 	if err := s.Initialize(ctx); err != nil {
 		return fmt.Errorf("couchdb destroy: failed to reinitialize databases: %w", err)
 	}
 
 	log.Printf("CouchDB databases destroyed and reinitialized")
 	return nil
+}
+
+// Destroy wipes all data and resets the database to its initial state.
+// For CouchDB, this drops all databases and recreates them with a fresh schema.
+func (s *CouchDBStore) Destroy(ctx context.Context) error {
+	return s.DestroyStaged(ctx, nil)
 }

@@ -220,7 +220,7 @@ func (s *ShelfService) CreateShelfWithGrid(ctx context.Context, letter string, d
 }
 
 // DuplicateShelf creates a one-click hardware copy of an existing shelf
-// (backlog item 44): a new shelf row under the NEXT FREE letter (the source's
+// A new shelf row under the NEXT FREE letter (the source's
 // letter is never reused) + a 1:1 copy of every container record — grid
 // position, span, enable/disable state, physical + canvas-adjusted
 // dimensions, canvas geometry, diagonal edge. Display labels are re-derived

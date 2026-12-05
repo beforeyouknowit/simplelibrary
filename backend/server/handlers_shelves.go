@@ -69,7 +69,7 @@ func (s *HTTPServer) handleShelves(w http.ResponseWriter, r *http.Request) {
 		s.handleUpdateShelf(w, r)
 
 	case http.MethodPost:
-		// The /api/shelves/ subtree catches /{uuid}/duplicate (item 44);
+		// The /api/shelves/ subtree catches /{uuid}/duplicate;
 		// any other POST under the subtree is not a route.
 		path := strings.TrimPrefix(r.URL.Path, "/api/shelves/")
 		if strings.HasSuffix(path, "/duplicate") {
@@ -83,7 +83,7 @@ func (s *HTTPServer) handleShelves(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// handleDuplicateShelf handles POST /api/shelves/{uuid}/duplicate (item 44):
+// handleDuplicateShelf handles POST /api/shelves/{uuid}/duplicate:
 // a one-click hardware copy of the shelf (dims, colour, grid config, and its
 // containers with spans / state / adjustments) under the next free letter.
 // Books and LED mappings do not follow (the copies get fresh container
@@ -772,7 +772,7 @@ func (s *HTTPServer) handleUploadShelfImage(w http.ResponseWriter, r *http.Reque
 		jsonResponse(w, 400, APIResponse{Success: false, Error: "image file is required"})
 		return
 	}
-	defer file.Close()
+	defer file.Close() //nolint:errcheck
 
 	if header.Size > 10<<20 {
 		jsonResponse(w, 400, APIResponse{Success: false, Error: "file too large (max 10MB)"})
@@ -800,12 +800,12 @@ func (s *HTTPServer) handleUploadShelfImage(w http.ResponseWriter, r *http.Reque
 		return
 	}
 	if _, err := io.Copy(out, file); err != nil {
-		out.Close()
-		os.Remove(destPath)
+		_ = out.Close()
+		_ = os.Remove(destPath)
 		jsonResponse(w, 500, APIResponse{Success: false, Error: "failed to write image"})
 		return
 	}
-	out.Close()
+	_ = out.Close()
 
 	// Remove the previous photo file if the new name differs.
 	if shelf.ImageURL != "" && strings.HasPrefix(shelf.ImageURL, "/shelf-photos/") {
@@ -823,7 +823,7 @@ func (s *HTTPServer) handleUploadShelfImage(w http.ResponseWriter, r *http.Reque
 	shelf.PhotoX, shelf.PhotoY, shelf.PhotoW, shelf.PhotoH = 0, 0, 0, 0
 	shelf.UpdatedAt = time.Now()
 	if err := s.store.UpdateShelf(r.Context(), shelf); err != nil {
-		os.Remove(destPath)
+		_ = os.Remove(destPath)
 		jsonResponse(w, 500, APIResponse{Success: false, Error: "failed to update shelf image"})
 		return
 	}
@@ -986,8 +986,8 @@ func (s *HTTPServer) handleUpdateCanvasPosition(w http.ResponseWriter, r *http.R
 // anchor stays within the physical rect. Size containment (the v1 "virtual rect
 // inside the physical rect" rule) is enforced by the UI, which clamps the resize;
 // the API stays lenient about size so legacy rows (adjusted > physical, from the
-// Phase 5 shelves-canvas resize) keep saving. A container with no physical
-// dimensions has nothing to bound.
+// shelves-canvas resize) keep saving. A container with no physical dimensions has
+// nothing to bound.
 func validateAdjustedBounds(c *models.Container) error {
 	physW, physH := c.Width, c.Height
 	if physW <= 0 && physH <= 0 {

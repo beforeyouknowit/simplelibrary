@@ -3,6 +3,10 @@ import { vi, beforeEach } from 'vitest';
 import '@testing-library/jest-dom'; // Add matchers like toBeInTheDocument
 import { JSDOM } from 'jsdom';
 
+// Note: DEV_WLED_CONTROLLER_IP (the development bench WLED controller's IP,
+// from the project .env) is injected into the test process by
+// vitest.config.js — the vite import must stay out of this jsdom setup file.
+
 // --- Web Storage compatibility (Node >= 23) ---------------------------------
 // Modern Node ships its own experimental `localStorage` / `sessionStorage`
 // globals, which return `undefined` unless the process is started with

@@ -1,0 +1,127 @@
+/* LibraryDestroyModal.css — the "Destroy old, start new" modal. The overlay
+   recipe mirrors .decision-overlay; every rule is keyed off the
+   .destroy-* classes, so the modal styles itself in whichever host it
+   renders in. */
+
+.destroy-overlay {
+    position: fixed;
+    inset: 0;
+    background: var(--color-overlay);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 2000;
+    backdrop-filter: blur(2px);
+}
+
+.destroy-modal {
+    background: var(--color-bg-elevated);
+    border-radius: 12px;
+    padding: 2rem;
+    max-width: 480px;
+    width: 90%;
+    max-height: 90vh;
+    overflow-y: auto;
+    box-shadow: var(--shadow-lg);
+    text-align: left;
+}
+
+.destroy-modal h3 {
+    margin: 0 0 1rem;
+    font-size: 1.2rem;
+}
+
+.destroy-helper {
+    margin: 0 0 1rem;
+    color: var(--color-text-muted);
+    font-size: 0.95rem;
+}
+
+.destroy-name-label {
+    display: block;
+    margin: 1rem 0 0.4rem;
+    font-size: 0.9rem;
+    color: var(--color-text-muted);
+}
+
+/* The confirmation token (the unnamed-library author pick / the
+   "(unnamed)" fallback): full-contrast heading text (near-white on the
+   dark theme, near-black on the light) so it never buries in the muted
+   label around it — and on its own line, below "the author". */
+.destroy-name-token {
+    display: block;
+    margin-top: 0.3rem;
+    color: var(--color-text-heading);
+}
+
+/* The input styling is keyed off this class (not the host page's scoping,
+   which differs between the wizard and Settings). */
+.destroy-name-input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 0.55rem 0.75rem;
+    border-radius: 6px;
+    border: 1px solid var(--color-border, #555);
+    background: var(--color-bg-inset);
+    color: var(--color-text);
+    font-size: 0.95rem;
+}
+
+.destroy-name-input:focus {
+    outline: 2px solid var(--color-info);
+    outline-offset: 1px;
+}
+
+.destroy-error {
+    margin: 1rem 0 0;
+    padding: 0.6rem 0.9rem;
+    border-radius: 6px;
+    background: var(--color-danger-dim, rgb(220 60 50 / 15%));
+    border-left: 3px solid var(--color-danger);
+    color: var(--color-danger);
+    font-size: 0.9rem;
+}
+
+.destroy-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.75rem;
+    margin-top: 1.25rem;
+}
+
+/* The shared backup block is left-aligned in the panel/wizard hosts; in the
+   modal it centres on the dialog. */
+.destroy-modal .backup-download-actions {
+    justify-content: center;
+}
+
+/* The confirm button: solid warning-red (the global .btn-danger fill) at
+   ALL TIMES it is visible; when the typed name hasn't matched yet it is
+   fully desaturated to the theme's neutral grey (a 60%-opacity red would
+   still read as "ready").
+
+   The triple-class specificity is deliberate: per-view re-scoped rules such
+   as .wizard-page .btn (dehydrated per-view bloat) paint a neutral
+   surface fill and, at two-class specificity, override the global
+   single-class .btn-danger — which is why the red previously appeared only
+   on hover. Three classes beat every per-view variant in any host (the
+   wizard today, and Settings). */
+.destroy-overlay .destroy-modal .btn-danger {
+    background: var(--color-danger);
+    border-color: var(--color-danger);
+    color: var(--color-white);
+    text-shadow: 2px 3px 4px rgb(0 0 0 / 50%);
+}
+
+.destroy-overlay .destroy-modal .btn-danger:hover:not(:disabled) {
+    background: var(--color-danger-strong);
+    border-color: var(--color-danger-strong);
+}
+
+.destroy-overlay .destroy-modal .btn-danger:disabled {
+    opacity: 1;
+    background: var(--color-bg-inset);
+    border-color: var(--color-border);
+    color: var(--color-text-subtle);
+    text-shadow: none;
+}

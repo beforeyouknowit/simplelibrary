@@ -468,7 +468,6 @@ describe('Canvas Store', () => {
 
     it('can reinitialize after destroy', () => {
       store.init(mockEl);
-      const firstStage = store.stage;
 
       store.destroy();
 

@@ -20,7 +20,7 @@ func newTestManager(t *testing.T) *Manager {
 // addClient registers a client directly in the manager's map, mirroring the
 // real registration path (wire the status notifier before any connect) with
 // no network: NewWLEDClient does not dial until ConnectWebSocket is called.
-func addClient(t *testing.T, m *Manager, uuid, name string) *WLEDClient {
+func addClient(t *testing.T, m *Manager, uuid, name string) *Client {
 	t.Helper()
 	c := NewWLEDClient("http://127.0.0.1:1", name)
 	m.mu.Lock()
@@ -370,15 +370,16 @@ func (f *perContainerMappingStore) ListLEDMappingsByContainer(ctx context.Contex
 func newHeldTestManager(t *testing.T) *Manager {
 	t.Helper()
 	m := NewManager(&simplelib.Config{}, &perContainerMappingStore{byContainer: map[string][]models.LEDMapping{
-		"container-1": {{MappingUUID: "map-1", BelongsToContainer: "container-1", ControllerUUID: "controller-1", PixelStart: 0, PixelEnd: 9}},
-		"container-2": {{MappingUUID: "map-2", BelongsToContainer: "container-2", ControllerUUID: "controller-2", PixelStart: 10, PixelEnd: 19}},
+		// 1-based pixel ranges (0 would be invalid — the wizard's minimum is 1).
+		"container-1": {{MappingUUID: "map-1", BelongsToContainer: "container-1", ControllerUUID: "controller-1", PixelStart: 1, PixelEnd: 10}},
+		"container-2": {{MappingUUID: "map-2", BelongsToContainer: "container-2", ControllerUUID: "controller-2", PixelStart: 11, PixelEnd: 20}},
 	}})
 	addClient(t, m, "controller-1", "Test Controller 1")
 	addClient(t, m, "controller-2", "Test Controller 2")
 	return m
 }
 
-// TestNormaliseHeldKind pins the absent/unknown → return contract (ticket 74):
+// TestNormaliseHeldKind pins the absent/unknown → return contract:
 // pre-split clients that send no kind keep the pre-split colour.
 func TestNormaliseHeldKind(t *testing.T) {
 	if got := NormaliseHeldKind(HeldContextSuggestion); got != HeldContextSuggestion {
@@ -450,7 +451,7 @@ func TestStartHeldHighlights_ReplaceSemantics(t *testing.T) {
 	}
 	// The re-fire carried the suggestion context: the registry entry must
 	// track it (a canvas re-seeding from locate-state resolves the matching
-	// spine/strip colour — ticket 74).
+	// spine/strip colour).
 	if hs[0].Context != HeldContextSuggestion {
 		t.Errorf("registry context = %q, want %q", hs[0].Context, HeldContextSuggestion)
 	}

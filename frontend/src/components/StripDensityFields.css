@@ -50,7 +50,6 @@
 .density-select {
   flex: 1;
   padding: 0.4rem 0.5rem;
-  background: var(--color-bg-secondary, #222);
   color: inherit;
   border: 1px solid var(--color-border, #444);
   border-radius: 6px;
@@ -59,7 +58,6 @@
 .density-custom {
   width: 5.5rem;
   padding: 0.4rem 0.5rem;
-  background: var(--color-bg-secondary, #222);
   color: inherit;
   border: 1px solid var(--color-border, #444);
   border-radius: 6px;

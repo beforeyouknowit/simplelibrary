@@ -15,7 +15,7 @@
     home: '/icons/house-icon.svg'
   };
 
-  const src = iconFiles[name] || iconFiles.dashboard;
+  const src = $derived(iconFiles[name] || iconFiles.dashboard);
 </script>
 
 <img {src} alt={name} class="icon-img" style="width: {size}px; height: {size}px;" />

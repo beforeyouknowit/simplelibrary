@@ -7,13 +7,13 @@
   let { wledBrightness: wledBrightnessProp = 128, colorLocate: colorLocateProp = '#FFD500', colorReturn: colorReturnProp = '#00FF66', colourSuggestedReturn: colourSuggestedReturnProp = '#00FF66', highlightDuration: highlightDurationProp = 10, colorMissing: colorMissingProp = '#BF0000', colorOverride: colorOverrideProp = '#BF5000' } = $props();
 
   // Local state for form inputs (bind:value needs writable state)
-  let brightness = $state(wledBrightnessProp);
-  let locateColor = $state(colorLocateProp);
-  let returnColor = $state(colorReturnProp);
-  let suggestedReturnColor = $state(colourSuggestedReturnProp);
-  let duration = $state(highlightDurationProp);
-  let missingColor = $state(colorMissingProp);
-  let overrideColor = $state(colorOverrideProp);
+  let brightness = $state(128);
+  let locateColor = $state('#FFD500');
+  let returnColor = $state('#00FF66');
+  let suggestedReturnColor = $state('#00FF66');
+  let duration = $state(10);
+  let missingColor = $state('#BF0000');
+  let overrideColor = $state('#BF5000');
 
   // Sync local state when props change (e.g. on page reload)
   $effect(() => {
@@ -145,6 +145,6 @@
     {#if wledSaved}<span class="save-confirmation"><MaskedIcon name="check" size="1em" /> Saved!</span>{/if}
   </div>
 
-  <p class="info-note">Note: WLED controllers and LED pixels can be configured from the Shelves & LEDs page.</p>
+  <p class="info-note">Note: WLED controllers are adopted and configured from the Network Discovery &amp; WLED Controllers section; LED strip mappings are created per container on the Shelves page.</p>
 </section>
 

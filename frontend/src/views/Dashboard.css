@@ -103,3 +103,38 @@
   border-color: var(--color-primary);
 
 }
+
+/* Dev-only bench kill switch (vite dev / non-test builds only) */
+.dashboard .dev-actions {
+    margin-top: var(--space-md);
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+}
+
+.dashboard .dev-stop-leds {
+    color: var(--color-warning);
+    border-color: var(--color-warning);
+}
+
+.dashboard .dev-stop-leds:hover:not(:disabled) {
+    background: var(--color-warning-dim);
+}
+
+.dashboard .dev-stop-leds:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.dashboard .dev-actions-status {
+    font-size: 0.8rem;
+}
+
+.dashboard .dev-actions-status.ok {
+    color: var(--color-success);
+}
+
+.dashboard .dev-actions-status.err {
+    color: var(--color-danger);
+}

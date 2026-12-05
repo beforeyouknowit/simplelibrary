@@ -10,6 +10,7 @@ vi.mock('../lib/api.js', () => ({
 
 import { identifyWLEDController, stopIdentifyLEDController } from '../lib/api.js';
 import WLEDIdentifyButton from './WLEDIdentifyButton.svelte';
+import { DEV_WLED_CONTROLLER_URL } from '../lib/test-fixtures.js';
 
 // A hue that never lands within 60° of the previous one (0.99 → hue 357),
 // so the min-separation loop in nextHue() terminates deterministically.
@@ -61,11 +62,11 @@ describe('WLEDIdentifyButton', () => {
   });
 
   it('targets a pre-adopt box by address when no uuid is given', async () => {
-    const { getByRole } = renderButton({ lanUrl: 'http://<DEV_CONTROLLER_IP>', output: -1 });
+    const { getByRole } = renderButton({ lanUrl: DEV_WLED_CONTROLLER_URL, output: -1 });
     await fireEvent.click(getByRole('button'));
     await waitFor(() => {
       expect(identifyWLEDController).toHaveBeenCalledWith(
-        expect.objectContaining({ lan_url: 'http://<DEV_CONTROLLER_IP>', output: -1 }),
+        expect.objectContaining({ lan_url: DEV_WLED_CONTROLLER_URL, output: -1 }),
       );
     });
     const call = identifyWLEDController.mock.calls[0][0];
@@ -116,10 +117,10 @@ describe('WLEDIdentifyButton', () => {
     identifyWLEDController.mockResolvedValueOnce({
       success: false,
       status: 502,
-      error: 'cannot reach the controller at http://<DEV_CONTROLLER_IP>',
+      error: `cannot reach the controller at ${DEV_WLED_CONTROLLER_URL}`,
     });
     const { container, getByRole } = renderButton({
-      lanUrl: 'http://<DEV_CONTROLLER_IP>',
+      lanUrl: DEV_WLED_CONTROLLER_URL,
       errorClass: 'wcm-identify-error',
     });
     await fireEvent.click(getByRole('button'));
@@ -255,13 +256,13 @@ describe('WLEDIdentifyButton', () => {
   it('also stops address-only (pre-adopt) runs on unmount', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date'] });
     try {
-      const { getByRole, unmount } = renderButton({ lanUrl: 'http://<DEV_CONTROLLER_IP>' });
+      const { getByRole, unmount } = renderButton({ lanUrl: DEV_WLED_CONTROLLER_URL });
       await vi.advanceTimersByTimeAsync(0);
       await fireEvent.click(getByRole('button'));
       await vi.advanceTimersByTimeAsync(0);
       unmount();
       expect(stopIdentifyLEDController).toHaveBeenCalledWith(
-        expect.objectContaining({ lan_url: 'http://<DEV_CONTROLLER_IP>', output: -1 }),
+        expect.objectContaining({ lan_url: DEV_WLED_CONTROLLER_URL, output: -1 }),
       );
     } finally {
       vi.useRealTimers();

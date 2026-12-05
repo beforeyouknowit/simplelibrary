@@ -111,7 +111,7 @@ func FetchEffects(ctx context.Context, httpClient *http.Client, baseURL string) 
 // controller on first use. A build that serves no table (or an unparseable
 // one) is remembered as StockEffects so the endpoint is not hammered on every
 // later lookup.
-func (c *WLEDClient) effectTable() EffectTable {
+func (c *Client) effectTable() EffectTable {
 	c.instance.effectMu.Lock()
 	defer c.instance.effectMu.Unlock()
 	if c.instance.effectTable == nil {
@@ -126,6 +126,6 @@ func (c *WLEDClient) effectTable() EffectTable {
 
 // ResolveEffectIndex resolves an effect NAME to the fx number this controller
 // registers it under (own table → stock table → fallback).
-func (c *WLEDClient) ResolveEffectIndex(name string, fallback int) int {
+func (c *Client) ResolveEffectIndex(name string, fallback int) int {
 	return IndexOfOr(c.effectTable(), name, fallback)
 }

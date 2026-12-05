@@ -123,7 +123,7 @@
       inputSuccess = `"${book.title}" added to your checkout queue.`;
       isbnInput = '';
       focusInput();
-    } catch (err) {
+    } catch {
       inputError = 'Search failed. Please try again.';
       isbnInput = '';
       focusInput();
@@ -139,7 +139,7 @@
       } else {
         alert('Failed to check out: ' + (result.error || 'Unknown error'));
       }
-    } catch (err) {
+    } catch {
       alert('Failed to check out. Please try again.');
     }
   }

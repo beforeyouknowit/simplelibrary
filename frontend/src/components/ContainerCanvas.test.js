@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, fireEvent, waitFor } from '@testing-library/svelte/svelte5';
+import { render } from '@testing-library/svelte/svelte5';
 
 // jsdom does not implement ResizeObserver, which ContainerCanvas uses for canvas resize
 if (!globalThis.ResizeObserver) {
@@ -1083,7 +1083,7 @@ describe('ContainerCanvas', () => {
       const ghost = latestInstance('container-ghost');
       // Centre 95px inside the right edge: the body's near edge (~48px from
       // the wall — the hitbox is body-based) is in the 20% dock band (56px
-      // for a 280.8px ghost) but outside the auto-rotate hitbox (ticket 73:
+      // for a 280.8px ghost) but outside the auto-rotate hitbox:
       // max(40px, 20% × min(ghostW, ghostH)) — this 280×187 ghost's 20% term
       // is ~37px, so the 40px floor governs and 48px is outside it) → plain
       // dock, no rotation

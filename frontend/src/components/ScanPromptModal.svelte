@@ -31,7 +31,9 @@
       role="dialog"
       aria-modal="true"
       aria-label={book ? 'Scanned book found in your library' : 'Scanned book not in your library'}
+      tabindex="-1"
       onclick={(e) => e.stopPropagation()}
+      onkeydown={handleKeydown}
     >
       <div class="spm-header">
         <h3>

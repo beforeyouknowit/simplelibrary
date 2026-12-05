@@ -659,7 +659,7 @@ func TestShelfPhotoRenameFollowsLetter(t *testing.T) {
 	}
 }
 
-// TestDuplicateShelfEndpoint covers the item-44 route
+// TestDuplicateShelfEndpoint covers the duplicate route
 // POST /api/shelves/{uuid}/duplicate: the non-duplicate-POST 405 guard, the
 // not-found 404, and the success shape (new letter, fresh containers, no photo).
 func TestDuplicateShelfEndpoint(t *testing.T) {

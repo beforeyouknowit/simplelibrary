@@ -42,14 +42,26 @@ type vendorFake struct {
 	posted     []map[string]any // every state object the box applied (in order)
 	dropWrites int              // first N state writes are silently lost (clobber sim)
 	wedged     bool             // box refuses every POST and ignores every WS write
+	// nameDropping models the bench-verified vendor-fork behaviour of DROPPING
+	// posted segment names (official WLED keeps + reports them).
+	nameDropping bool
+	// strictReplace models a seg-array write as a REPLACE of the whole segment
+	// list (official WLED's documented behaviour). The lenient default applies
+	// listed segments in place; strictReplace is what makes a PARTIAL list
+	// destructive — the bug class the full-list convention fixes.
+	strictReplace bool
 }
 
 type vendorSegState struct {
-	ID  int
-	On  bool
-	Bri int
-	Fx  int
-	Col []int
+	ID      int
+	Name    string
+	On      bool
+	Bri     int
+	Fx      int
+	Col     []int
+	Start   int // pixel span geometry, reported in the snapshot when set
+	Stop    int
+	HasSpan bool
 }
 
 func newVendorFake(t *testing.T, lc int) *vendorFake {
@@ -63,6 +75,16 @@ func (v *vendorFake) seedSeg(id int, on bool, fx int) {
 	col := make([]int, v.lc)
 	v.segIDs = append(v.segIDs, id)
 	v.segs[id] = &vendorSegState{ID: id, On: on, Bri: 255, Fx: fx, Col: col}
+}
+
+// seedSegSpan seeds a segment WITH the pixel span geometry a real /json/state
+// reports (start/stop/len), so span-matching code paths can be exercised.
+func (v *vendorFake) seedSegSpan(id, start, stop int, on bool, fx int) {
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	col := make([]int, v.lc)
+	v.segIDs = append(v.segIDs, id)
+	v.segs[id] = &vendorSegState{ID: id, On: on, Bri: 255, Fx: fx, Col: col, Start: start, Stop: stop, HasSpan: true}
 }
 
 // allSegsOffAndSolid reports whether every segment is disabled and Solid.
@@ -128,6 +150,12 @@ func (v *vendorFake) applyState(obj map[string]any) {
 	default:
 		return
 	}
+	if v.strictReplace {
+		// A seg-array write REPLACES the whole list: anything not enumerated
+		// is dropped (official WLED semantics — the partial-write clobber).
+		v.segs = map[int]*vendorSegState{}
+		v.segIDs = nil
+	}
 	for _, raw := range segsRaw {
 		so, ok := raw.(map[string]any)
 		if !ok {
@@ -139,6 +167,17 @@ func (v *vendorFake) applyState(obj map[string]any) {
 			s = &vendorSegState{ID: id, Bri: 255, Col: make([]int, v.lc)}
 			v.segs[id] = s
 			v.segIDs = append(v.segIDs, id)
+		}
+		if !v.nameDropping {
+			if name, ok := so["name"].(string); ok {
+				s.Name = name
+			}
+		}
+		// A posted span is retained (a real box reports the geometry back).
+		if st, ok := asInt(so["stop"]); ok {
+			if sStart, ok2 := asInt(so["start"]); ok2 && st > sStart {
+				s.Start, s.Stop, s.HasSpan = sStart, st, true
+			}
 		}
 		if on, ok := so["on"].(bool); ok {
 			s.On = on
@@ -215,10 +254,19 @@ func (v *vendorFake) snapshot() map[string]any {
 		for i, c := range s.Col {
 			col[i] = c
 		}
-		segs = append(segs, map[string]any{
+		entry := map[string]any{
 			"id": id, "on": s.On, "bri": s.Bri, "fx": s.Fx,
 			"lc": v.lc, "col": []any{col},
-		})
+		}
+		if !v.nameDropping {
+			entry["name"] = s.Name
+		}
+		if s.HasSpan {
+			entry["start"] = s.Start
+			entry["stop"] = s.Stop
+			entry["len"] = s.Stop - s.Start
+		}
+		segs = append(segs, entry)
 	}
 	return map[string]any{"on": v.on, "bri": v.bri, "seg": segs}
 }
@@ -314,7 +362,7 @@ func (v *vendorFake) server(t *testing.T) *httptest.Server {
 }
 
 // addFakeClient registers a client aimed at the fake box in the manager.
-func addFakeClient(t *testing.T, m *Manager, uuid, url string) *WLEDClient {
+func addFakeClient(t *testing.T, m *Manager, uuid, url string) *Client {
 	t.Helper()
 	c := NewWLEDClient(url, "vendor-fake")
 	m.mu.Lock()

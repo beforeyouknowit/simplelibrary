@@ -1,15 +1,13 @@
 <script>
   import './FullLibraryBackup.css';
-  import { backupDownloadUrl, backupUploadUrl, prepareBackupRestore, commitBackupRestore } from '../lib/api.js';
+  import { backupUploadUrl, prepareBackupRestore, commitBackupRestore } from '../lib/api.js';
   import MaskedIcon from './icons/MaskedIcon.svelte';
   import { hashFile, uploadBackupFile } from '../lib/backup-upload.js';
   import BackupReconciliation from './backup/BackupReconciliation.svelte';
   import BackupResultSummary from './backup/BackupResultSummary.svelte';
+  import LibraryBackupDownload from './LibraryBackupDownload.svelte';
 
   let { onRestoreComplete = null, hideDownload = false } = $props();
-
-  let backupFormat = $state('zip');
-  let backupStarted = $state(false);
 
   let restorePhase = $state('idle');
   let restoreProgress = $state(0);
@@ -145,15 +143,6 @@
     })();
   }
 
-  function handleExportBackup() {
-    const a = document.createElement('a');
-    a.href = backupDownloadUrl(backupFormat);
-    a.download = '';
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    backupStarted = true;
-  }
 </script>
 
 <section class="full-library-backup">
@@ -162,21 +151,8 @@
 
   {#if !hideDownload}
     <div class="ie-actions">
-      <select class="form-select backup-format-select" bind:value={backupFormat} aria-label="Backup file format">
-        <option value="zip">.zip</option>
-        <option value="targz">.tar.gz</option>
-      </select>
-
-      <button class="btn btn-secondary" onclick={handleExportBackup}>
-        Download Backup
-      </button>
+      <LibraryBackupDownload />
     </div>
-
-    {#if backupStarted}
-      <div class="import-result">
-        <p>Download started — the archive appears in your browser's download folder when it's done.</p>
-      </div>
-    {/if}
   {/if}
 
   <div class="ie-actions">

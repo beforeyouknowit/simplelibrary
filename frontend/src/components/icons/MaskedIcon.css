@@ -1,4 +1,4 @@
-/* MaskedIcon — the shared CSS-masked glyph component (item 50's SVG icon set).
+/* MaskedIcon — the shared CSS-masked glyph component (the app's SVG icon set).
  *
  * Renders a solid-fill SVG through a CSS mask: the element's own
  * `background-color` shows through the shape's alpha channel. `background-color`

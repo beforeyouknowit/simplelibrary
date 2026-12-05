@@ -3,12 +3,15 @@ package server_test
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	simplelib "simplelibrary/config"
+	"simplelibrary/database"
 	"simplelibrary/models"
 	"simplelibrary/server"
 )
@@ -378,7 +381,7 @@ func TestSettingsEndpoint_DatabaseObject(t *testing.T) {
 			Type:   "sqlite",
 			SQLite: simplelib.SQLiteConfig{Path: "/var/lib/simplelibrary/simplelibrary.db"},
 			CouchDB: simplelib.CouchDBConfig{
-				Host:     "10.0.0.5",
+				Host:     "192.0.2.5",
 				Port:     5984,
 				User:     "envuser",
 				Password: "envpass",
@@ -422,8 +425,8 @@ func TestSettingsEndpoint_DatabaseObject(t *testing.T) {
 	if db["path"] != "/var/lib/simplelibrary/simplelibrary.db" {
 		t.Errorf("path = %v, want the resolved SQLite path", db["path"])
 	}
-	if db["host"] != "10.0.0.5" || db["port"] != float64(5984) || db["user"] != "envuser" {
-		t.Errorf("env pre-fill = host %v / port %v / user %v, want 10.0.0.5 / 5984 / envuser", db["host"], db["port"], db["user"])
+	if db["host"] != "192.0.2.5" || db["port"] != float64(5984) || db["user"] != "envuser" {
+		t.Errorf("env pre-fill = host %v / port %v / user %v, want 192.0.2.5 / 5984 / envuser", db["host"], db["port"], db["user"])
 	}
 	if db["pass"] != "••••••" || db["pass_set"] != true {
 		t.Errorf("masked pass = %v / pass_set %v, want •••••• / true", db["pass"], db["pass_set"])
@@ -456,7 +459,7 @@ func TestSettingsEndpoint_DatabaseObject(t *testing.T) {
 		t.Fatalf("SaveCouchDBConfig (switch-back): %v", err)
 	}
 	db = getDatabase()
-	if db["host"] != "10.0.0.5" || db["user"] != "envuser" {
+	if db["host"] != "192.0.2.5" || db["user"] != "envuser" {
 		t.Errorf("env pre-fill after switch-back = host %v / user %v, want the env values", db["host"], db["user"])
 	}
 	if db["pass"] != "••••••" || db["pass_set"] != true {
@@ -476,5 +479,131 @@ func TestSettingsEndpoint_DatabaseObject(t *testing.T) {
 	}
 	if db["pass"] != "" || db["pass_set"] != false {
 		t.Errorf("pass = %v / pass_set %v, want empty / false (no stored password)", db["pass"], db["pass_set"])
+	}
+}
+
+// --- Staged destroy (the wizard's "Destroy old, start new") ---
+
+// stagedDestroyFakeStore serves only the two methods the destroy endpoints
+// touch: the WLED-settings merge at construction and the staged destroy
+// itself (sleep + optional error make the in-flight window testable).
+type stagedDestroyFakeStore struct {
+	database.Store
+	destroySleep time.Duration
+	destroyErr   error
+}
+
+func (f *stagedDestroyFakeStore) GetWLEDSettings(ctx context.Context) (*models.WLEDSettings, error) {
+	return nil, nil
+}
+
+func (f *stagedDestroyFakeStore) DestroyStaged(ctx context.Context, report func(step int, total int, label string)) error {
+	if f.destroySleep > 0 {
+		time.Sleep(f.destroySleep)
+	}
+	if f.destroyErr != nil {
+		return f.destroyErr
+	}
+	report(1, 2, "Dropping the Books database")
+	report(2, 2, "Reinitializing the library")
+	return nil
+}
+
+func newStagedDestroyServer(t *testing.T, store database.Store) *httptest.Server {
+	t.Helper()
+	cfg := &simplelib.Config{
+		AppEnv:   simplelib.AppEnvDevelopment,
+		Database: simplelib.DatabaseConfig{Type: "sqlite", Charset: "utf-8"},
+	}
+	srv := server.NewHTTPServer(cfg, store, nil, nil)
+	ts := httptest.NewServer(srv.Mux())
+	t.Cleanup(ts.Close)
+	return ts
+}
+
+func getJSONData(t *testing.T, url string) map[string]any {
+	t.Helper()
+	resp, err := http.Get(url)
+	if err != nil {
+		t.Fatalf("GET %s: %v", url, err)
+	}
+	defer resp.Body.Close()
+	var out struct {
+		Success bool           `json:"success"`
+		Data    map[string]any `json:"data"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&out); err != nil {
+		t.Fatalf("decode %s: %v", url, err)
+	}
+	return out.Data
+}
+
+// TestDestroyStatus_Idle: before any staged destroy, the status is all zeros.
+func TestDestroyStatus_Idle(t *testing.T) {
+	ts := newStagedDestroyServer(t, &stagedDestroyFakeStore{})
+
+	data := getJSONData(t, ts.URL+"/api/settings/destroy/status")
+	if data["active"] != false || data["done"] != false || data["step"] != float64(0) || data["step_count"] != float64(0) {
+		t.Errorf("idle status = %v, want active=false done=false step=0", data)
+	}
+}
+
+// TestDestroyStaged_Lifecycle: 202 start, 409 while running, then the poll
+// surface reaches the final (reinitialize) step.
+func TestDestroyStaged_Lifecycle(t *testing.T) {
+	ts := newStagedDestroyServer(t, &stagedDestroyFakeStore{destroySleep: 150 * time.Millisecond})
+
+	status, data, errMsg := postDatabaseJSON(t, ts, "/api/settings/destroy", `{"staged":true}`)
+	if status != http.StatusAccepted || data["started"] != true {
+		t.Fatalf("staged start = %d %v %q, want 202 {started:true}", status, data, errMsg)
+	}
+
+	status, _, errMsg = postDatabaseJSON(t, ts, "/api/settings/destroy", `{"staged":true}`)
+	if status != http.StatusConflict {
+		t.Errorf("second staged start while running = %d (%s), want 409", status, errMsg)
+	}
+
+	deadline := time.Now().Add(5 * time.Second)
+	for {
+		data = getJSONData(t, ts.URL+"/api/settings/destroy/status")
+		if data["done"] == true {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("staged destroy did not finish: %v", data)
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	if data["step"] != float64(2) || data["step_count"] != float64(2) || data["label"] != "Reinitializing the library" {
+		t.Errorf("final status = %v, want step 2/2 \"Reinitializing the library\"", data)
+	}
+}
+
+// TestDestroyStaged_ErrorSurfaces: a failed destroy ends the job with the
+// error visible to the progress poller.
+func TestDestroyStaged_ErrorSurfaces(t *testing.T) {
+	ts := newStagedDestroyServer(t, &stagedDestroyFakeStore{
+		destroySleep: 50 * time.Millisecond,
+		destroyErr:   fmt.Errorf("couchdb unreachable"),
+	})
+
+	if status, _, _ := postDatabaseJSON(t, ts, "/api/settings/destroy", `{"staged":true}`); status != http.StatusAccepted {
+		t.Fatalf("staged start = %d, want 202", status)
+	}
+
+	deadline := time.Now().Add(5 * time.Second)
+	var data map[string]any
+	for {
+		data = getJSONData(t, ts.URL+"/api/settings/destroy/status")
+		if data["done"] == true {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("staged destroy did not finish: %v", data)
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	if data["error"] != "couchdb unreachable" {
+		t.Errorf("status error = %v, want the destroy error", data)
 	}
 }

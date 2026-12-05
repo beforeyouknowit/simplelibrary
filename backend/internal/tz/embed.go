@@ -47,7 +47,7 @@ func Release() string {
 			if err != nil {
 				return ""
 			}
-			defer rc.Close()
+			defer rc.Close() //nolint:errcheck
 			b, err := io.ReadAll(rc)
 			if err != nil {
 				return ""
@@ -81,7 +81,7 @@ func zoneBytes(name string) ([]byte, bool) {
 			if err != nil {
 				return nil, false
 			}
-			defer rc.Close()
+			defer rc.Close() //nolint:errcheck
 			b, err := io.ReadAll(rc)
 			if err != nil {
 				return nil, false

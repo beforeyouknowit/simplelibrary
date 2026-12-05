@@ -172,7 +172,7 @@ func StopIdentify(key string) bool {
 // The caller is expected to run this in a goroutine on a context that
 // outlives the HTTP request (the animation can outlive the request by
 // minutes; the request returns 200 immediately).
-func RunIdentify(ctx context.Context, httpClient *http.Client, baseURL string, info *WLEDOutputsInfo, outputIdx int, duration, fade time.Duration, opts IdentifyOptions) error {
+func RunIdentify(ctx context.Context, httpClient *http.Client, baseURL string, info *OutputsInfo, outputIdx int, duration, fade time.Duration, opts IdentifyOptions) error {
 	baseURL = strings.TrimSuffix(baseURL, "/")
 
 	// Live state, read from /json/state (the bare state object on every
@@ -217,12 +217,17 @@ func RunIdentify(ctx context.Context, httpClient *http.Client, baseURL string, i
 		return fmt.Errorf("power on the master switch of %s: %w", baseURL, err)
 	}
 
-	// Create the temp segment. Its span is in the device's flat pixel space
-	// (0-based, inclusive); where the build routes segments per output the
-	// "out" key pins it to the targeted one, and where it doesn't the span
-	// alone addresses the right pixels (a legacy build ignores "out").
+	// Create the temp segment — ONE full-list write: every live
+	// segment verbatim + the new one. Its span is in the device's flat pixel
+	// space (0-based, inclusive); where the build routes segments per output
+	// the "out" key pins it to the targeted one, and where it doesn't the
+	// span alone addresses the right pixels (a legacy build ignores "out").
+	// The name tag is the check-in reconciliation's ownership marker: a box
+	// left mid-run by a server restart gets settled and cleaned when it next
+	// checks in.
 	create := map[string]any{
 		"id":    tempID,
+		"name":  slIdentifySegmentName,
 		"start": start,
 		"stop":  stop,
 		"len":   stop - start + 1,
@@ -240,7 +245,9 @@ func RunIdentify(ctx context.Context, httpClient *http.Client, baseURL string, i
 	if outputIdx >= 0 && info != nil && info.SegmentOutSupported {
 		create["out"] = outputIdx
 	}
-	if err := postState(ctx, httpClient, baseURL, map[string]any{"seg": create}); err != nil {
+	if err := postFullSegList(ctx, httpClient, baseURL, func(existing []map[string]any) []map[string]any {
+		return append(append([]map[string]any(nil), existing...), create)
+	}); err != nil {
 		return fmt.Errorf("create the identify segment on %s: %w", baseURL, err)
 	}
 
@@ -260,17 +267,20 @@ func RunIdentify(ctx context.Context, httpClient *http.Client, baseURL string, i
 		if !deadline.IsZero() && time.Now().After(deadline) { //nolint:staticcheck // deadline check must stay in-loop (time advances each iteration)
 			break
 		}
-		var payload map[string]any
 		if pulsing {
 			phase = 1 - phase
-			payload = map[string]any{
-				"seg": map[string]any{"id": tempID, "on": true, "bri": identifyPulseBris[phase]},
+			// Full-list patch: a bare-object seg write applies at the MASTER
+			// level on vendor builds (the whole strip pulsing); the patch
+			// targets the temp segment alone, inside one full-list write.
+			if pulseErr = patchTempSegment(ctx, httpClient, baseURL, tempID, slIdentifySegmentName,
+				map[string]any{"on": true, "bri": identifyPulseBris[phase]}); pulseErr != nil {
+				break
 			}
 		} else {
-			payload = map[string]any{"on": true} // master liveness ping (ignored)
-		}
-		if pulseErr = postState(ctx, httpClient, baseURL, payload); pulseErr != nil {
-			break
+			// Self-animating effect: master liveness ping only (ignored).
+			if pulseErr = postState(ctx, httpClient, baseURL, map[string]any{"on": true}); pulseErr != nil {
+				break
+			}
 		}
 		if !sleepCtx(ctx, identifyPulsePeriod) {
 			break // cancelled: a stop request, a superseder, or the backstop
@@ -298,27 +308,110 @@ func RunIdentify(ctx context.Context, httpClient *http.Client, baseURL string, i
 	return stopErr
 }
 
-// finishIdentify runs the identify stop sequence on a FRESH context (the
+// slIdentifySegmentName / slConfirmSegmentName tag the temp segments these
+// flows create — the check-in reconciliation (ReconcileOnCheckin) deletes
+// any it finds still on a box (a run the server died mid-way leaves).
+const (
+	slIdentifySegmentName = slSegmentNamePrefix + "identify"
+	slConfirmSegmentName  = slSegmentNamePrefix + "confirm"
+)
+
+// postFullSegList is the raw-HTTP counterpart of the client's
+// sendFullSegStates: read the box's live segment list, carry it
+// verbatim, apply the mutation, and write the WHOLE list in one state
+// write. A seg array REPLACES the box's segment list (official WLED's
+// documented behaviour) and makes vendor builds re-merge their saved config
+// (the flap) — so a partial list is never posted from any SL path.
+func postFullSegList(ctx context.Context, httpClient *http.Client, baseURL string, mutate func(existing []map[string]any) []map[string]any) error {
+	state, err := readStateRaw(ctx, httpClient, baseURL)
+	if err != nil {
+		return fmt.Errorf("read the live segment list: %w", err)
+	}
+	return postState(ctx, httpClient, baseURL, map[string]any{"seg": mutate(stateSegs(state))})
+}
+
+// patchTempSegment applies the patch fields to ONE temp segment inside a
+// full-list write, re-locating it in the live list: by its posted id first,
+// then by the SL name tag (a box that reassigns ids keeps the name on builds
+// that report names). A temp that is no longer live at all (deleted from
+// under us) leaves the list unchanged — a no-op write that mirrors the
+// vendor build's ignored-write behaviour, so a run whose segment vanished
+// simply plays out harmlessly to its deadline instead of erroring.
+func patchTempSegment(ctx context.Context, httpClient *http.Client, baseURL string, id int, name string, patch map[string]any) error {
+	return postFullSegList(ctx, httpClient, baseURL, func(existing []map[string]any) []map[string]any {
+		for _, seg := range existing {
+			if segIDOf(seg) == id {
+				for k, v := range patch {
+					seg[k] = v
+				}
+				return existing
+			}
+		}
+		for _, seg := range existing {
+			if n, _ := seg["name"].(string); n == name {
+				for k, v := range patch {
+					seg[k] = v
+				}
+				return existing
+			}
+		}
+		return existing
+	})
+}
+
+// isSlTempSegment reports whether a live segment is one of the run's temp
+// segments (by posted id or by the SL name tag — the id is not trusted
+// across builds that reassign it).
+func isSlTempSegment(seg map[string]any, ids map[int]bool, name string) bool {
+	if ids[segIDOf(seg)] {
+		return true
+	}
+	n, _ := seg["name"].(string)
+	return n == name
+}
+
+// finishIdentify is the single-segment convenience form of finishRun.
+func finishIdentify(httpClient *http.Client, baseURL string, tempID int, fade time.Duration, neutralFx int) error {
+	return finishRun(httpClient, baseURL, []int{tempID}, slIdentifySegmentName, fade, neutralFx)
+}
+
+// finishRun runs the temp-segment stop sequence on a FRESH context (the
 // caller's may already be cancelled — it cannot carry the cleanup writes):
 //
-//  1. fade the temp segment to black over `fade`,
+//  1. fade the temp segments to black over `fade` (one state write per step,
+//     all of them in the same object),
 //  2. neutralise every live segment (the 78 takeover — read-back verified
 //     and retried, because a concurrently open WLED web UI re-asserts its
 //     own model and can clobber a single write),
-//  3. delete the temp segment (a zero-length write removes it on every
+//  3. delete the temp segments (a zero-length write removes each on every
 //     build — bench-verified on the vendor fork).
-func finishIdentify(httpClient *http.Client, baseURL string, tempID int, fade time.Duration, neutralFx int) error {
+func finishRun(httpClient *http.Client, baseURL string, tempIDs []int, tempName string, fade time.Duration, neutralFx int) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	// 1. Graceful fade of the temp segment.
+	idSet := make(map[int]bool, len(tempIDs))
+	for _, id := range tempIDs {
+		idSet[id] = true
+	}
+
+	// 1. Graceful fade of the temp segments — one FULL-LIST write per step:
+	// the temp segments get the fading brightness, every other
+	// segment rides along verbatim.
 	const steps = 5
 	for step := 0; step < steps; step++ {
 		bri := (steps - 1 - step) * 255 / (steps - 1)
-		if err := postState(ctx, httpClient, baseURL, map[string]any{
-			"seg": map[string]any{"id": tempID, "on": true, "bri": bri},
-		}); err != nil {
-			return fmt.Errorf("fade the identify segment: %w", err)
+		if len(tempIDs) > 0 {
+			if err := postFullSegList(ctx, httpClient, baseURL, func(existing []map[string]any) []map[string]any {
+				for _, seg := range existing {
+					if isSlTempSegment(seg, idSet, tempName) {
+						seg["on"] = true
+						seg["bri"] = bri
+					}
+				}
+				return existing
+			}); err != nil {
+				return fmt.Errorf("fade the temp segments: %w", err)
+			}
 		}
 		if !sleepCtx(ctx, fade/time.Duration(steps)) {
 			return ctx.Err()
@@ -352,19 +445,168 @@ func finishIdentify(httpClient *http.Client, baseURL string, tempID int, fade ti
 		return fmt.Errorf("neutral reset not confirmed (a segment is still enabled)")
 	}
 
-	// 3. Delete the temp segment (the neutral already darkened it).
-	if err := postState(ctx, httpClient, baseURL, map[string]any{
-		"seg": map[string]any{"id": tempID, "start": 0, "stop": 0, "on": false},
-	}); err != nil {
-		return fmt.Errorf("delete the identify segment: %w", err)
+	// 3. Delete the temp segments (the neutral already darkened them) — a
+	// zero-length entry for each INSIDE the full list, so the deletion cannot
+	// drop a segment it does not enumerate (the clobber fix).
+	if len(tempIDs) > 0 {
+		if err := postFullSegList(ctx, httpClient, baseURL, func(existing []map[string]any) []map[string]any {
+			out := make([]map[string]any, 0, len(existing))
+			for _, seg := range existing {
+				if isSlTempSegment(seg, idSet, tempName) {
+					out = append(out, map[string]any{"id": segIDOf(seg), "start": 0, "stop": 0, "len": 0, "on": false})
+				} else {
+					out = append(out, seg)
+				}
+			}
+			return out
+		}); err != nil {
+			return fmt.Errorf("delete the temp segments: %w", err)
+		}
 	}
 	return nil
+}
+
+// confirmStepPeriod is one frame of the confirmation animation: the sparkle
+// toggle period, and 1/5 of it per fade step (a 250 ms fade). A package var
+// so tests can shorten the run.
+var confirmStepPeriod = 250 * time.Millisecond
+
+// confirmationGreen / confirmationWhite are the sparkle's two colours (the
+// previous master-scoped implementation's palette, kept as the look).
+const (
+	confirmationGreen = 0x00FF00
+	confirmationWhite = 0xFFFFFF
+)
+
+// RunConfirmation plays the checkout/return confirmation animation — a
+// green fade-in, a white sparkle, a fade-out — on a TEMPORARY segment
+// spanning the target range: the same vendor-proof lifecycle as RunIdentify
+// (the user's own WLED segments are never written; the stop sequence fades,
+// takes the box back to the neutral resting state, and deletes the temp
+// segment). The previous implementation wrote MASTER colour frames, so a box
+// with a slice of mappings blinked the WHOLE strip.
+//
+// outputIdx < 0 targets the whole device; outputIdx >= 0 targets one
+// declared output (and, with opts.PixelStart/End, a 1-based sub-range of it
+// — the mapping's range, re-based by runConfirmationAnimation). opts.Colour
+// is unused (the confirmation palette is fixed); opts.NeutralName selects
+// the resting effect (empty = "Solid").
+func RunConfirmation(ctx context.Context, httpClient *http.Client, baseURL string, info *OutputsInfo, outputIdx int, opts IdentifyOptions) error {
+	baseURL = strings.TrimSuffix(baseURL, "/")
+
+	state, err := readStateRaw(ctx, httpClient, baseURL)
+	if err != nil {
+		return fmt.Errorf("read state from %s: %w", baseURL, err)
+	}
+	segs := stateSegs(state)
+
+	neutralName := strings.TrimSpace(opts.NeutralName)
+	if neutralName == "" {
+		neutralName = "Solid"
+	}
+	table := StockEffects
+	if t, err := FetchEffects(ctx, httpClient, baseURL); err != nil {
+		log.Printf("WLED confirmation: effect table from %s unavailable: %v — using the stock table", baseURL, err)
+	} else {
+		table = t
+	}
+	neutralFx := IndexOfOr(table, neutralName, 0)
+
+	start, stop, err := identifyRange(info, segs, outputIdx, opts)
+	if err != nil {
+		return err
+	}
+	tempID := nextSegmentID(segs)
+
+	// A segment only shines through the master switch.
+	if err := postState(ctx, httpClient, baseURL, map[string]any{"on": true}); err != nil {
+		return fmt.Errorf("power on the master switch of %s: %w", baseURL, err)
+	}
+
+	// Create the temp segment dark: the fade-in below ramps it in — ONE
+	// full-list write, tagged for the check-in reconciliation.
+	create := map[string]any{
+		"id":    tempID,
+		"name":  slConfirmSegmentName,
+		"start": start,
+		"stop":  stop,
+		"len":   stop - start + 1,
+		"on":    true,
+		"bri":   0,
+		"fx":    identifyEffect,
+		"col":   []any{hueRGB(confirmationGreen)},
+	}
+	if outputIdx >= 0 && info != nil && info.SegmentOutSupported {
+		create["out"] = outputIdx
+	}
+	if err := postFullSegList(ctx, httpClient, baseURL, func(existing []map[string]any) []map[string]any {
+		return append(append([]map[string]any(nil), existing...), create)
+	}); err != nil {
+		return fmt.Errorf("create the confirmation segment on %s: %w", baseURL, err)
+	}
+
+	// The animation body: fade in, sparkle, fade out. Every frame is a
+	// full-list patch of the ONE temp segment — the old bare
+	// object seg writes applied at the master level on vendor builds.
+	animErr := func() error {
+		const fadeSteps = 5
+		for step := 1; step <= fadeSteps; step++ {
+			if err := patchTempSegment(ctx, httpClient, baseURL, tempID, slConfirmSegmentName,
+				map[string]any{"on": true, "bri": step * 255 / fadeSteps}); err != nil {
+				return err
+			}
+			if !sleepCtx(ctx, confirmStepPeriod/time.Duration(fadeSteps)) {
+				return ctx.Err()
+			}
+		}
+		for i := 0; i < 5; i++ {
+			col := confirmationGreen
+			if i%2 == 1 {
+				col = confirmationWhite
+			}
+			if err := patchTempSegment(ctx, httpClient, baseURL, tempID, slConfirmSegmentName,
+				map[string]any{"on": true, "col": []any{hueRGB(col)}}); err != nil {
+				return err
+			}
+			if !sleepCtx(ctx, confirmStepPeriod) {
+				return ctx.Err()
+			}
+		}
+		for step := fadeSteps; step >= 1; step-- {
+			if err := patchTempSegment(ctx, httpClient, baseURL, tempID, slConfirmSegmentName,
+				map[string]any{"on": true, "bri": step * 255 / fadeSteps}); err != nil {
+				return err
+			}
+			if !sleepCtx(ctx, confirmStepPeriod/time.Duration(fadeSteps)) {
+				return ctx.Err()
+			}
+		}
+		return nil
+	}()
+
+	// The stop sequence always runs, on a fresh context (the segment ends
+	// dark from the fade-out, so the run passes zero fade — the neutral
+	// takeover and the temp deletion still run).
+	finishErr := finishRun(httpClient, baseURL, []int{tempID}, slConfirmSegmentName, 0, neutralFx)
+	if animErr != nil {
+		if errors.Is(animErr, ctx.Err()) && finishErr == nil {
+			return ctx.Err()
+		}
+		if finishErr != nil {
+			return fmt.Errorf("confirmation run on %s: %w (stop sequence: %v)", baseURL, animErr, finishErr)
+		}
+		return animErr
+	}
+	if ctx.Err() != nil {
+		return ctx.Err()
+	}
+	return finishErr
 }
 
 // identifyRange computes the temp segment's span (0-based, inclusive) for
 // the run's target: the whole device, one declared output, or an explicit
 // 1-based sub-range within that output.
-func identifyRange(info *WLEDOutputsInfo, segs []map[string]any, outputIdx int, opts IdentifyOptions) (int, int, error) {
+func identifyRange(info *OutputsInfo, segs []map[string]any, outputIdx int, opts IdentifyOptions) (int, int, error) {
 	wholeEnd := -1
 	if info != nil && info.PixelCount >= 1 {
 		wholeEnd = info.PixelCount - 1
@@ -507,7 +749,7 @@ func postState(ctx context.Context, httpClient *http.Client, baseURL string, sta
 	if err != nil {
 		return err
 	}
-	defer resp.Body.Close()
+	defer resp.Body.Close() //nolint:errcheck
 	if resp.StatusCode != http.StatusOK {
 		return fmt.Errorf("%s/json/state: status %d", baseURL, resp.StatusCode)
 	}

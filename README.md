@@ -12,12 +12,18 @@ SimpleLibrary is an open-source, self-hosted application for organizing your phy
 - **Grid-Based Shelf Layouts** — Define bookshelves as row×column grids with auto-generated containers labeled `A-1`, `B-3`, etc.
 - **Container-Level LED Mapping** — Map addressable LED pixel ranges to individual containers (up to 8 segments per container), with insert/append modes and live preview animations
 - **WLED LED Integration** — Real-time WebSocket communication with WLED controllers for location highlighting, return animations, and mapping wizard previews
-- **Check-In / Check-Out** — Track book status with full transaction history and placement suggestions based on spine dimensions
+- **Check-In / Check-Out** — Dedicated staging pages for processing returns and checkouts, with placement suggestions based on spine dimensions
+- **Universal Locate** — Search any book by title, author, or ISBN-13 with LED location highlighting and a recently-located history
+- **Inbox** — A triage queue for books that need attention (missing, needs-shelving, or newly located)
 - **Home Assistant Integration** — Expose library statistics (total books, checked out, etc.) and global LED controls to your smart home dashboard
 - **Multi-Client Sync** — Real-time synchronization across all connected browsers via native WebSockets
 - **Pluggable Database Backends** — Choose between SQLite (simple) or CouchDB (sync-capable) during the setup wizard
 - **mDNS Service Discovery** — Automatic discovery of WLED controllers and peer SimpleLibrary instances on the local network
+- **WLED Controller Adoption** — Guided wizard to adopt controllers, configure LED outputs, and map pixel ranges to containers
+- **Dark / Light Theme** — Full theme switch with a consistent colour-token system
+- **Responsive Layout** — Tablet-portrait, tablet-landscape, and smartphone-portrait media queries
 - **CSV Import/Export** — Separate export/import for book library and system configuration (shelves, containers, LED mappings, settings)
+- **Backup & Restore** — Universal archive (`.zip` / `.tar.gz`) of the entire library, with resumable chunked upload
 
 ## Architecture
 
@@ -80,6 +86,16 @@ cd frontend && npm run dev
 ```
 
 Visit `http://localhost:8080` in your browser. The setup wizard will guide you through initial configuration.
+
+### Testing & Lint
+
+See [test-guide.md](test-guide.md) for the full testing playbook. The standard gate:
+
+```bash
+cd frontend && npm test -- --run && npm run build && npm run lint:all
+cd ../backend && APP_ENV=development go build ./... && go vet ./... && go test -count=1 ./... && gofmt -l . && golangci-lint run
+node scripts/comment-lint.js && node scripts/ip-lint.js   # from the repo root
+```
 
 ### Docker Compose (Full Stack)
 
@@ -158,29 +174,26 @@ production builds and from unit tests (vitest runs with mode `"test"`).
 
 ```
 simple-library/
-├── .env.example              # Environment variable template
-├── Caddyfile                 # Caddy reverse proxy + Let's Encrypt config
-├── Dockerfile                # Multi-stage build (Go + Svelte)
-├── docker-compose.yaml       # Docker Compose services
+├── .env.example              # Environment variable template (APP_ENV, database, WLED, mDNS, …)
+├── Caddyfile                 # Caddy reverse proxy config
+├── Dockerfile                # Multi-stage build (Go CGO + Svelte → distroless/cc)
+├── docker-compose.yaml       # Docker Compose services (Caddy + app + CouchDB + WLED)
+├── test-guide.md             # How to run and extend the test suites
 ├── scripts/
-│   ├── update-tzdata.sh      # Regenerate the embedded IANA time zone snapshot (backend/internal/tz)
+│   ├── comment-lint.js       # Gate: no tracker references in code comments
+│   ├── ip-lint.js            # Gate: no baked-in IPv4 addresses
+│   ├── update-tzdata.sh      # Regenerate the embedded IANA time zone snapshot
 │   └── reset-dev-db.sh       # Reset the development database
 ├── ansible/                  # Ansible playbooks
 │   ├── playbook-dev.yaml     # Local development setup
 │   └── playbook-prod.yaml    # Production deployment
-├── features/                 # BDD feature files (Cucumber/Gherkin)
-│   ├── 01-setup-wizard.feature
-│   ├── 02-book-import.feature
-│   ├── 03-shelf-management.feature
-│   ├── 04-wled-integration.feature
-│   ├── 05-checkin-checkout.feature
-│   ├── 06-home-assistant.feature
-│   ├── 07-database-backends.feature
-│   ├── 08-multi-client-sync.feature
-│   ├── 09-mdns-discovery.feature
-│   ├── 10-search-browse.feature
-│   ├── 11-user-management.feature
-│   └── 12-data-export-import.feature
+├── features/                 # BDD feature files (Cucumber/Gherkin, 16 specs)
+│   ├── 01-setup-wizard.feature … 16-container-management.feature
+│   └── README.md + godog.go  # Convention + v2 runner seed
+├── agent-notes/              # Agent working state (gitignored)
+│   ├── issues.md             # Live ticket index (v1 / v2 / recently-done)
+│   ├── tickets/              # One file per ticket (spec, decisions, comments)
+│   └── agents/               # code-standards, domain, issue-tracker, triage-labels
 ├── frontend/                 # Svelte 5 + Vite web application (SPA)
 │   ├── package.json
 │   ├── vite.config.js        # Builds to ../backend/server/webui/
@@ -190,13 +203,16 @@ simple-library/
 │       ├── lib/              # Shared stores, API client (api.js, stores.js)
 │       ├── components/       # Reusable UI components
 │       │   └── BarcodeScanner.svelte  # HID scanner detection + search UI
-│       └── views/            # Page components
-│           ├── Dashboard.svelte        # Stats grid + barcode scanner
-│           ├── Books.svelte            # Book list & search
-│           ├── Inbox.svelte            # Pending book reviews
-│           ├── Shelves.svelte          # Shelf management
-│           ├── Settings.svelte         # Full settings page (library, LED, covers, import/export)
-│           └── SetupWizard.svelte      # First-run onboarding
+│       └── views/            # Page components (9 views)
+│           ├── Dashboard.svelte        # Stats grid + barcode scanner + stop-all-animations
+│           ├── Books.svelte            # Book list / icon-view & search
+│           ├── Inbox.svelte            # Triage queue (missing / needs-shelving / located)
+│           ├── CheckIn.svelte          # Staging queue for returns
+│           ├── CheckOut.svelte         # Check-out flow
+│           ├── Locate.svelte           # Universal search + LED locate + history
+│           ├── Shelves.svelte          # Shelf management (canvas + sidebar + wizard)
+│           ├── Settings.svelte         # Full settings (library, WLED, covers, import/export, destroy)
+│           └── SetupWizard.svelte      # First-run onboarding (DB + WLED adoption)
 └── backend/                  # Go backend
     ├── go.mod / go.sum
     ├── main.go               # Application entry point & DI wiring
@@ -224,9 +240,19 @@ simple-library/
     │   ├── shelf_service.go  # Grid creation, container generation, LED mapping wizard
     │   ├── covercache.go     # Cover image caching service (download, store, serve)
     │   └── csvservice.go     # CSV import/export for books and system configuration
+    ├── devctl/             # Development-control helpers (debug handles)
     └── wled/                 # WLED controller manager (HTTP + WebSocket)
-        ├── manager.go        # Multi-controller coordination, animations
-        └── client.go         # Per-controller WS/HTTP communication, pixel animations
+        ├── manager.go        # Multi-controller coordination, onCheckin wiring
+        ├── client.go         # Per-controller WS/HTTP, full-list segment writes, check-in reconciliation, neutral takeover
+        ├── identify.go       # Identify animation (effect-name lookup, running wave, confirm)
+        ├── held.go           # Held highlights (suggestion/return split, pulse, segment lifecycle)
+        ├── effects.go        # Effect-name → effect-id resolution (vendor-build safe)
+        ├── config_write.go   # Full-list segment-array read-modify-write (clobber-proof)
+        ├── outputs.go        # Output parsing + era classification
+        ├── led_types.go      # Per-type LED defaults (colour order, channels)
+        ├── led_types_meta.go # LED-type metadata tables
+        ├── ratios.go         # Physical:virtual pixel ratio math
+        └── provision.go      # LED strip provisioning (type, length, mA/LED, PSU estimate)
 ```
 
 ## Data Model
@@ -286,7 +312,7 @@ Links a container to one or more pixel ranges on a WLED controller. Up to 8 mapp
 | `controller_uuid`   | string   | Unique identifier                                |
 | `name`              | string   | Controller name                                  |
 | `avahi_name`        | string   | mDNS hostname                                    |
-| `lan_url`           | string   | HTTP base URL (e.g., `http://10.10.1.100`)      |
+| `lan_url`           | string   | HTTP base URL (e.g., `http://192.0.2.100`)      |
 | `connection_type`   | string   | `"websocket"` or `"http"`                        |
 | `connected`         | bool     | Current connection status                        |
 | `pixel_count`       | int      | Total number of addressable pixels               |
@@ -490,7 +516,7 @@ SimpleLibrary talks to any WLED controller on your local network. **Mainline WLE
 
 ### Path 2 — manual URL entry
 
-If mDNS doesn't work on your network (managed routers, VLANs, …), the REST API accepts a controller by address: `POST /api/led-controllers` with `lan_url` (e.g. `http://<DEV_CONTROLLER_IP>`) — SimpleLibrary verifies it speaks WLED before registering, and a box the scan had also seen is cleared from the Available list. *(A UI form for this path is a small addition; the endpoint exists today.)*
+If mDNS doesn't work on your network (managed routers, VLANs, …), the REST API accepts a controller by address: `POST /api/led-controllers` with `lan_url` (e.g. `http://192.0.2.20`) — SimpleLibrary verifies it speaks WLED before registering, and a box the scan had also seen is cleared from the Available list. *(A UI form for this path is a small addition; the endpoint exists today.)*
 
 ### Multi-output boxes and firmware eras
 

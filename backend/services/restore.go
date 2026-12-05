@@ -164,7 +164,7 @@ type RestoreSession struct {
 // Cleanup removes the session's unpacked working directory. Idempotent.
 func (s *RestoreSession) Cleanup() {
 	if s != nil && s.unpackDir != "" {
-		os.RemoveAll(s.unpackDir)
+		_ = os.RemoveAll(s.unpackDir)
 	}
 }
 
@@ -1006,12 +1006,12 @@ func copyFileVerbatim(src, dst string) error {
 	if err != nil {
 		return err
 	}
-	defer in.Close()
+	defer in.Close() //nolint:errcheck
 	out, err := os.Create(dst)
 	if err != nil {
 		return err
 	}
 	_, err = io.Copy(out, in)
-	out.Close()
+	_ = out.Close()
 	return err
 }

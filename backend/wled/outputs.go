@@ -29,7 +29,7 @@ import (
 	"strings"
 )
 
-// Outputs models, as reported in WLEDOutputsInfo.OutputsModel.
+// Outputs models, as reported in OutputsInfo.OutputsModel.
 const (
 	// OutputsModern is a 0.15+/16.x mainline-style configuration: "pin" as
 	// an array (and/or a "drv" key) on hw.led.ins entries.
@@ -38,8 +38,8 @@ const (
 	OutputsLegacy = "legacy"
 )
 
-// WLEDOutput describes one LED output (strip driver) a controller declares.
-type WLEDOutput struct {
+// Output describes one LED output (strip driver) a controller declares.
+type Output struct {
 	// Index is the 0-based output index as declared by the device (the order
 	// of its hw.led.ins entries). This is what an LEDMapping.Output binds to.
 	Index int `json:"index"`
@@ -82,9 +82,9 @@ type WLEDOutput struct {
 	RatioInvalidated bool `json:"ratio_invalidated,omitempty"`
 }
 
-// WLEDOutputsInfo is the unified, era-agnostic report of a controller's LED
+// OutputsInfo is the unified, era-agnostic report of a controller's LED
 // hardware: identity, total pixel count, and per-output ranges.
-type WLEDOutputsInfo struct {
+type OutputsInfo struct {
 	// OutputsModel is OutputsModern or OutputsLegacy.
 	OutputsModel string `json:"outputs_model"`
 	// Name/Version are the firmware-reported identity (display only).
@@ -105,7 +105,7 @@ type WLEDOutputsInfo struct {
 	// (from /json/pins, available since 16.0.0; absent on older builds).
 	// Display help only — nothing addresses by pin in SimpleLibrary.
 	PinFunctions map[string]string `json:"pin_functions,omitempty"`
-	Outputs      []WLEDOutput      `json:"outputs"`
+	Outputs      []Output          `json:"outputs"`
 }
 
 // cfgLEDIns is the subset of /json/cfg that describes LED hardware. Entries
@@ -130,10 +130,10 @@ func isAssignedPin(v int) bool { return v >= 0 && v < 255 }
 
 // parseInsEntry extracts the fields SimpleLibrary needs from one raw
 // hw.led.ins (or top-level outputs) entry, tolerating both eras.
-func parseInsEntry(index int, raw json.RawMessage) (WLEDOutput, bool) {
+func parseInsEntry(index int, raw json.RawMessage) (Output, bool) {
 	var fields map[string]any
 	if err := json.Unmarshal(raw, &fields); err != nil {
-		return WLEDOutput{}, false
+		return Output{}, false
 	}
 
 	num := func(key string) (int, bool) {
@@ -181,7 +181,7 @@ func parseInsEntry(index int, raw json.RawMessage) (WLEDOutput, bool) {
 
 	typeCode, _ := num("type")
 
-	return WLEDOutput{
+	return Output{
 		Index:      index,
 		Label:      label,
 		Type:       typeCode,
@@ -213,11 +213,11 @@ func outputsModelFromEntries(raws []json.RawMessage) string {
 // and returns the unified output report. Only a failed /json/cfg is an error
 // (without it we cannot enumerate outputs); identity, pixel count and the
 // two optional label endpoints degrade gracefully.
-func FetchOutputsInfo(ctx context.Context, httpClient *http.Client, baseURL string) (*WLEDOutputsInfo, error) {
+func FetchOutputsInfo(ctx context.Context, httpClient *http.Client, baseURL string) (*OutputsInfo, error) {
 	baseURL = strings.TrimSuffix(baseURL, "/")
-	info := &WLEDOutputsInfo{
+	info := &OutputsInfo{
 		OutputsModel: OutputsLegacy,
-		Outputs:      []WLEDOutput{},
+		Outputs:      []Output{},
 	}
 
 	// --- /json/cfg: the hardware declaration (required) ---
@@ -307,7 +307,7 @@ func FetchOutputsInfo(ctx context.Context, httpClient *http.Client, baseURL stri
 }
 
 // DeclaredOutput looks up one declared output by its device index.
-func (i *WLEDOutputsInfo) DeclaredOutput(index int) (*WLEDOutput, bool) {
+func (i *OutputsInfo) DeclaredOutput(index int) (*Output, bool) {
 	for j := range i.Outputs {
 		if i.Outputs[j].Index == index {
 			return &i.Outputs[j], true
@@ -326,7 +326,7 @@ func getJSON(ctx context.Context, httpClient *http.Client, url string) ([]byte, 
 	if err != nil {
 		return nil, err
 	}
-	defer resp.Body.Close()
+	defer resp.Body.Close() //nolint:errcheck
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("%s: status %d", url, resp.StatusCode)
 	}

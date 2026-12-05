@@ -19,8 +19,8 @@ RUN npm ci --ignore-scripts
 COPY frontend/ .
 RUN npm run build -- --mode ${FRONTEND_BUILD_MODE}
 
-# Final stage: production image with distroless base + static binaries
-FROM gcr.io/distroless/static-debian12
+# Final stage: distroless base with C runtime (the SQLite driver uses CGO)
+FROM gcr.io/distroless/cc-debian12
 
 # Runtime application environment (development | staging | production).
 # Defaults to production so a plain `docker run` is safe; override with

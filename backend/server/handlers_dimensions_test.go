@@ -1,5 +1,5 @@
 // Handler tests for the physical-dimension save's shrink-overflow guard
-// (ticket 89): the 409 block on a physical shrink that would strand residents
+// The 409 block on a physical shrink that would strand residents
 // (with and without a canvas adjustment), the force + override/inbox
 // resolutions, the clamp of an oversized adjustment + its normalisation to
 // null, and the growth no-op. Reuses the shared overflow helpers.

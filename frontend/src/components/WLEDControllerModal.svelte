@@ -6,15 +6,20 @@
      - on open it polls the controller (inspect) and shows its configuration
        as static text: firmware identity, URL, pixel/segment counts, and one
        row per declared LED output (type, pins, pixel range);
-     - checkboxes let the user confirm the outputs they intend to use;
+     - each data output carries [Adopt Output] / [Re-configure]: a guided
+       single-step layout wizard (LED type / length / mA-per-LED + live
+       power estimate) whose apply writes that one output's cfg on the box
+       immediately, then auto-identifies it so the user confirms visually;
+     - non-addressable outputs (PWM/relay/virtual) are dimmed + noted, never
+       written, never confirmable;
      - [Identify] (whole device, and one per output) plays the identify
        animation (rainbow wave 15 s + 500 ms fade) so the user can find
        which physical strip is which;
      - not adopted → [Adopt Controller]; adopted → [Save Configuration] +
        [Abandon Controller] (double-confirmed: retype the mDNS name).
 
-     The physical controller is never written to except via the user's own
-     Identify presses. -->
+     The physical controller is written to only via the user's own Identify
+     presses and the wizard's explicit [Adopt this output] apply. -->
 <script>
   import './WLEDControllerModal.css';
   import MaskedIcon from './icons/MaskedIcon.svelte';
@@ -24,6 +29,7 @@
     adoptWLEDController,
     abandonWLEDController,
     configureWLEDController,
+    applyLEDOutput,
   } from '../lib/api.js';
   import WLEDIdentifyButton from './WLEDIdentifyButton.svelte';
 
@@ -32,6 +38,9 @@
     target = null, // { adopted: bool, controller: {...} }
     onAdopted = () => {},
     onAbandoned = () => {},
+    // The panel's per-row [Abandon] opens the dialog straight onto the
+    // retype-to-confirm step instead of the configuration view.
+    autoAbandon = $bindable(false),
   } = $props();
 
   // Local copies so in-dialog actions (adopt success, save) can update the
@@ -39,8 +48,8 @@
   // re-seeded from the prop every time the dialog opens: the parent only
   // creates `target` when a button is pressed, which happens after this
   // component has already mounted, so a one-shot init would stay null.
-  let adopted = $state(!!target?.adopted);
-  let controller = $state(target?.controller ? { ...target.controller } : null);
+  let adopted = $state(false);
+  let controller = $state(null);
 
   $effect(() => {
     const isOpen = open;
@@ -50,11 +59,23 @@
     controller = t.controller ? { ...t.controller } : null;
   });
 
+  $effect(() => {
+    const isOpen = open;
+    const wantsAbandon = autoAbandon;
+    const hasUuid = !!controller?.controller_uuid;
+    if (!isOpen || !wantsAbandon || !hasUuid) return;
+    autoAbandon = false; // one-shot: the flag is consumed, not latched
+    openAbandon();
+  });
+
   let modalEl = $state(null);
   let abandonEl = $state(null);
+  let saveConfirmEl = $state(null);
   $effect(() => {
-    // Stacked traps: while the abandon confirm is open it wins the Tab wrap.
+    // Stacked traps: while a stacked confirmation overlay is open it wins
+    // the Tab wrap; otherwise the dialog itself.
     if (open && abandonOpen && abandonEl) return trapFocus(abandonEl);
+    if (open && saveConfirmOpen && saveConfirmEl) return trapFocus(saveConfirmEl);
     const el = modalEl;
     if (open && el) return trapFocus(el);
   });
@@ -64,6 +85,7 @@
   let inspectError = $state('');
   let info = $state(null); // WLEDOutputsInfo
   let probe = $state(null); // {name, version}
+  let types = $state([]); // the poll's era-matched LED type catalog
 
   let inspectSeq = 0; // generation guard: a stale in-flight poll must never
   // land its response on a newer poll (or on a different controller)
@@ -83,6 +105,7 @@
     inspectError = '';
     info = null;
     probe = null;
+    types = [];
     changes = [];
     inspectWLEDController(url, controller?.controller_uuid)
       .then((res) => {
@@ -90,6 +113,7 @@
         if (res?.success && res.status === 200) {
           info = res.data.outputs;
           probe = res.data.probe;
+          types = res.data?.types || [];
           changes = res.data?.changes || [];
         } else {
           inspectError = res?.error || `could not read the controller (HTTP ${res?.status})`;
@@ -134,58 +158,151 @@
     })
   );
 
+  let lastPolledUrl = ''; // plain (non-reactive) memo of the polled address
   $effect(() => {
     const isOpen = open;
-    const url = controller?.lan_url;
+    const url = controller?.lan_url || '';
     // A re-run (the dialog closed, or the controller re-seeded with a new
     // address) supersedes whatever poll is still in flight, and clears the
     // loading flag so the next open polls fresh.
     inspectSeq++;
     if (!isOpen || !url) {
       inspectLoading = false;
+      lastPolledUrl = '';
       return;
     }
+    // The row object is re-assigned after a successful save/adopt (merged
+    // with the backend's refreshed fields); the ADDRESS did not move, so a
+    // re-poll would only flash the body to its loading state for a round-trip.
+    if (url === lastPolledUrl) return;
+    lastPolledUrl = url;
     runInspect();
   });
 
-  // --- Output confirmation checkboxes ---
-  let checked = $state({}); // output index -> bool
-  const checkedCount = $derived(Object.values(checked).filter(Boolean).length);
+  // --- Output layout adoption (the guided "LED outputs" wizard) ---
+  // A data output is "configured" when the DEVICE declares a real strip
+  // type on it (a freshly flashed / vendor-None output does not). sessionAdopted
+  // tracks outputs the user applied a layout to during THIS dialog session,
+  // so the confirmed set = device-configured ∪ session-adopted — the same
+  // pixel-range snapshot the save persists.
+  let sessionAdopted = $state({}); // output index -> bool
 
-  function seedCheckboxes(inspectedInfo) {
-    const src = inspectedInfo || info;
-    if (!src) return;
-    const next = {};
-    // An adopted, configured controller prefills exactly its saved
-    // confirmation; anything else defaults to all-checked (the user unticks
-    // what they don't use — confirming is still explicit either way).
-    // Non-addressable outputs are never checked, whatever the saved state
-    // says: they cannot carry a mapping, and a stale pre-change binding to
-    // one must not survive a re-save.
-    const confirmed = new Set((controller?.confirmed_outputs || []).map((b) => b.index));
-    for (const o of src.outputs || []) {
-      next[o.index] = o.addressable !== false && (!controller?.configured || confirmed.has(o.index));
-    }
-    checked = next;
-  }
+  const isConfigured = (o) =>
+    o.addressable !== false &&
+    o.type > 1 &&
+    (types.length === 0 || types.some((t) => t.code === o.type));
 
-  // Pixels actually in play: the sum of the lengths of the CHECKED outputs
+  const confirmedOutputs = $derived(
+    (info?.outputs || []).filter((o) => isConfigured(o) || sessionAdopted[o.index])
+  );
+  const checkedCount = $derived(confirmedOutputs.length);
+
+  // Pixels actually in play: the sum of the lengths of the CONFIRMED outputs
   // only — the device total would overstate a box whose extra outputs the
-  // user confirmed out (and non-addressable outputs never get checked).
+  // user never configured (and non-addressable outputs never confirm).
   const activePixels = $derived(
-    (info?.outputs || []).reduce((sum, o) => sum + (checked[o.index] ? o.pixel_len || 0 : 0), 0)
+    confirmedOutputs.reduce((sum, o) => sum + (o.pixel_len || 0), 0)
   );
 
   function confirmedList() {
     if (!info) return [];
-    return (info.outputs || [])
-      .filter((o) => checked[o.index])
-      .map((o) => ({
-        index: o.index,
-        label: o.label,
-        pixel_start: o.pixel_start,
-        pixel_end: o.pixel_start + Math.max(o.pixel_len, 1) - 1,
-      }));
+    return confirmedOutputs.map((o) => ({
+      index: o.index,
+      label: o.label,
+      pixel_start: o.pixel_start,
+      pixel_end: o.pixel_start + Math.max(o.pixel_len, 1) - 1,
+    }));
+  }
+
+  // --- The wizard itself: one output at a time, single step ---
+  // WLED's own mA/LED presets (the dropdown offers them verbatim; Custom
+  // reveals a number entry). 0 = custom.
+  const MA_PRESETS = [
+    { value: 55, label: '55mA (typ. 5V WS281x)' },
+    { value: 35, label: '35mA (eco WS2812)' },
+    { value: 30, label: '30mA (typ. 12V)' },
+    { value: 12, label: '12mA (WS2815)' },
+    { value: 15, label: '15mA (seed/fairy pixels)' },
+    { value: 0, label: 'Custom' },
+  ];
+
+  let wizardOutput = $state(null); // output index whose wizard is open
+  let wizType = $state(0); // LED type code
+  let wizLen = $state('');
+  let wizMA = $state(55);
+  let wizCustomMA = $state('');
+  let applying = $state(false);
+  let applyError = $state('');
+  // autoIdentify flips on after a successful apply and the identify button is
+  // remounted (via identifyKeys) so it fires once without a press.
+  let autoIdentify = $state({});
+  let identifyKeys = $state({});
+
+  function openWizard(o) {
+    if (busy || anyIdentifying) return;
+    const inCatalog = types.find((t) => t.code === o.type);
+    wizType = inCatalog ? o.type : (types[0]?.code ?? o.type);
+    wizLen = String(o.pixel_len || '');
+    wizMA = inCatalog?.suggested_ma || 55;
+    wizCustomMA = '';
+    applyError = '';
+    wizardOutput = o.index;
+  }
+
+  function closeWizard() {
+    wizardOutput = null;
+    applyError = '';
+  }
+
+  // Changing the type re-infers the mA/LED default when the family has one.
+  function onWizTypeChange(code) {
+    wizType = Number(code);
+    const suggested = types.find((t) => t.code === wizType)?.suggested_ma;
+    if (suggested) wizMA = suggested;
+  }
+
+  const wizOutputRow = $derived((info?.outputs || []).find((o) => o.index === wizardOutput) || null);
+  const wizLenNum = $derived(Math.max(0, parseInt(wizLen, 10) || 0));
+  const wizEffectiveMA = $derived(wizMA === 0 ? (parseInt(wizCustomMA, 10) || 0) : wizMA);
+  const wizVoltage = $derived(types.find((t) => t.code === wizType)?.voltage ?? 5);
+  const wizWatts = $derived((wizLenNum * wizEffectiveMA * wizVoltage) / 1000);
+  // The recommended supply: total wattage + 25% margin, rounded UP to the
+  // nearest 5W (under 10W) or 10W typical PSU rating (at/over 10W). A plain
+  // function called from the template, not a $derived: with a function body
+  // in $derived the getter can leak into the render and print its own source
+  // where the number belongs.
+  function wizPsuWatts() {
+    if (!(wizWatts > 0)) return 0;
+    const target = wizWatts * 1.25;
+    return target <= 10 ? Math.ceil(target / 5) * 5 : Math.ceil(target / 10) * 10;
+  }
+
+  async function applyWizard() {
+    if (busy || applying || !wizOutputRow || wizLenNum < 1) return;
+    applying = true;
+    applyError = '';
+    const o = wizOutputRow;
+    const res = await applyLEDOutput({
+      url: controller.lan_url,
+      output_index: o.index,
+      type: wizType,
+      // Start stays where the device already has this output — the wizard
+      // infers it from the current layout (a 145-px box with a PWM output
+      // owns pixel 0, so the strip's output starts at 1).
+      start: o.pixel_start || 0,
+      length: wizLenNum,
+      ma_per_led: wizEffectiveMA,
+    });
+    applying = false;
+    if (res?.success && res.status === 200) {
+      sessionAdopted[o.index] = true;
+      autoIdentify[o.index] = true;
+      identifyKeys[o.index] = (identifyKeys[o.index] || 0) + 1; // remount → auto-fire
+      closeWizard();
+      runInspect(); // the box re-inited on the cfg save — re-poll the truth
+    } else {
+      applyError = res?.error || `could not write the output's layout (HTTP ${res?.status})`;
+    }
   }
 
   // --- Identify animations (the shared WLEDIdentifyButton module) ---
@@ -211,15 +328,19 @@
     successClean = true;
   }
 
-  // Re-seed the checkboxes once the polled outputs arrive.
+  // Fresh poll = a clean session: nothing has been applied in THIS dialog
+  // yet (the device's declared layout already counts via isConfigured).
   $effect(() => {
-    if (open && info) seedCheckboxes(info);
+    if (open && info) {
+      sessionAdopted = {};
+      autoIdentify = {};
+    }
   });
 
   async function handleAdopt() {
     if (busy || !controller) return;
     if (checkedCount === 0) {
-      error = 'Please confirm at least one output (tick the checkboxes) before adopting the controller.';
+      error = 'Please apply a layout to at least one data output before adopting the controller.';
       return;
     }
     busy = true;
@@ -240,6 +361,12 @@
         : 'Controller adopted successfully!';
       successClean = !res.data.configure_error;
       error = '';
+      openSaveConfirm(
+        'Controller adopted',
+        res.data.configure_error
+          ? `Its outputs could not be saved: ${res.data.configure_error} — use [Save Configuration] to retry once the box is reachable.`
+          : 'The controller is now registered with SimpleLibrary.',
+      );
       onAdopted();
     } else {
       error = res?.error || `could not adopt the controller (HTTP ${res?.status})`;
@@ -249,7 +376,7 @@
   async function handleSaveConfig() {
     if (busy || !controller?.controller_uuid) return;
     if (checkedCount === 0) {
-      error = 'Please confirm at least one output before saving the configuration.';
+      error = 'Please apply a layout to at least one data output before saving the configuration.';
       return;
     }
     busy = true;
@@ -271,6 +398,12 @@
         ? `Configuration saved — ${removed} stale LED mapping(s) removed from the changed output(s); recreate them in your containers.`
         : 'Output configuration saved';
       successClean = removed === 0;
+      openSaveConfirm(
+        'Configuration saved',
+        removed > 0
+          ? `${removed} stale LED mapping(s) were removed from the changed output(s) — recreate them in your containers.`
+          : 'The output configuration has been saved.',
+      );
       onAdopted(); // parent refresh: the badge/state on the panel row updates
     } else {
       error = res?.error || `could not save the configuration (HTTP ${res?.status})`;
@@ -305,6 +438,7 @@
     const res = await abandonWLEDController(controller.controller_uuid);
     abandonBusy = false;
     if (res?.success && res.status === 200) {
+      autoAbandon = false;
       onAbandoned();
       open = false;
     } else {
@@ -312,10 +446,42 @@
     }
   }
 
+  // Save/adopt confirmation: a stacked overlay the user dismisses — the OK
+  // button, the X, or a click on the backdrop. Deliberately NO timeout: it
+  // stays on screen until the user closes it (the same contract as the
+  // abandon confirmation). The body keeps its own note behind the overlay,
+  // so dismissing it leaves the result visible.
+  let saveConfirmOpen = $state(false);
+  let saveConfirmTitle = $state('');
+  let saveConfirmMsg = $state('');
+
+  function openSaveConfirm(title, msg) {
+    if (!msg) return;
+    saveConfirmTitle = title;
+    saveConfirmMsg = msg;
+    saveConfirmOpen = true;
+  }
+
+  function closeSaveConfirm() {
+    saveConfirmOpen = false;
+  }
+
+  function onConfirmOverlayClick(e) {
+    if (e.target === e.currentTarget) closeSaveConfirm();
+  }
+
+  function onConfirmKeydown(e) {
+    if (e.key === 'Escape') {
+      e.stopPropagation();
+      closeSaveConfirm();
+    }
+  }
+
   function close() {
     if (busy || abandonBusy) return;
     open = false;
     abandonOpen = false;
+    saveConfirmOpen = false;
     resetActions();
   }
 
@@ -324,6 +490,8 @@
       e.stopPropagation();
       if (abandonOpen) {
         cancelAbandon();
+      } else if (saveConfirmOpen) {
+        closeSaveConfirm();
       } else {
         close();
       }
@@ -347,7 +515,7 @@
 </script>
 
 {#if open && controller}
-  <div class="wcm-overlay" onclick={onOverlayClick}>
+  <div class="wcm-overlay" role="presentation" onclick={onOverlayClick}>
     <div
       class="wcm-modal"
       bind:this={modalEl}
@@ -387,7 +555,7 @@
             <p class="wcm-status">This controller declares no LED outputs — there is nothing to confirm.</p>
           {:else}
             <div class="wcm-outputs-head">
-              <span class="wcm-section-title">LED outputs — tick the ones you use</span>
+              <span class="wcm-section-title">LED outputs — apply a layout to the strips you use</span>
               <WLEDIdentifyButton
                 buttonClass="wcm-identify-all"
                 errorClass="wcm-identify-error"
@@ -403,31 +571,86 @@
             <div class="wcm-outputs">
               {#each info.outputs as o (o.index)}
                 {@const dimmed = o.addressable === false}
+                {@const configured = isConfigured(o) || sessionAdopted[o.index]}
                 <div class="wcm-output-row {dimmed ? 'wcm-output-row--dimmed' : ''}">
-                  <label class="wcm-output-check">
-                    <input
-                      type="checkbox"
-                      bind:checked={checked[o.index]}
-                      disabled={dimmed || busy || anyIdentifying}
-                    />
-                    <span class="wcm-output-label">{o.label}</span>
-                  </label>
+                  <span class="wcm-output-label">{o.label}</span>
                   <span class="wcm-output-detail">
                     LED type: {o.type_name || o.type}{o.pins?.length ? ` · GPIO ${o.pins.join(', ')}` : ''}
-                    {#if dimmed}<span class="wcm-nonaddr-tag">non-addressable</span>{/if}
+                    {#if dimmed}<span class="wcm-nonaddr-tag">non-addressable — not managed</span>
+                    {:else if !configured}<span class="wcm-nonaddr-tag wcm-unset-tag">needs a layout</span>{/if}
                   </span>
                   <span class="wcm-output-range">{o.pixel_start}–{o.pixel_start + Math.max(o.pixel_len, 1) - 1} ({o.pixel_len} px)</span>
-                  <WLEDIdentifyButton
-                    buttonClass="wcm-identify"
-                    errorClass="wcm-identify-error"
-                    controllerUuid={controller?.controller_uuid || ''}
-                    lanUrl={controller?.lan_url || ''}
-                    output={o.index}
-                    label="Identify"
-                    disabled={dimmed || busy || !checked[o.index]}
-                    onRunningChange={(r) => { rowRunning[o.index] = r; }}
-                  />
+                  {#if !dimmed}
+                    <button
+                      class="btn btn-secondary wcm-wiz-btn"
+                      disabled={busy || anyIdentifying || applying || wizardOutput !== null}
+                      onclick={() => openWizard(o)}
+                    >
+                      {configured ? 'Re-configure' : 'Adopt Output'}
+                    </button>
+                  {/if}
+                  {#key identifyKeys[o.index] ?? 0}
+                    <WLEDIdentifyButton
+                      buttonClass="wcm-identify"
+                      errorClass="wcm-identify-error"
+                      controllerUuid={controller?.controller_uuid || ''}
+                      lanUrl={controller?.lan_url || ''}
+                      output={o.index}
+                      label="Identify"
+                      autoStart={autoIdentify[o.index] === true}
+                      disabled={dimmed || busy}
+                      onRunningChange={(r) => { rowRunning[o.index] = r; if (!r) autoIdentify[o.index] = false; }}
+                    />
+                  {/key}
                 </div>
+
+                {#if !dimmed && wizardOutput === o.index}
+                  <div class="wcm-wizard">
+                    <p class="wcm-wiz-hint">Please read from the strip's packaging and/or the manufacturer's product info to identify your LED strip type.</p>
+                    <div class="wcm-wiz-grid">
+                      <label class="wcm-wiz-field">LED type
+                        <select bind:value={wizType} onchange={() => onWizTypeChange(wizType)}>
+                          {#each types as t (t.code)}
+                            <option value={t.code}>{t.name}</option>
+                          {/each}
+                          {#if !types.some((t) => t.code === wizType)}
+                            <option value={wizType}>Current: {wizOutputRow?.type_name || `Type ${wizType}`}</option>
+                          {/if}
+                        </select>
+                      </label>
+                      <label class="wcm-wiz-field">Length (pixels)
+                        <input type="number" min="1" bind:value={wizLen} />
+                      </label>
+                      <label class="wcm-wiz-field">mA per LED
+                        <select bind:value={wizMA} onchange={() => (wizMA = Number(wizMA))}>
+                          {#each MA_PRESETS as p (p.value)}
+                            <option value={p.value}>{p.label}</option>
+                          {/each}
+                        </select>
+                      </label>
+                      {#if wizMA === 0}
+                        <label class="wcm-wiz-field">Custom (mA)
+                          <input type="number" min="1" max="255" bind:value={wizCustomMA} />
+                        </label>
+                      {/if}
+                    </div>
+                    {#if wizWatts > 0}
+                      <p class="wcm-wiz-power">Estimated max power draw: <strong>{wizWatts.toFixed(1)} W</strong> ({wizLenNum} px × {wizEffectiveMA} mA @ {wizVoltage}V)</p>
+                      {#if wizWatts > 10}
+                        <p class="wcm-wiz-psu">Recommended power supply: ≥ {wizPsuWatts} W @ {wizVoltage}V — consider multiple power injection points along the strip.</p>
+                      {/if}
+                    {/if}
+                    {#if applyError}
+                      <p class="wcm-error">{applyError}</p>
+                    {/if}
+                    <div class="wcm-wiz-actions">
+                      <button class="btn btn-secondary" onclick={closeWizard} disabled={applying}>Cancel</button>
+                      <button class="btn btn-success" onclick={applyWizard} disabled={applying || wizLenNum < 1}>
+                        {applying ? 'Writing…' : configured ? 'Save layout' : 'Adopt this output'}
+                      </button>
+                    </div>
+                  </div>
+                {/if}
               {/each}
             </div>
           {/if}
@@ -436,7 +659,7 @@
         {#if changeMessages.length > 0}
           <div class="wcm-changes">
             <p class="wcm-changes-title">Changes detected on the controller</p>
-            {#each changeMessages as msg}
+            {#each changeMessages as msg, i (i)}
               <p class="wcm-changes-item">{msg}</p>
             {/each}
           </div>
@@ -452,7 +675,7 @@
 
       <div class="wcm-footer">
         {#if !adopted}
-          <p class="wcm-hint">Adopting registers this controller with SimpleLibrary. It is not adopted until you press the button.</p>
+          <p class="wcm-hint">Adopting registers this controller with SimpleLibrary. Apply a layout to at least one data output first — the box is written only by your Identify presses and the wizard's explicit apply.</p>
           <button class="btn btn-success" disabled={busy || inspectLoading || !!inspectError || checkedCount === 0} onclick={handleAdopt}>
             {busy ? 'Adopting…' : 'Adopt Controller'}
           </button>
@@ -466,7 +689,7 @@
     </div>
 
     {#if abandonOpen}
-      <div class="wcm-abandon-overlay" onclick={onAbandonOverlayClick}>
+      <div class="wcm-abandon-overlay" role="presentation" onclick={onAbandonOverlayClick}>
         <div
           class="wcm-abandon"
           bind:this={abandonEl}
@@ -492,6 +715,29 @@
               onclick={confirmAbandon}
             >{abandonBusy ? 'Abandoning…' : 'Abandon Controller'}</button>
           </div>
+        </div>
+      </div>
+    {/if}
+
+    {#if saveConfirmOpen}
+      <div class="wcm-confirm-overlay" role="presentation" onclick={onConfirmOverlayClick}>
+        <div
+          class="wcm-confirm"
+          bind:this={saveConfirmEl}
+          role="alertdialog"
+          aria-modal="true"
+          aria-label={saveConfirmTitle}
+          tabindex="-1"
+          onkeydown={onConfirmKeydown}
+        >
+          <h3>{saveConfirmTitle}</h3>
+          <p>{saveConfirmMsg}</p>
+          <div class="wcm-confirm-actions">
+            <button class="btn btn-success" onclick={closeSaveConfirm}>OK</button>
+          </div>
+          <button class="close-btn wcm-confirm-close" title="Close" aria-label="Close" onclick={closeSaveConfirm}>
+            <MaskedIcon name="close" size="1em" />
+          </button>
         </div>
       </div>
     {/if}

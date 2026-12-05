@@ -47,13 +47,18 @@ type HTTPServer struct {
 	// inactivity, then the directory is removed).
 	restoreSessions   map[string]*restoreSessionRecord
 	restoreSessionsMu sync.Mutex
-	setupSvc          *services.SetupService
-	bookSvc           *services.BookService
-	shelfSvc          *services.ShelfService
-	fitSvc            *services.FitService
-	containerSvc      *services.ContainerService
-	demoSvc           *services.DemoDataService
-	discoverer        *simplelibmdns.Discoverer
+	// destroyJob is the single-writer state of an in-flight staged database
+	// destroy (progress for the wizard's / Settings progress bar). It is nil
+	// until the first staged request.
+	destroyJobMu sync.Mutex
+	destroyJob   *destroyJob
+	setupSvc     *services.SetupService
+	bookSvc      *services.BookService
+	shelfSvc     *services.ShelfService
+	fitSvc       *services.FitService
+	containerSvc *services.ContainerService
+	demoSvc      *services.DemoDataService
+	discoverer   *simplelibmdns.Discoverer
 }
 
 // NewHTTPServer creates a new HTTP server with all routes registered.
@@ -88,7 +93,7 @@ func NewHTTPServer(cfg *simplelib.Config, store database.Store, wledMgr *wled.Ma
 		srv.backupUploadDir = uploadDir
 		if tusH, err := newTusUploadHandler(uploadDir); err != nil {
 			log.Printf("Warning: backup upload handler unavailable: %v", err)
-			os.Remove(uploadDir)
+			_ = os.Remove(uploadDir)
 			srv.backupUploadDir = ""
 		} else {
 			// The tus router matches the path RELATIVE to its base, so the
@@ -168,6 +173,7 @@ func (s *HTTPServer) registerRoutes() {
 	s.mux.HandleFunc("/api/settings/wled", s.handleUpdateWLEDSettings)
 	s.mux.HandleFunc("/api/settings/mdns", s.handleUpdateMDNSSettings)
 	s.mux.HandleFunc("/api/settings/destroy", s.handleDestroyAndReset)
+	s.mux.HandleFunc("/api/settings/destroy/status", s.handleDestroyStatus)
 	s.mux.HandleFunc("/api/covers/cache", s.handleCacheCover)
 	s.mux.HandleFunc("/api/covers/stats", s.handleCoverStats)
 	s.mux.HandleFunc("/api/covers/clear-ol", s.handleClearOLCache)
@@ -238,6 +244,8 @@ func (s *HTTPServer) registerRoutes() {
 	s.mux.HandleFunc("/api/led-controllers", s.handleListLEDControllers)
 	s.mux.HandleFunc("/api/led-controllers/discovered", s.handleDiscoveredWLEDs)
 	s.mux.HandleFunc("/api/led-controllers/outputs", s.handleLEDControllerOutputs)
+	s.mux.HandleFunc("/api/led-controllers/apply-output", s.handleApplyLEDOutput)
+	s.mux.HandleFunc("/api/led-controllers/re-provision", s.handleReprovisionLEDController)
 	s.mux.HandleFunc("/api/led-controllers/output-ratio", s.handleSaveOutputRatio)
 	s.mux.HandleFunc("/api/led-controllers/configure", s.handleConfigureLEDController)
 	s.mux.HandleFunc("/api/led-controllers/inspect", s.handleInspectLEDController)
@@ -287,6 +295,8 @@ func (s *HTTPServer) Shutdown(ctx context.Context) error {
 
 // --- Handlers ---
 
+// APIResponse is the standard JSON envelope every API handler returns
+// (Success + Data on 2xx, Success=false + Error on 4xx/5xx).
 type APIResponse struct {
 	Success bool        `json:"success"`
 	Data    interface{} `json:"data,omitempty"`
@@ -302,7 +312,7 @@ func jsonResponse(w http.ResponseWriter, status int, resp APIResponse) {
 		http.Error(w, "failed to encode response", http.StatusInternalServerError)
 		return
 	}
-	w.Write(data)
+	_, _ = w.Write(data)
 }
 
 func (s *HTTPServer) handleHealth(w http.ResponseWriter, r *http.Request) {
@@ -344,5 +354,5 @@ func (s *HTTPServer) handleIndexFallback(w http.ResponseWriter, r *http.Request)
 	}
 	log.Println("Serving fallback index (webui files not yet embedded)")
 	w.Header().Set("Content-Type", "text/html")
-	w.Write([]byte(`<!DOCTYPE html><html><head><title>SimpleLibrary</title></head><body><h1>SimpleLibrary</h1><p>Frontend not yet built. Run <code>cd frontend && npm run build</code>.</p></body></html>`))
+	_, _ = w.Write([]byte(`<!DOCTYPE html><html><head><title>SimpleLibrary</title></head><body><h1>SimpleLibrary</h1><p>Frontend not yet built. Run <code>cd frontend && npm run build</code>.</p></body></html>`))
 }

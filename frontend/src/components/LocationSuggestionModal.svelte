@@ -169,7 +169,7 @@
 
 {#if open && book}
   <div class="lsm-overlay location-suggestion-modal" role="presentation" onclick={handleCancel}>
-    <div class="lsm-dialog" role="dialog" aria-modal="true" aria-label="Store this book" onclick={(e) => e.stopPropagation()}>
+    <div class="lsm-dialog" role="dialog" aria-modal="true" aria-label="Store this book" tabindex="-1" onclick={(e) => e.stopPropagation()} onkeydown={(e) => { if (e.key === 'Escape') handleCancel(); }}>
       <div class="lsm-header">
         <h3>
           Store This Book

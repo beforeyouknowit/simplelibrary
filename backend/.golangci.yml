@@ -1,9 +1,23 @@
-# golangci-lint configuration — SimpleLibrary
-# Linters chosen to match agent-notes/agents/code-standards.md §2 (Backend Go).
-# The gate (Makefile) runs: golangci-lint run
+# golangci-lint configuration — SimpleLibrary (golangci-lint v2 config format)
+# Linters chosen to match the Code Standards manual §2 (Backend Go).
+# The gate runs: golangci-lint run (see Makefile `lint`).
 #
-# Note: errcheck is deferred (v2 config exclusions for defer-Close / test files
-# are not yet working with our golangci-lint build; revisit when stable).
+# Rule mapping (Code Standards §2):
+#   staticcheck (incl. gosimple) — general quality, unused locals, simplifications
+#   errcheck                     — unchecked errors (error-handling discipline, §2.1)
+#   unused                       — dead code detection
+#   ineffassign                  — assignments written but never read
+#   govet                        — vet checks
+#   revive (exported, var-naming)— doc comments on exported symbols (§2.4.1),
+#                                  naming stutter + initialisms (§2.3.2)
+#
+# errcheck ignores _test.go (test fakes/handlers legitimately drop errors);
+# test files remain covered by go vet. revive runs only `exported` +
+# `var-naming` — the two that map to documented §2 hard standards. Other revive
+# sub-rules are deliberately NOT enforced: `package-comments` (every package
+# already carries a canonical `// Package …` comment; the per-file description
+# comments it misreads) and `unused-parameter` (mostly test-fake noise; the few
+# production hits are interface-conformance params) are advisory, not standards.
 
 version: "2"
 
@@ -12,14 +26,26 @@ run:
   tests: true
 
 linters:
-  disable-all: true
+  default: none
   enable:
-    - govet        # vet checks (already in the gate)
-    - staticcheck  # general quality, unused variables, simplifications (includes gosimple)
+    - govet        # vet checks
+    - staticcheck  # general quality, unused locals, simplifications (includes gosimple)
+    - errcheck     # unchecked errors (error-handling discipline, code-standards §2.1)
     - unused       # dead code detection
-    - ineffassign  # inefficient assignments (written but never read)
-  disable:
-    - errcheck     # deferred: v2 exclusions for defer-Close / test noise not yet stable
+    - ineffassign  # assignments written but never read
+    - revive       # doc comments on exported symbols (§2.4.1) + naming (§2.3.2)
+  settings:
+    revive:
+      rules:
+        - name: exported    # §2.4.1 doc comments on exported symbols (+ naming stutter)
+        - name: var-naming  # §2.3.2 identifier / initialism naming
+  exclusions:
+    rules:
+      # errcheck in test files is noisy (fakes/handlers legitimately drop errors);
+      # backfill production only, tests are covered by go vet.
+      - linters:
+          - errcheck
+        path: _test\.go
 
 formatters:
   enable:

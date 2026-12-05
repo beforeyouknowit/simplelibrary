@@ -348,7 +348,7 @@
 <!-- Overflow warning dialog -->
 {#if overflowWarning}
   <div class="overflow-overlay" role="presentation" onclick={undoOverflow}>
-    <div class="overflow-dialog" role="dialog" aria-modal="true" onclick={(e) => e.stopPropagation()}>
+    <div class="overflow-dialog" role="dialog" aria-modal="true" tabindex="-1" onclick={(e) => e.stopPropagation()} onkeydown={(e) => { if (e.key === 'Escape') undoOverflow(); }}>
       <h3>&#9888; Not enough space for the books</h3>
       <p class="overflow-message">
         {#if overflowWarning.kind === 'reset'}

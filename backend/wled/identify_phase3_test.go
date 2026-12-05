@@ -1,4 +1,4 @@
-// Package wled — identify_phase3_test.go: the configured-effect run loop.
+// Package wled — the configured-effect run loop.
 // The default identify effect is "Running" (a moving band in the identify
 // hue that animates on its own): the run loop must liveness-ping the MASTER
 // switch (a no-op the build ignores) and never pulse the segment; a build
@@ -34,9 +34,9 @@ func TestRunIdentify_SelfAnimatingEffect(t *testing.T) {
 	v.seedSeg(0, true, 9) // the user's own armed effect
 	srv := v.server(t)
 
-	info := &WLEDOutputsInfo{
+	info := &OutputsInfo{
 		PixelCount: 145,
-		Outputs:    []WLEDOutput{{Index: 0, Label: "Output 1", PixelStart: 0, PixelLen: 145}},
+		Outputs:    []Output{{Index: 0, Label: "Output 1", PixelStart: 0, PixelLen: 145}},
 	}
 	err := RunIdentify(context.Background(), testHTTPClient(), srv.URL, info, 0, 20*time.Millisecond, 10*time.Millisecond,
 		IdentifyOptions{Colour: 0xFF00FF, EffectName: "Running", Speed: 128, Width: 128})
@@ -133,7 +133,7 @@ func TestRunIdentify_UnknownEffectFallsBackToSolidPulse(t *testing.T) {
 	v.seedSeg(0, true, 9)
 	srv := v.server(t)
 
-	info := &WLEDOutputsInfo{PixelCount: 20, Outputs: []WLEDOutput{}}
+	info := &OutputsInfo{PixelCount: 20, Outputs: []Output{}}
 	err := RunIdentify(context.Background(), testHTTPClient(), srv.URL, info, -1, 20*time.Millisecond, 10*time.Millisecond,
 		IdentifyOptions{Colour: 0x00FF00, EffectName: "NoSuchEffect"})
 	if err != nil {
@@ -165,7 +165,7 @@ func TestRunIdentify_ExplicitSolidStillPulses(t *testing.T) {
 	v.seedSeg(0, false, 0)
 	srv := v.server(t)
 
-	info := &WLEDOutputsInfo{PixelCount: 20, Outputs: []WLEDOutput{}}
+	info := &OutputsInfo{PixelCount: 20, Outputs: []Output{}}
 	err := RunIdentify(context.Background(), testHTTPClient(), srv.URL, info, -1, 20*time.Millisecond, 10*time.Millisecond,
 		IdentifyOptions{Colour: 0x00FF00, EffectName: "Solid"})
 	if err != nil {

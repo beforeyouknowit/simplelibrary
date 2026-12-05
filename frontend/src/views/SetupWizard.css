@@ -28,10 +28,12 @@
 
 .wizard-page .step.active {
  background: var(--color-primary); color: var(--color-white);
+ text-shadow: 2px 3px 4px rgb(0 0 0 / 50%); /* the global green-button shadow — these pills are white-on-green too */
 }
 
 .wizard-page .step.done {
  background: var(--color-success); color: var(--color-white);
+ text-shadow: 2px 3px 4px rgb(0 0 0 / 50%);
 }
 
 .wizard-page .connector {
@@ -64,6 +66,25 @@
 
 .wizard-page .db-option.selected {
  border-color: var(--color-primary); background: var(--color-primary); color: var(--color-white);
+ /* White-on-green readability: the same shadow the global .btn-primary rule
+    gives the green action buttons (db-options are not .btn-primary, so the
+    class-based rule doesn't reach them). */
+ text-shadow: 2px 3px 4px rgb(0 0 0 / 50%);
+}
+
+/* The "Destroy old, start new" trigger: a warning-outline option (never a
+   solid fill — the solid red is reserved for the modal's final confirm).
+   It overrides the info palette of the unselected db-option. */
+.wizard-page .db-option.db-option--destroy {
+    border-color: var(--color-danger);
+    background: transparent;
+    color: var(--color-danger);
+}
+
+.wizard-page .db-option.db-option--destroy:hover {
+    border-color: var(--color-danger);
+    background: var(--color-danger-dim, rgb(220 60 50 / 12%));
+    color: var(--color-danger);
 }
 
 .wizard-page .checkbox-label {
@@ -79,7 +100,37 @@
     font-size: 0.8rem;
     color: var(--color-text-muted);
     line-height: 1.4;
-}.wizard-page /* re-scoped from the global layer: single-component rule */
+}
+
+/* The wizard's alert pill (the "existing library" badge, the step-4
+   "do it later" note): a thick orange OUTLINE — no fill — so it reads as
+   a callout, not a button. 1.1x the standard body size — the 12-03
+   1.75x request proved too large in the 12-04 field test. */
+.wizard-page .wizard-alert-pill {
+    display: inline-block;
+    border: 2px solid var(--color-warning-strong);
+    border-radius: 6px;
+    background: transparent;
+    color: var(--color-warning);
+    padding: 1rem 1.25rem;
+    margin: 0.5rem 0 1.5rem;
+    font-size: calc(1rem * 1.1);
+    line-height: 1.4;
+}
+
+/* The pill's emphasized word (the database engine name). */
+.wizard-page .wizard-alert-pill strong {
+    color: var(--color-warning-strong);
+    font-weight: 600;
+}
+
+/* The summary step's celebratory icon: 72px on its own line above the
+   heading, so the completion reads at a glance. */
+.wizard-page .complete-icon {
+    margin-bottom: 12px;
+}
+
+.wizard-page /* re-scoped from the global layer: single-component rule */
 .wizard-header h2 {
   margin-bottom: 1rem;
 }
@@ -112,13 +163,32 @@
 /* re-scoped from the global layer */
 .wizard-page .btn-primary{ background: var(--color-primary); color: var(--color-white); border-color: var(--color-primary); }
 
-/* re-scoped from the global layer */
-.wizard-page .form-group input[type="text"]{
+/* re-scoped from the global layer. Type-agnostic ON PURPOSE: the CouchDB
+   password field toggles between type=text and type=password (the show
+   toggle), so a [type="text"]-only selector left it half-styled — and the
+   timezone preset <select> needs the very same box (the global .form-group
+   select rule carries border/width only, so without this it renders
+   un-padded next to its input siblings). */
+.wizard-page .form-group input[type="text"],
+.wizard-page .form-group input[type="password"],
+.wizard-page .form-group select{
     width: 100%;
+    box-sizing: border-box;
     padding: 0.5rem;
     border: 1px solid var(--color-border-strong);
     border-radius: 4px;
     font-size: 1rem;
+    background: var(--color-bg-surface);
+    color: var(--color-text);
+  }
+
+/* The password field's placeholder: normal-ish, dimmed while the field has
+   focus, and gone as soon as the user types (native placeholder). */
+.wizard-page .form-group input::placeholder{
+    opacity: 0.8;
+  }
+.wizard-page .form-group input:focus::placeholder{
+    opacity: 0.45;
   }
 /* restored bem override (pre-consolidation form) */
 .nav-buttons--setup-wizard {
@@ -169,7 +239,8 @@
 
 }
 /* restored bem override (pre-consolidation form) */
-.form-group--setup-wizard input[type="text"] {
+.form-group--setup-wizard input[type="text"],
+.form-group--setup-wizard select {
   padding: 0.5rem;
   border-radius: 4px;
   font-size: 1rem;
@@ -182,24 +253,6 @@
   }
 
 /* --- Refined database step --- */
-
-/* The live-backend badge: the honest "where does the change take effect"
-   anchor at the top of the step (the running engine, never the choice). */
-.wizard-page .db-badge {
-    display: inline-block;
-    padding: 0.3rem 0.8rem;
-    border-radius: 999px;
-    background: var(--color-bg-inset);
-    border: 1px solid var(--color-border-strong);
-    font-size: 0.8rem;
-    color: var(--color-text-muted);
-    margin-bottom: 1rem;
-}
-
-.wizard-page .db-badge strong {
-    color: var(--color-text-heading);
-    font-weight: 600;
-}
 
 /* The SQLite view: a non-editable box for the server-resolved file path. */
 .wizard-page .db-step .form-group input[type="text"]:disabled {
@@ -240,6 +293,16 @@
     gap: 0.75rem;
     margin-bottom: 1rem;
     min-height: 2.2rem; /* keeps the layout stable when the status appears */
+}
+
+/* The failed-connection state stacks the friendly hint above the raw
+   error so the technical detail reads as supplementary, not the message. */
+.wizard-page .db-verify-fail {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    max-width: 100%;
 }
 
 .wizard-page .verify-status {

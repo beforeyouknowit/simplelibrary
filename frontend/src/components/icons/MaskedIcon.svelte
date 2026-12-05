@@ -1,4 +1,4 @@
-<!-- MaskedIcon: renders one of the app's SVG icons through a CSS mask (item 50).
+<!-- MaskedIcon: renders one of the app's SVG icons through a CSS mask.
      The glyph is painted with `currentColor` by default, so it takes the colour of
      its surrounding text and flips with the active theme automatically. Pass
      `colorVar` (a global colour token, e.g. "--color-text-heading") to decouple the
@@ -11,8 +11,8 @@
 
   // `size` accepts either a number (px) or an already-suffixed CSS length
   // (e.g. "1em"), so glyphs can scale with their button/text context.
-  const dim = typeof size === 'number' ? `${size}px` : size;
-  const inlineStyle = `width: ${dim}; height: ${dim};${colorVar ? ` color: var(${colorVar});` : ''}`;
+  const dim = $derived(typeof size === 'number' ? `${size}px` : size);
+  const inlineStyle = $derived(`width: ${dim}; height: ${dim};${colorVar ? ` color: var(${colorVar});` : ''}`);
 </script>
 
 {#if name}

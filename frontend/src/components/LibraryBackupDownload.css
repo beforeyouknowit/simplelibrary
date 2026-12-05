@@ -1,0 +1,29 @@
+/* LibraryBackupDownload.css — every rule is keyed off the .backup-download
+   root, so the block styles itself in whichever host it renders in (the
+   panel, the wizard's import pane, the destroy modal). */
+
+.backup-download {
+    text-align: left;
+}
+
+.backup-download-actions {
+    display: flex;
+    gap: 0.75rem;
+}
+
+.backup-download .backup-format-select {
+    width: auto;
+}
+
+.backup-download-note {
+    margin-top: 0.75rem;
+    padding: 0.75rem 1rem;
+    border-radius: 6px;
+    background: var(--color-success-dim);
+    border-left: 3px solid var(--color-success);
+}
+
+.backup-download-note p {
+    margin: 0.25rem 0;
+    font-size: 0.9rem;
+}

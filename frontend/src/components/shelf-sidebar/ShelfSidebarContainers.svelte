@@ -1,5 +1,4 @@
 <script>
-  import MaskedIcon from '../icons/MaskedIcon.svelte';
   import IgnoreDecisionModal from '../IgnoreDecisionModal.svelte';
   import BatchContainerModal from '../BatchContainerModal.svelte';
 

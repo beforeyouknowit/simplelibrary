@@ -16,7 +16,6 @@
   import Settings from './views/Settings.svelte';
   import SetupWizard from './views/SetupWizard.svelte';
   import AppSidebar from './components/AppSidebar.svelte';
-  import MaskedIcon from './components/icons/MaskedIcon.svelte';
   import ScanPromptModal from './components/ScanPromptModal.svelte';
   import BookModal from './components/BookModal.svelte';
   import { createScannerDetector, cleanBarcode, convertISBN10to13 } from './lib/barcode-scanner.js';
@@ -40,7 +39,6 @@
   }
 
   function handleScanDetected(code) {
-    console.log('[Scanner] Barcode detected:', code);
     window.dispatchEvent(new CustomEvent('barcode-scanned', { detail: code }));
   }
 
@@ -181,12 +179,10 @@
 
     ws.onopen = () => {
       connected.set(true);
-      console.log('WebSocket connected');
     };
 
-    ws.onclose = (event) => {
+    ws.onclose = (_event) => {
       connected.set(false);
-      console.log(`WebSocket closed (${event.code}). Reconnecting in ${RECONNECT_INTERVAL}ms...`);
       reconnectTimer = setTimeout(connect, RECONNECT_INTERVAL);
     };
 
@@ -261,7 +257,7 @@
       case 'scan_result':
         break;
       default:
-        console.log('Unhandled WebSocket event:', msg.type);
+        break;
     }
   }
 
@@ -399,7 +395,6 @@
   });
 
   function handleNavClick({ iconName }) {
-    console.log('[Nav] clicked:', iconName);
     const viewMap = {
       dashboard: 'dashboard',
       library: 'books',       // "My Library" maps to Books
@@ -414,7 +409,7 @@
     if (view) {
       currentView = view;
     } else {
-      console.log(`[Nav] "${iconName}" not yet implemented`);
+      // unimplemented nav target
     }
   }
 
@@ -441,9 +436,9 @@
     {#if currentView === 'dashboard'}
       <Dashboard stats={$stats} navigate={(view) => currentView = view || 'dashboard'} />
     {:else if currentView === 'books'}
-      <Books navigate={(view) => currentView = view || 'dashboard'} />
+      <Books />
     {:else if currentView === 'inbox'}
-      <Inbox navigate={(view) => currentView = view || 'dashboard'} />
+      <Inbox />
     {:else if currentView === 'shelves'}
       <Shelves navigate={(view) => currentView = view || 'dashboard'} />
     {:else if currentView === 'checkout'}

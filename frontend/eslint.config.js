@@ -43,8 +43,8 @@ export default [
       'svelte/prefer-svelte-reactivity': 'warn',
       'svelte/require-each-key': 'warn',
       'svelte/no-dom-manipulating': 'warn',
-      'no-console': 'warn',
-      'no-unused-vars': 'warn',
+      'no-console': ['warn', { allow: ['error', 'warn'] }],
+      'no-unused-vars': ['warn', { argsIgnorePattern: '^_' }],
     },
   },
 
@@ -59,8 +59,8 @@ export default [
       'no-var': 'error',
       'prefer-const': 'error',
       eqeqeq: ['error', 'smart'],
-      'no-console': 'warn',
-      'no-unused-vars': 'warn',
+      'no-console': ['warn', { allow: ['error', 'warn'] }],
+      'no-unused-vars': ['warn', { argsIgnorePattern: '^_' }],
     },
   },
 

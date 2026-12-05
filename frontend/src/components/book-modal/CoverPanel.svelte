@@ -19,6 +19,7 @@
     searching = false,
     saving = false,
     isbnInput = '',
+    children = () => {},
   } = $props();
 
   // File input ref for upload
@@ -27,31 +28,30 @@
   // Barcode SVG ref for live preview
   let barcodeSvgRef = $state(null);
 
-  // Live-update the EAN-13 barcode bars as user types.
-  // The human-readable number is rendered separately in HTML below the SVG
-  // (see barcodeNumber / formatBarcodeNumber) so it stays crisp instead of
-  // being scaled down inside the barcode's viewBox.
-  $effect(() => {
-    if (!barcodeSvgRef) return;
-    const cleaned = isbnInput.replace(/\D/g, '');
+  // The ISBN with formatting stripped, and whether it is a fully valid
+  // EAN-13 (the bound SVG below only exists while this holds, so Svelte's
+  // own mount/unmount is the "cleared" state — no direct DOM writes).
+  const barcodeDigits = $derived(isbnInput.replace(/\D/g, ''));
+  const barcodeValid = $derived(barcodeDigits.length === 13 && isValidISBN13(barcodeDigits));
 
-    if (cleaned.length === 13 && isValidISBN13(cleaned)) {
-      try {
-        JsBarcode(barcodeSvgRef, cleaned, {
-          format: 'EAN13',
-          width: 2,
-          height: 50,
-          displayValue: false,
-          margin: 0,
-          lineColor: '#000000'
-        });
-      } catch {
-        // Invalid EAN-13 check digit — clear barcode
-        barcodeSvgRef.innerHTML = '';
-      }
-    } else {
-      // Not enough digits or invalid — clear barcode without calling JsBarcode
-      barcodeSvgRef.innerHTML = '';
+  // Live-update the EAN-13 barcode bars as user types. The human-readable
+  // number is rendered separately in HTML below the SVG (see
+  // barcodeNumber / formatBarcodeNumber) so it stays crisp instead of being
+  // scaled down inside the barcode's viewBox.
+  $effect(() => {
+    if (!barcodeSvgRef || !barcodeValid) return;
+    try {
+      JsBarcode(barcodeSvgRef, barcodeDigits, {
+        format: 'EAN13',
+        width: 2,
+        height: 50,
+        displayValue: false,
+        margin: 0,
+        lineColor: '#000000'
+      });
+    } catch {
+      // A valid ISBN-13 should always render; if this ever throws the bars
+      // stay blank until the next keystroke re-draws them.
     }
   });
 
@@ -156,7 +156,11 @@
 <div class="cover-panel">
   <!-- Live EAN-13 barcode preview -->
   <div class="barcode-wrapper">
-    <svg class="barcode-preview" bind:this={barcodeSvgRef}></svg>
+    {#if barcodeValid}
+      <svg class="barcode-preview" bind:this={barcodeSvgRef}></svg>
+    {:else}
+      <svg class="barcode-preview"></svg>
+    {/if}
     {#if barcodeNumber}
       <span class="barcode-number">{barcodeNumber}</span>
     {/if}
@@ -228,5 +232,5 @@
   <div class="cover-spacer"></div>
 
   <!-- Edit-mode action buttons (missing toggle / delete / locate) -->
-  <slot />
+  {@render children()}
 </div>

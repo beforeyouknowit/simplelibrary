@@ -72,7 +72,7 @@ describe('WLEDSettingsPanel', () => {
       colorOverride: '#BF5000',
     });
 
-    // The split (ticket 74) adds a fifth picker: Suggestion Highlight Color.
+    // The split adds a fifth picker: Suggestion Highlight Color.
     const colorInputs = container.querySelectorAll('input[type="color"]');
     expect(colorInputs).toHaveLength(5);
 

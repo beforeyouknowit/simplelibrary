@@ -13,6 +13,8 @@ vi.mock('../lib/api.js', () => ({
   scanISBN: vi.fn(),
   toggleBookMissing: vi.fn(),
   locateContainer: vi.fn(),
+  checkOutBook: vi.fn(),
+  checkInBook: vi.fn(),
   releaseHeldHighlights: vi.fn(),
   startHeldHighlights: vi.fn(),
 }));
@@ -27,6 +29,8 @@ import {
   scanISBN,
   toggleBookMissing,
   locateContainer,
+  checkOutBook,
+  checkInBook,
   releaseHeldHighlights,
   startHeldHighlights,
 } from '../lib/api.js';
@@ -48,6 +52,8 @@ describe('BookModal', () => {
     uploadCover.mockResolvedValue({ success: true, data: {} });
     toggleBookMissing.mockResolvedValue({ success: true });
     locateContainer.mockResolvedValue({ success: true });
+    checkOutBook.mockResolvedValue({ success: true, data: {} });
+    checkInBook.mockResolvedValue({ success: true, data: {} });
     // FitSuggestionPanel imports these from the same (fully mocked) module;
     // the vi.fn()s must return promises or its .catch() chains throw.
     releaseHeldHighlights.mockResolvedValue({ success: true, data: { released: [] } });
@@ -409,6 +415,31 @@ describe('BookModal', () => {
         expect(container.querySelector('.modal-header h2')?.textContent).toBe('Book Details');
         expect(container.querySelector('#modal-isbn-input')?.value).toBe('9780307887917');
       });
+    });
+  });
+
+  describe('Edit save preserves circulation status', () => {
+    it('keeps needs_placement and is_checked_in in the update payload', async () => {
+      updateBook.mockResolvedValue({ success: true, data: {} });
+      const { container } = renderModal({
+        mode: 'edit-book',
+        data: {
+          book_uuid: 'book-1',
+          isbn13: '9781861972712',
+          title: 'Awaiting Shelving',
+          is_checked_in: true,
+          needs_placement: true,
+          last_location: 'some-uuid',
+          location: 'C-3',
+        },
+      });
+      await waitFor(() => expect(container.querySelector('.book-form')).not.toBeNull());
+      await fireEvent.submit(container.querySelector('.book-form'));
+
+      await waitFor(() => expect(updateBook).toHaveBeenCalledTimes(1));
+      const payload = updateBook.mock.calls[0][0];
+      expect(payload.needs_placement).toBe(true);
+      expect(payload.is_checked_in).toBe(true);
     });
   });
 

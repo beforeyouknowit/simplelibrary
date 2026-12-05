@@ -168,7 +168,7 @@
   function loadQueue() {
     try {
       queuedBooks = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
-    } catch (e) {
+    } catch {
       queuedBooks = [];
     }
   }
@@ -176,7 +176,7 @@
   function persistQueue() {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(queuedBooks));
-    } catch (e) {
+    } catch {
       // silently fail
     }
   }
@@ -199,7 +199,7 @@
         locateColor = result.data.wled.color_locate || '#FFD500';
         highlightDuration = result.data.wled.highlight_duration ?? 10;
       }
-    } catch (e) {
+    } catch {
       // use defaults
     }
   }

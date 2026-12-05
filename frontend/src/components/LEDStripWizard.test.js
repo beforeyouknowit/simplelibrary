@@ -116,7 +116,6 @@ import {
   listLEDMappings,
   identifyWLEDController,
   stopIdentifyLEDController,
-  refreshLEDEffectTable,
   getSettings,
   getWLEDLocateState,
 } from '../lib/api.js';
@@ -977,7 +976,7 @@ describe('LEDStripWizard', () => {
       });
     });
 
-    it('mirrors the wizard own mapped section (and restores it) on [Horizontal swap]', async () => {
+    it('keeps the wizard own mapped section in place while the [Horizontal swap] moves the selection', async () => {
       // Output 0: 1..400. Own section at local 11..50 (global 10..49).
       listLEDMappings.mockResolvedValue({
         success: true,
@@ -1004,20 +1003,24 @@ describe('LEDStripWizard', () => {
       // Local 11 of 400: left = (11-1)/(400-1)*100 = 2.506...%
       await waitFor(() => expect(sectionLeftPct()).toBeCloseTo(2.506, 1));
 
+      const inputs = container.querySelectorAll('.range-input');
       const swapBtn = container.querySelector('.range-swap-btn');
       fireEvent.click(swapBtn);
-      // Mirrored: 400-50+1 = 351 .. 400-11+1 = 390 → left = (351-1)/399*100 = 87.719...%
-      await waitFor(() => expect(sectionLeftPct()).toBeCloseTo(87.719, 1));
-
-      // The mirror of the mirror restores the original position.
-      fireEvent.click(swapBtn);
-      await waitFor(() => expect(sectionLeftPct()).toBeCloseTo(2.506, 1));
+      // The swap moves the SELECTION to the far end (the default 1..10 →
+      // 391..400); the own section is the stored mapping and stays where its
+      // pixels actually are — a 2D strip `layout` orientation never
+      // re-positions a 1D section.
+      await waitFor(() => {
+        expect(inputs[0].value).toBe('391');
+        expect(inputs[1].value).toBe('400');
+      });
+      expect(sectionLeftPct()).toBeCloseTo(2.506, 1); // still at its stored span
     });
 
-    it('keeps the conflict warning in sync when the swap mirrors the own section', async () => {
+    it('clears the conflict warning when the swap moves the selection away from the own section', async () => {
       // Own section at local 11..50; the selection 10..50 overlaps it.
-      // After the swap BOTH the selection (351..391) and the own section
-      // (351..390) are mirrored, so the overlap — and the warning — persist.
+      // After the swap the SELECTION moves (351..391) but the own section
+      // stays (11..50), so they no longer overlap — the warning clears.
       listLEDMappings.mockResolvedValue({
         success: true,
         data: [
@@ -1048,8 +1051,9 @@ describe('LEDStripWizard', () => {
       await waitFor(() => {
         expect(inputs[0].value).toBe('351');
         expect(inputs[1].value).toBe('391');
-        // The warning follows the mirrored positions (still overlapping).
-        expect(container.querySelector('.range-conflict')).not.toBeNull();
+        // The selection moved to the far end; the own section stayed at
+        // 11..50, so the overlap — and the warning — is gone.
+        expect(container.querySelector('.range-conflict')).toBeNull();
       });
     });
 

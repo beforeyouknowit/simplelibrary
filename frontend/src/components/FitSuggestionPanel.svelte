@@ -11,7 +11,7 @@
      set) carry a small pulsing LED dot.
 
      Held highlights: as soon as chips are revealed, the panel asks the
-     backend to light those containers' LED strips (a held 2 Hz pulse in the
+     backend to light those containers' LED strips (a held 5 Hz pulse in the
      persisted colour_suggested_return colour — the "suggestion" kind; the
      return flow pulses in color_return); expanding to the full list re-fires
      with all of them. The lights are released when the flow resolves
@@ -126,7 +126,7 @@
 
   {#if reasons.length > 0}
     <ul class="fsp-reasons">
-      {#each reasons as reason}
+      {#each reasons as reason, i (i)}
         <li>{reason}</li>
       {/each}
     </ul>

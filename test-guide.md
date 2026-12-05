@@ -22,17 +22,28 @@ cd frontend && npm run test
 # Frontend — production build (embeds the web UI into backend/server/webui/)
 cd frontend && npm run build
 
-# Go — build, vet, full test suite, format check
+# Frontend — lint the whole src/ (ESLint + Stylelint)
+cd frontend && npm run lint:all
+
+# Go — build, vet, full test suite, format check, lint
 cd backend
 export APP_ENV=development   # REQUIRED — the app fails fast on unset / unrecognised values
 go build ./... && go vet ./...
 go test -count=1 ./...
 gofmt -l .                   # must print nothing
+golangci-lint run            # must report "0 issues"
+
+# Comments, whole repo — no tracker references (ticket / issue / item / wave)
+node scripts/comment-lint.js   # must report 0 tracker reference(s)
+
+# Addresses, whole repo — no baked-in IPv4 (real addresses live in .env only)
+node scripts/ip-lint.js        # must report 0 baked-in IPv4 address(es)
 ```
 
-**Baseline (last verified 2026-11-29):** frontend **52 test files / 1338 tests**
-passing + production build; Go build / vet / gofmt clean + full suite passing
-(the `database` CouchDB tests self-skip when no dev container is running).
+**Baseline (last verified 2026-12-04):** frontend **57 test files / 1423 tests**
+passing + production build + lint; Go build / vet / gofmt / `golangci-lint` clean +
+full suite passing (the `database` CouchDB tests self-skip when no dev container
+is running).
 
 Do not commit over a red gate — fix it, or explain why it is red.
 
@@ -49,10 +60,10 @@ simple-library/
 │       ├── tests/setup.js    # global mocks (fetch, FileReader, storage shim, …)
 │       ├── App.test.js       # boot gate + wizard hash routing
 │       ├── views/            # 9 view tests (colocated with the views)
-│       ├── components/       # 25 component tests (colocated with the components)
-│       └── lib/              # 16 helper-module tests
-├── backend/                  # Go module `simplelibrary` — 55 test files in 8 packages
-│   ├── config/ database/ services/ server/ wled/ mdns/ internal/tz/
+│       ├── components/       # 29 component tests (colocated with the components)
+│       └── lib/              # 18 helper-module tests
+├── backend/                  # Go module `simplelibrary` — 72 test files in 9 packages
+│   ├── config/ database/ services/ server/ wled/ mdns/ devctl/ internal/tz/
 │   └── server/webui/         # generated embedded UI — never hand-edit, never tested
 ├── features/                 # BDD scope specs — documentation only (§5)
 └── agent-notes/              # agent working notes (handoff, backlog, scope notes, …)
@@ -95,6 +106,9 @@ Node 18+ is sufficient (Vite 5 / Vitest 1.x). No pinning needed:
 | `npx vitest run src/components/ -t "snaps the strip"` | only tests whose **name** matches, within a path |
 | `npx vitest run --reporter=verbose` | every test name instead of per-file summaries |
 | `npm run build` | production build into `../backend/server/webui/` |
+| `npm run lint` | ESLint over `src/` (Svelte + JS + test-aware overrides) |
+| `npm run lint:css` | Stylelint over `src/**/*.css` |
+| `npm run lint:all` | the combined lint gate (`lint` + `lint:css`) — part of the standard gate |
 
 ### 2.3 The stack
 
@@ -186,9 +200,9 @@ call the api function, then assert
 
 ---
 
-## 3. The frontend suite (snapshot — 2026-11-29)
+## 3. The frontend suite (snapshot — 2026-12-04)
 
-**52 files / 1338 tests, all green:** 9 views + 25 components + 17 lib +
+**57 files / 1423 tests, all green:** 9 views + 29 components + 18 lib +
 `App.test.js`. The one-line scopes below are a map, not a contract — read the
 file for current truth.
 
@@ -206,7 +220,7 @@ file for current truth.
 | `SetupWizard.test.js` | the step-by-step wizard via raw `fetch` (the global mock): the database step's refined contract — pre-fill from `/api/settings` (badge / path box / masked password), the D6 inline validation gates, the `/api/database/verify` check (success / failure blocks Next, a stale ok re-probes on form change), the one-shot `/api/database/config` save (both branches) — then the details / finalization `Next` POSTs, a failed save alerts and stays, Back navigates. |
 | `Shelves.test.js` | data loads on mount (one tab per shelf); empty state; tab selection; + Add Shelf; a pending cross-view wizard intent; the ShelfTabs delete flow; canvas / wizard / devices components stubbed. |
 
-### Components (25 — `src/components/`)
+### Components (29 — `src/components/`)
 
 | File | Covers |
 | --- | --- |
@@ -236,7 +250,7 @@ file for current truth.
 | `icons/MaskedIcon.test.js` | the shared theme-aware SVG icon: masked rendering, sizing, fill token. |
 | `SidebarButton.test.js` | the nav sidebar button: rendering / active state / click. |
 
-### Lib helpers (16 — `src/lib/`)
+### Lib helpers (18 — `src/lib/`)
 
 | File | Covers |
 | --- | --- |
@@ -290,8 +304,9 @@ export APP_ENV=development
 | `go test -count=1 ./server/ -run TestCreateShelf` | tests matching the name regex |
 | `go test -count=1 -race ./wled/` | race detector — run it on the packages you touched |
 | `gofmt -l .` | the format gate — must print nothing |
+| `golangci-lint run` | the lint gate (govet / staticcheck / errcheck / unused / ineffassign / revive) — must report `0 issues` |
 
-### 4.3 The packages (57 test files)
+### 4.3 The packages (72 test files)
 
 | Package | Files | Covers |
 | --- | --- | --- |
@@ -299,9 +314,10 @@ export APP_ENV=development
 | `config` | 2 | env parsing + the `APP_ENV` aliases / fail-fast; the dev gate |
 | `database` | 6 | the SQLite store (schema + append-only migrations + CRUD), the shared search predicate, the CouchDB store (⚠️ §4.4), the boot merge of the persisted database-backend choice, the bounded-retry resilience wrapper, the dev gate |
 | `services` | 12 | the book service (incl. scan routing), shelf service (incl. duplicate), container service, fit service (overflow + shrink), CSV service, cover cache, OpenLibrary client, demo data, the backup / restore pipeline, the dev gate |
-| `server` | 25 | HTTP handlers per domain: books, shelves (+ duplicate), containers, circulation (inbox / scan / check-in / check-out), LED (mappings incl. density + ratio, adopt, drift, delete), WLED status, settings, the setup wizard's database step (verify probe + one-shot config save), setup, import/export, backup, stats, overflow — + ISBN validation, the websocket broadcast, the dev gate |
-| `wled` | 7 | the device client, the manager + status, output parsing (incl. era classification), the LED type table, the physical:virtual ratios, identify, the dev gate |
-| `mdns` | 2 | discovery register / resolve; the dev gate |
+| `server` | 28 | HTTP handlers per domain: books, shelves (+ duplicate), containers, circulation (inbox / scan / check-in / check-out), LED (mappings incl. density + ratio, adopt, drift, delete), WLED status, settings, the setup wizard's database step (verify probe + one-shot config save), setup, import/export, backup, stats, overflow, network discovery — + ISBN validation, the websocket broadcast, the dev gate |
+| `wled` | 17 | the device client (incl. check-in reconciliation + full-list segment writes), the manager + status, output parsing (incl. era classification), the LED type table, the physical:virtual ratios, identify (incl. effect-name lookup), held highlights (suggestion/return split), confirmation, config-write, provision, neutral takeover, the dev gate |
+| `mdns` | 3 | discovery register / resolve + the log-filter noise suppression; the dev gate |
+| `devctl` | 1 | the development-control helper (the `window.__ccDebug` / `window.__canvasDebug` handles) |
 | `internal/tz` | 1 | the tzdata freshness rollover (BC PCT) |
 
 **Cross-layer JSON contracts:** handler tests post the **literal JSON shape the
@@ -444,10 +460,10 @@ handler contract test that posts the literal JSON shape the frontend sends
 ## 10. Verifying before you commit
 
 ```bash
-cd frontend && npm run test && npm run build   # 52 files / 1338 tests + the embed
+cd frontend && npm run test && npm run build && npm run lint:all   # full suite + embed + lint
 cd ../backend
 export APP_ENV=development
-go build ./... && go vet ./... && go test -count=1 ./... && gofmt -l .
+go build ./... && go vet ./... && go test -count=1 ./... && gofmt -l . && golangci-lint run
 ```
 
 Both green → commit. Frontend changes also need you to **restart the Go server

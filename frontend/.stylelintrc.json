@@ -13,8 +13,8 @@
     "property-no-vendor-prefix": true,
     "block-no-empty": true,
     "color-no-invalid-hex": true,
-    "selector-max-compound-selectors": null,
-    "max-nesting-depth": null
+    "selector-max-compound-selectors": [4, { "severity": "warning" }],
+    "max-nesting-depth": [4, { "severity": "warning" }]
   },
   "ignoreFiles": ["node_modules/**", "dist/**", "../backend/server/webui/**"]
 }

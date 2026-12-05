@@ -19,7 +19,7 @@ as `Status:` lines. See `agent-notes/agents/triage-labels.md`.
 ### Coding standards
 
 Binding rules (gate discipline, Go/Svelte/CSS conventions, spelling,
-single-responsibility, linting intent). The `code-review` skill's Standards
+single-responsibility, and the linting spine). The `code-review` skill's Standards
 axis enforces these. See `agent-notes/agents/code-standards.md`.
 
 ### Domain docs

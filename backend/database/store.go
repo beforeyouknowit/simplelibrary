@@ -121,6 +121,13 @@ type Store interface {
 
 	// --- Destroy & Reset ---
 	Destroy(ctx context.Context) error
+
+	// DestroyStaged is Destroy with per-step progress reporting: report is
+	// called (synchronously, in order) before each step with the 1-based
+	// step number, the total step count, and a short user-facing label. A
+	// nil report = the plain one-shot Destroy. SQLite is a single local file
+	// (one step); CouchDB walks its named databases plus the reinitialise.
+	DestroyStaged(ctx context.Context, report func(step int, total int, label string)) error
 }
 
 // nullableFloat converts an optional *float64 into a SQL parameter value: nil

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, fireEvent, waitFor, act } from '@testing-library/svelte/svelte5';
+import { render, waitFor, act } from '@testing-library/svelte/svelte5';
 import userEvent from '@testing-library/user-event';
 import CoverCachePanel from './CoverCachePanel.svelte';
 

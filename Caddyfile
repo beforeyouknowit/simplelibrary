@@ -1,0 +1,32 @@
+# SimpleLibrary — Caddy reverse proxy
+# Serves the Svelte SPA and proxies API / WebSocket / cover-cache routes
+# to the Go daemon on port 8080.
+
+# In production, replace the :80 listener with your domain + Let's Encrypt:
+#   {
+#     email {LETSENCRYPT_EMAIL}
+#   }
+#   {LETSENCRYPT_DOMAIN} {
+#     ...
+#   }
+# For local development the :80 listener is sufficient.
+
+:80 {
+	# Strip the trailing slash and forward everything to the Go daemon
+	handle /api/* {
+		reverse_proxy localhost:8080
+	}
+
+	handle /ws {
+		reverse_proxy localhost:8080
+	}
+
+	handle /covers/* {
+		reverse_proxy localhost:8080
+	}
+
+	# Everything else is the Svelte SPA (served by the Go daemon)
+	handle {
+		reverse_proxy localhost:8080
+	}
+}

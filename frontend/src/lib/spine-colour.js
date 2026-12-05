@@ -141,7 +141,7 @@ export function spinePalette(book, scheme = activeColourScheme()) {
 // Thin outline around each book-spine rect: a spine whose cover colour is
 // close to the container/shelf fill (e.g. pale blue) is otherwise nearly
 // invisible. One width constant + one theme-aware colour is the single knob
-// the improved-contrast setting (v2 ticket 62) scales up to a 2px outline.
+// the improved-contrast setting scales up to a 2px outline.
 // strokeScaleEnabled:false keeps it a constant on-screen pixel width
 // regardless of the canvas' zoom scale.
 export const SPINE_OUTLINE_WIDTH = 0.5;
@@ -161,7 +161,7 @@ const STATUS_TOKENS = {
   locating: ['--color-spine-status-locating', '#FFD500'],
   missing: ['--color-spine-status-missing', '#BF0000'],
   override: ['--color-spine-status-override', '#BF5000'],
-  // The held "highlight available" light, split by flow context (ticket 74):
+  // The held "highlight available" light, split by flow context:
   // suggestion = fit-suggestion candidates, return = the return-confirmation
   // / inbox destination. Each mirrors its persisted setting's default, so a
   // spine/strip and its LED always match within a flow.
@@ -203,7 +203,7 @@ export function statusColoursFromSettings(wled) {
   };
 }
 
-// Resolve the held-highlight fill for a flow context (ticket 74): the
+// Resolve the held-highlight fill for a flow context: the
 // suggestion colour for suggestion surfaces, the return colour for return
 // surfaces. An absent/unknown context is "return" (the pre-split behaviour),
 // so canvases that never learn a context keep today's look.

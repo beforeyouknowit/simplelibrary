@@ -17,9 +17,16 @@ import (
 
 	simplelib "simplelibrary/config"
 	"simplelibrary/database"
+	"simplelibrary/internal/devctl"
 	"simplelibrary/models"
 	"simplelibrary/wled"
 )
+
+// devWLEDURL is the bench controller's base URL (DEV_WLED_CONTROLLER_IP in
+// the project .env, a documentation-range IP when unset). The registry
+// lifecycle tests below need one consistent "box" address that is never a
+// real machine.
+var devWLEDURL = devctl.WLEDControllerURL()
 
 // newTestDiscoverer builds a Discoverer with an env-driven config. The store
 // and WLED manager are left nil: the reader-loop tests below feed entries
@@ -182,9 +189,9 @@ func TestWledBaseURL(t *testing.T) {
 		port int
 		want string
 	}{
-		{"<DEV_CONTROLLER_IP>", 80, "http://<DEV_CONTROLLER_IP>"},
-		{"<DEV_CONTROLLER_IP>", 0, "http://<DEV_CONTROLLER_IP>"},
-		{"<DEV_CONTROLLER_IP>", 8080, "http://<DEV_CONTROLLER_IP>:8080"},
+		{"192.0.2.10", 80, "http://192.0.2.10"},
+		{"192.0.2.10", 0, "http://192.0.2.10"},
+		{"192.0.2.10", 8080, "http://192.0.2.10:8080"},
 		{"fe80::1", 80, "http://[fe80::1]"},
 		{"fe80::1", 8080, "http://[fe80::1]:8080"},
 	}
@@ -359,7 +366,7 @@ func TestHandleEntry_UpdatesExistingAdopted(t *testing.T) {
 		ControllerUUID: "ctrl-existing",
 		Name:           "fake-wled.local",
 		AvahiName:      "fake-wled.local",
-		LANURL:         "http://<DEV_CONTROLLER_IP>",
+		LANURL:         "http://192.0.2.99",
 		ControllerType: models.LEDControllerWLED,
 		ConnectionType: "websocket",
 	}); err != nil {
@@ -394,22 +401,22 @@ func TestHandleEntry_UpdatesExistingAdopted(t *testing.T) {
 func TestDiscoveredRegistryLifecycle(t *testing.T) {
 	d := newTestDiscoverer(t)
 
-	d.MarkDeclined("my wled", "my-wled.local", "http://<DEV_CONTROLLER_IP>")
-	d.RegisterDiscovered("my-wled.local", WLEDProbe{Name: "my wled"}, "http://<DEV_CONTROLLER_IP>")
+	d.MarkDeclined("my wled", "my-wled.local", devWLEDURL)
+	d.RegisterDiscovered("my-wled.local", WLEDProbe{Name: "my wled"}, devWLEDURL)
 	if got := d.GetDiscovered(); len(got) != 0 {
 		t.Fatalf("a declined box must not be re-offered: %v", got)
 	}
 
-	d.MarkAdopted("my wled", "my-wled.local", "http://<DEV_CONTROLLER_IP>")
-	d.RegisterDiscovered("my-wled.local", WLEDProbe{Name: "my wled"}, "http://<DEV_CONTROLLER_IP>")
+	d.MarkAdopted("my wled", "my-wled.local", devWLEDURL)
+	d.RegisterDiscovered("my-wled.local", WLEDProbe{Name: "my wled"}, devWLEDURL)
 	if got := d.GetDiscovered(); len(got) != 1 {
 		t.Fatalf("re-adopting must clear the declined record: %v", got)
 	}
 
 	// The same box re-announced under a different mDNS name but the same IP
 	// must still match the adoption for pruning.
-	d.RegisterDiscovered("other.local", WLEDProbe{Name: "Other"}, "http://<DEV_CONTROLLER_IP>")
-	d.MarkAdopted("", "", "http://<DEV_CONTROLLER_IP>:80")
+	d.RegisterDiscovered("other.local", WLEDProbe{Name: "Other"}, devWLEDURL)
+	d.MarkAdopted("", "", devWLEDURL+":80")
 	if got := d.GetDiscovered(); len(got) != 0 {
 		t.Fatalf("MarkAdopted by URL must prune every spelling of that box: %v", got)
 	}
@@ -452,7 +459,7 @@ func TestHandleEntry_IgnoresNonWLEDService(t *testing.T) {
 	d.handleEntry(&mdns.ServiceEntry{
 		Name:   "Living Room APE._airplay._tcp.local.",
 		Host:   "Living-Room-APE.local.",
-		AddrV4: net.ParseIP("<DEV_CONTROLLER_IP>"),
+		AddrV4: net.ParseIP("192.0.2.127"),
 		Port:   7000,
 	})
 }
@@ -463,9 +470,12 @@ func TestHandleEntry_IgnoresNonWLEDService(t *testing.T) {
 func TestResetRegistryReoffersAbandonedBox(t *testing.T) {
 	d := newTestDiscoverer(t)
 
-	d.RegisterDiscovered("other.local", WLEDProbe{Name: "Other"}, "http://<DEV_CONTROLLER_IP>")
-	d.MarkDeclined("my wled", "my-wled.local", "http://<DEV_CONTROLLER_IP>")
-	d.RegisterDiscovered("my-wled.local", WLEDProbe{Name: "my wled"}, "http://<DEV_CONTROLLER_IP>")
+	// 192.0.2.51 on purpose: devWLEDURL falls back to 192.0.2.50 when no
+	// DEV_WLED_CONTROLLER_IP is set, and the suppression keys on the URL —
+	// the "other" box must not share the declined box's address.
+	d.RegisterDiscovered("other.local", WLEDProbe{Name: "Other"}, "http://192.0.2.51")
+	d.MarkDeclined("my wled", "my-wled.local", devWLEDURL)
+	d.RegisterDiscovered("my-wled.local", WLEDProbe{Name: "my wled"}, devWLEDURL)
 	if got := d.GetDiscovered(); len(got) != 1 || got[0].Hostname != "other.local" {
 		t.Fatalf("the declined box must stay suppressed before the reset: %v", got)
 	}
@@ -474,7 +484,7 @@ func TestResetRegistryReoffersAbandonedBox(t *testing.T) {
 	if got := d.GetDiscovered(); len(got) != 0 {
 		t.Fatalf("the reset must clear the available list: %v", got)
 	}
-	d.RegisterDiscovered("my-wled.local", WLEDProbe{Name: "my wled"}, "http://<DEV_CONTROLLER_IP>")
+	d.RegisterDiscovered("my-wled.local", WLEDProbe{Name: "my wled"}, devWLEDURL)
 	if got := d.GetDiscovered(); len(got) != 1 || got[0].Hostname != "my-wled.local" {
 		t.Fatalf("the abandoned box must be offerable again after the reset: %v", got)
 	}
@@ -553,7 +563,7 @@ func TestHandleEntry_TracksMovedBox(t *testing.T) {
 		d, store, _ := newTestDiscovererFull(t)
 		if err := store.CreateLEDController(context.Background(), &models.LEDController{
 			ControllerUUID: "ctrl-moved", Name: "fake-wled.local", AvahiName: "fake-wled.local",
-			LANURL: "http://<DEV_CONTROLLER_IP>", ControllerType: models.LEDControllerWLED, ConnectionType: "websocket",
+			LANURL: "http://192.0.2.99", ControllerType: models.LEDControllerWLED, ConnectionType: "websocket",
 		}); err != nil {
 			t.Fatalf("seed controller: %v", err)
 		}
@@ -637,40 +647,40 @@ func TestDiscoveryNotifierFiresOnRegistryChanges(t *testing.T) {
 	})
 
 	// New box → "discovered"; the identical rescan → silent.
-	d.RegisterDiscovered("wled-a.local", WLEDProbe{Name: "WLED-A"}, "http://<DEV_CONTROLLER_IP>")
+	d.RegisterDiscovered("wled-a.local", WLEDProbe{Name: "WLED-A"}, "http://192.0.2.10")
 	if len(events) != 1 || events[0] != "discovered" {
 		t.Fatalf("new box must fire discovered, got %v", events)
 	}
-	d.RegisterDiscovered("wled-a.local", WLEDProbe{Name: "WLED-A"}, "http://<DEV_CONTROLLER_IP>")
+	d.RegisterDiscovered("wled-a.local", WLEDProbe{Name: "WLED-A"}, "http://192.0.2.10")
 	if len(events) != 1 {
 		t.Fatalf("steady-state re-registration must stay silent, got %v", events)
 	}
 
 	// A box that moved (new URL) → "discovered" again.
-	d.RegisterDiscovered("wled-a.local", WLEDProbe{Name: "WLED-A"}, "http://<DEV_CONTROLLER_IP>")
+	d.RegisterDiscovered("wled-a.local", WLEDProbe{Name: "WLED-A"}, "http://192.0.2.11")
 	if len(events) != 2 || events[1] != "discovered" {
 		t.Fatalf("moved box must fire discovered, got %v", events)
 	}
 
 	// An adopt that prunes the available entry → "adopted"; the steady
 	// re-adopt that the scan path runs on every tick → silent.
-	d.MarkAdopted("WLED-A", "wled-a.local", "http://<DEV_CONTROLLER_IP>")
+	d.MarkAdopted("WLED-A", "wled-a.local", "http://192.0.2.11")
 	if len(events) != 3 || events[2] != "adopted" {
 		t.Fatalf("pruning adopt must fire adopted, got %v", events)
 	}
-	d.MarkAdopted("WLED-A", "wled-a.local", "http://<DEV_CONTROLLER_IP>")
+	d.MarkAdopted("WLED-A", "wled-a.local", "http://192.0.2.11")
 	if len(events) != 3 {
 		t.Fatalf("no-op re-adopt (every-scan path) must stay silent, got %v", events)
 	}
 
 	// Re-offer then abandon → "declined"; abandoning the same box again →
 	// silent.
-	d.RegisterDiscovered("wled-b.local", WLEDProbe{Name: "WLED-B"}, "http://<DEV_CONTROLLER_IP>")
-	d.MarkDeclined("WLED-B", "wled-b.local", "http://<DEV_CONTROLLER_IP>")
+	d.RegisterDiscovered("wled-b.local", WLEDProbe{Name: "WLED-B"}, "http://192.0.2.20")
+	d.MarkDeclined("WLED-B", "wled-b.local", "http://192.0.2.20")
 	if len(events) != 5 || events[3] != "discovered" || events[4] != "declined" {
 		t.Fatalf("expected re-offer then abandon, got %v", events)
 	}
-	d.MarkDeclined("WLED-B", "wled-b.local", "http://<DEV_CONTROLLER_IP>")
+	d.MarkDeclined("WLED-B", "wled-b.local", "http://192.0.2.20")
 	if len(events) != 5 {
 		t.Fatalf("re-declining the same box must stay silent, got %v", events)
 	}

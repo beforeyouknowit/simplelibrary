@@ -370,7 +370,7 @@ describe('Locate — universal search', () => {
     const row = view.container.querySelector('.locate-history-row');
     expect(row).not.toBeNull();
     expect(view.container.querySelector('.modal-overlay--book-modal')).toBeNull();
-    fireEvent.click(row);
+    fireEvent.click(row.querySelector('.locate-history-main'));
     await waitFor(() => expect(view.container.querySelector('.modal-overlay--book-modal')).not.toBeNull());
   });
 

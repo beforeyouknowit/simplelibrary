@@ -75,7 +75,7 @@ func (c *Client) Stop() {
 	c.enabled = false
 	close(c.stopChan)
 	if c.wsConn != nil {
-		c.wsConn.Close()
+		_ = c.wsConn.Close()
 	}
 	log.Println("Home Assistant integration stopped.")
 }
@@ -93,7 +93,7 @@ func (c *Client) verifyConnection() error {
 	if err != nil {
 		return err
 	}
-	defer resp.Body.Close()
+	defer resp.Body.Close() //nolint:errcheck
 
 	if resp.StatusCode != http.StatusOK {
 		return fmt.Errorf("home assistant returned status: %d", resp.StatusCode)
@@ -159,16 +159,16 @@ func (c *Client) updateStats() {
 		return
 	}
 
-	c.updateSensor(entityPrefix+"total_books", stats.TotalBooks, nil)
-	c.updateSensor(entityPrefix+"checked_out", stats.CheckedOut, map[string]any{
+	_ = c.updateSensor(entityPrefix+"total_books", stats.TotalBooks, nil)
+	_ = c.updateSensor(entityPrefix+"checked_out", stats.CheckedOut, map[string]any{
 		"state_class":         "measurement",
 		"unit_of_measurement": "books",
 	})
-	c.updateSensor(entityPrefix+"missing_books", stats.Missing, map[string]any{
+	_ = c.updateSensor(entityPrefix+"missing_books", stats.Missing, map[string]any{
 		"state_class":         "measurement",
 		"unit_of_measurement": "books",
 	})
-	c.updateSensor(entityPrefix+"inbox_count", stats.InboxCount, map[string]any{
+	_ = c.updateSensor(entityPrefix+"inbox_count", stats.InboxCount, map[string]any{
 		"state_class":         "measurement",
 		"unit_of_measurement": "books",
 	})
@@ -204,7 +204,7 @@ func (c *Client) updateSensor(entityID string, state any, attributes map[string]
 	if err != nil {
 		return err
 	}
-	defer resp.Body.Close()
+	defer resp.Body.Close() //nolint:errcheck
 
 	if resp.StatusCode != http.StatusOK && resp.StatusCode != http.StatusCreated {
 		return fmt.Errorf("HA update %s returned status: %d", entityID, resp.StatusCode)

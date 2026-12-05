@@ -1,5 +1,5 @@
 // Tests for the fit-check / suggestion engine (FitService). These exercise the
-// backend rules that Phase 5 relies on: the three fit rules, the dual-rect
+// backend rules: the three fit rules, the dual-rect
 // (canvas-adjusted) model, per-container occupancy, tight-clearance flags, the
 // suggestion ordering, and the Settings-driven tight-fit threshold.
 package services_test

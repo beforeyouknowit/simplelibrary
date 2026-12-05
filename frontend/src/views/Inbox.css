@@ -50,7 +50,7 @@
     vertical-align: middle;
 }
 
-.inbox-page .inbox-table tbody tr:last-child td {
+.inbox-page .inbox-table tr:last-child td {
  border-bottom: none;
 }
 
@@ -180,10 +180,23 @@
     background: rgb(191 0 0 / 15%);
 }
 
+/* The "Return to X" action: the app-wide pill shape (--radius-full) with
+   the success tint — the old square zero-padding base made it read as a
+   blocky fragment of the row. */
 .inbox-page .btn-return-home {
-    color: var(--color-success);
-    border-color: var(--color-success);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.35rem 0.9rem;
+    border-radius: var(--radius-full);
+    font-size: 0.82rem;
     font-weight: 600;
+    cursor: pointer;
+    border: 1px solid var(--color-success);
+    background: transparent;
+    transition: all 0.2s ease;
+    white-space: nowrap;
+    color: var(--color-success);
 }
 
 .inbox-page .btn-return-home:hover {

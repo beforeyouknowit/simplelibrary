@@ -37,7 +37,7 @@ func TestRunIdentify_WholeDeviceLifecycle(t *testing.T) {
 	v.seedSeg(1, true, 13) // a second armed effect
 	srv := v.server(t)
 
-	info := &WLEDOutputsInfo{PixelCount: 20, Outputs: []WLEDOutput{}}
+	info := &OutputsInfo{PixelCount: 20, Outputs: []Output{}}
 	if err := RunIdentify(context.Background(), testHTTPClient(), srv.URL, info, -1, 20*time.Millisecond, 10*time.Millisecond,
 		IdentifyOptions{Colour: 0x00FF00}); err != nil {
 		t.Fatalf("RunIdentify: %v", err)
@@ -104,10 +104,10 @@ func TestRunIdentify_WholeDeviceLifecycle(t *testing.T) {
 // output's declared range and carries the out key.
 func TestRunIdentify_PerOutput(t *testing.T) {
 	fastIdentify(t)
-	info := &WLEDOutputsInfo{
+	info := &OutputsInfo{
 		SegmentOutSupported: true,
 		PixelCount:          20,
-		Outputs: []WLEDOutput{
+		Outputs: []Output{
 			{Index: 0, Label: "Output 1", PixelStart: 0, PixelLen: 10},
 			{Index: 1, Label: "Output 2", PixelStart: 10, PixelLen: 10},
 		},
@@ -146,10 +146,10 @@ func TestRunIdentify_PerOutput(t *testing.T) {
 // run must omit the out key — the span alone addresses the flat buffer.
 func TestRunIdentify_PerOutputNoRouting(t *testing.T) {
 	fastIdentify(t)
-	info := &WLEDOutputsInfo{
+	info := &OutputsInfo{
 		SegmentOutSupported: false,
 		PixelCount:          20,
-		Outputs: []WLEDOutput{
+		Outputs: []Output{
 			{Index: 0, Label: "Output 1", PixelStart: 0, PixelLen: 10},
 			{Index: 1, Label: "Output 2", PixelStart: 10, PixelLen: 10},
 		},
@@ -176,10 +176,10 @@ func TestRunIdentify_VendorBoxScenario(t *testing.T) {
 	v.seedSeg(0, true, 9) // the Rainbow the user had playing in the WLED UI
 	srv := v.server(t)
 
-	info := &WLEDOutputsInfo{
+	info := &OutputsInfo{
 		SegmentOutSupported: false,
 		PixelCount:          145,
-		Outputs:             []WLEDOutput{{Index: 0, Label: "Output 1", PixelStart: 0, PixelLen: 145}},
+		Outputs:             []Output{{Index: 0, Label: "Output 1", PixelStart: 0, PixelLen: 145}},
 	}
 	if err := RunIdentify(context.Background(), testHTTPClient(), srv.URL, info, 0, 20*time.Millisecond, 10*time.Millisecond,
 		IdentifyOptions{Colour: 0x00FFFF, PixelStart: 1, PixelEnd: 40}); err != nil {
@@ -211,7 +211,7 @@ func TestRunIdentify_VendorBoxScenario(t *testing.T) {
 func TestRunIdentify_UnknownOutput(t *testing.T) {
 	v := newVendorFake(t, 3)
 	srv := v.server(t)
-	info := &WLEDOutputsInfo{PixelCount: 10, Outputs: []WLEDOutput{{Index: 0, PixelStart: 0, PixelLen: 10}}}
+	info := &OutputsInfo{PixelCount: 10, Outputs: []Output{{Index: 0, PixelStart: 0, PixelLen: 10}}}
 
 	err := RunIdentify(context.Background(), testHTTPClient(), srv.URL, info, 5, 20*time.Millisecond, 10*time.Millisecond,
 		IdentifyOptions{Colour: 0xFF0000})
@@ -232,7 +232,7 @@ func TestRunIdentify_Unreachable(t *testing.T) {
 		http.NotFound(w, r)
 	}))
 	t.Cleanup(srv.Close)
-	if err := RunIdentify(context.Background(), testHTTPClient(), srv.URL, &WLEDOutputsInfo{PixelCount: 10}, -1, 10*time.Millisecond, 10*time.Millisecond,
+	if err := RunIdentify(context.Background(), testHTTPClient(), srv.URL, &OutputsInfo{PixelCount: 10}, -1, 10*time.Millisecond, 10*time.Millisecond,
 		IdentifyOptions{Colour: 0xFF0000}); err == nil {
 		t.Fatal("expected an error for an unreachable controller")
 	}
@@ -244,7 +244,7 @@ func TestRunIdentify_Unreachable(t *testing.T) {
 func TestRunIdentify_HoldUntilStop(t *testing.T) {
 	fastIdentify(t)
 	v, srv := newIdentifyBox(t, 3)
-	info := &WLEDOutputsInfo{PixelCount: 10, Outputs: []WLEDOutput{}}
+	info := &OutputsInfo{PixelCount: 10, Outputs: []Output{}}
 
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
@@ -303,7 +303,7 @@ func TestStopIdentify_NothingInFlight(t *testing.T) {
 func TestRunIdentify_SupersedeCancelsOldRun(t *testing.T) {
 	fastIdentify(t)
 	v, srv := newIdentifyBox(t, 3)
-	info := &WLEDOutputsInfo{PixelCount: 10, Outputs: []WLEDOutput{}}
+	info := &OutputsInfo{PixelCount: 10, Outputs: []Output{}}
 
 	ctxOld, cancelOld := context.WithCancel(context.Background())
 	doneOld := make(chan struct{})
@@ -346,7 +346,7 @@ func TestRunIdentify_SupersedeCancelsOldRun(t *testing.T) {
 func TestRunIdentify_SupersedeWaitsForOldCleanup(t *testing.T) {
 	fastIdentify(t)
 	v, srv := newIdentifyBox(t, 3) // one seeded (off) segment → the temps take id 1
-	info := &WLEDOutputsInfo{PixelCount: 10, Outputs: []WLEDOutput{}}
+	info := &OutputsInfo{PixelCount: 10, Outputs: []Output{}}
 
 	ctxOld, cancelOld := context.WithCancel(context.Background())
 	defer cancelOld()
@@ -445,7 +445,7 @@ func TestRunIdentify_SupersedeWaitsForOldCleanup(t *testing.T) {
 func TestRunIdentify_CancelMidRun_CleanupStillRuns(t *testing.T) {
 	fastIdentify(t)
 	v, srv := newIdentifyBox(t, 3)
-	info := &WLEDOutputsInfo{PixelCount: 10, Outputs: []WLEDOutput{}}
+	info := &OutputsInfo{PixelCount: 10, Outputs: []Output{}}
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Millisecond)
 	defer cancel()
@@ -474,23 +474,23 @@ func TestIdentifyRange(t *testing.T) {
 			{"id": float64(1), "start": float64(10), "stop": float64(25)},
 		}
 	}
-	twoOutputs := func() *WLEDOutputsInfo {
-		return &WLEDOutputsInfo{
+	twoOutputs := func() *OutputsInfo {
+		return &OutputsInfo{
 			PixelCount: 30,
-			Outputs: []WLEDOutput{
+			Outputs: []Output{
 				{Index: 0, PixelStart: 0, PixelLen: 40},
 				{Index: 1, PixelStart: 40, PixelLen: 10},
 			},
 		}
 	}
-	run := func(info *WLEDOutputsInfo, idx int, opts IdentifyOptions) (int, int, error) {
+	run := func(info *OutputsInfo, idx int, opts IdentifyOptions) (int, int, error) {
 		return identifyRange(info, liveSegs(), idx, opts)
 	}
 	approx := func(got, want int) bool { return got == want }
 
 	cases := []struct {
 		name     string
-		info     *WLEDOutputsInfo
+		info     *OutputsInfo
 		output   int
 		opts     IdentifyOptions
 		wantS    int
@@ -503,7 +503,7 @@ func TestIdentifyRange(t *testing.T) {
 		{"sub-range clamps to the output's span", twoOutputs(), 0, IdentifyOptions{PixelStart: 1, PixelEnd: 999}, 0, 39, false},
 		{"inverted sub-range collapses to one pixel", twoOutputs(), 1, IdentifyOptions{PixelStart: 8, PixelEnd: 4}, 47, 47, false},
 		{"undeclared output is an error", twoOutputs(), 7, IdentifyOptions{}, 0, 0, true},
-		{"zero-length output is an error", &WLEDOutputsInfo{PixelCount: 10, Outputs: []WLEDOutput{{Index: 0, PixelStart: 0, PixelLen: 0}}}, 0, IdentifyOptions{}, 0, 0, true},
+		{"zero-length output is an error", &OutputsInfo{PixelCount: 10, Outputs: []Output{{Index: 0, PixelStart: 0, PixelLen: 0}}}, 0, IdentifyOptions{}, 0, 0, true},
 	}
 	for _, tc := range cases {
 		s, st, err := run(tc.info, tc.output, tc.opts)
@@ -526,7 +526,7 @@ func TestIdentifyRange(t *testing.T) {
 // The whole-buffer span falls back to the live segments' spans when the
 // declared pixel count is unknown.
 func TestIdentifyRange_WholeBufferFromLiveSegs(t *testing.T) {
-	s, st, err := identifyRange(&WLEDOutputsInfo{}, []map[string]any{
+	s, st, err := identifyRange(&OutputsInfo{}, []map[string]any{
 		{"id": float64(0), "start": float64(0), "len": float64(10)},
 		{"id": float64(1), "start": float64(10), "stop": float64(25)},
 	}, -1, IdentifyOptions{})
@@ -553,7 +553,7 @@ func TestRunIdentify_StateReadFails(t *testing.T) {
 		http.Error(w, "nope", http.StatusServiceUnavailable)
 	}))
 	t.Cleanup(srv.Close)
-	if err := RunIdentify(context.Background(), testHTTPClient(), srv.URL, &WLEDOutputsInfo{PixelCount: 10}, -1, 10*time.Millisecond, 10*time.Millisecond,
+	if err := RunIdentify(context.Background(), testHTTPClient(), srv.URL, &OutputsInfo{PixelCount: 10}, -1, 10*time.Millisecond, 10*time.Millisecond,
 		IdentifyOptions{Colour: 0xFF0000}); err == nil {
 		t.Fatal("expected an error when the state read fails")
 	}

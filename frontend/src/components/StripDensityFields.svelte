@@ -14,7 +14,6 @@
     COMMON_PACKAGING_DENSITIES,
     COMMON_VIRTUAL_DENSITIES,
     densityInfo,
-    normalizeEra,
     impliedRatio,
   } from '../lib/ledStripTypes.js';
 

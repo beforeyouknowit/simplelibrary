@@ -87,7 +87,7 @@
   /* Book spine status indicator (small rounded rect inside the spine rect,
      bottom-anchored). Drawn on Konva canvases; identical in both themes.
      Yellow = locate animation active, red = missing, orange = fit override,
-     green = held "highlight available" — split by flow context (ticket 74):
+     green = held "highlight available" — split by flow context:
      -return is the return-confirmation / inbox destination light,
      -suggestion is the fit-suggestion candidates' light. Both default to
      the same green so an upgrade is visually a no-op; the Settings page can

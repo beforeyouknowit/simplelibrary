@@ -1,7 +1,8 @@
 <script>
   import './Settings.css';
   import { onMount } from 'svelte';
-  import { getSettings, rerunSetup, updateMDNSSettings, destroyAndReset, listLEDControllers, listDiscoveredWLEDs } from '../lib/api.js';
+  import { getSettings, rerunSetup, updateMDNSSettings, listLEDControllers, listDiscoveredWLEDs } from '../lib/api.js';
+  import LibraryDestroyModal from '../components/LibraryDestroyModal.svelte';
 
   // Settings state — populated on mount
   let settings = $state({
@@ -65,9 +66,12 @@
     showDevicesPanel = !showDevicesPanel;
   }
 
-  onMount(async () => {
+  // The settings read (on mount, and re-run after a completed destroy so the
+  // sections show the wiped library) + the form-field population.
+  async function loadSettings() {
+    loading = true;
     try {
-      const [data] = await Promise.all([getSettings(), fetchControllers()]);
+      const data = await getSettings();
       if (data.success) {
         const d = data.data;
         settings.library.name = d.library?.name || '';
@@ -131,6 +135,10 @@
     } finally {
       loading = false;
     }
+  }
+
+  onMount(async () => {
+    await Promise.all([loadSettings(), fetchControllers()]);
   });
 
   async function handleRerunSetup() {
@@ -150,29 +158,34 @@
     }
   }
 
-  async function handleDestroyAndReset() {
-    // First confirmation
-    if (!confirm('⚠️ WARNING: This will permanently destroy ALL data in your Simple Library, including books, shelves, containers, and settings.')) {
-      return;
-    }
-    // Second confirmation with stronger warning
-    if (!confirm('⚠️ THIS CANNOT BE UNDONE. All data will be permanently erased with no possibility of recovery. Are you absolutely sure?')) {
-      return;
-    }
+  // --- "Destroy & Reset" (the maintenance danger zone) ---
+  // The shared data-safety modal (setup wizard + Settings): helper warning,
+  // backup download, typed-name double opt-in, then the engine's destroy —
+  // the one-shot for sqlite, the staged job + progress bar for couchdb. The
+  // solid-red trigger (vs the wizard's red outline) is deliberate: this is
+  // the maintenance surface, the user came here to do this.
+  let showDestroyModal = $state(false);
 
+  function handleDestroyAndReset() {
+    showDestroyModal = true;
+  }
+
+  // The modal fires onClose for BOTH cancel and completed destroy — the
+  // canonical signal is the server. Re-read the settings (the sections show
+  // whatever is really there); a completed destroy has flipped
+  // setup_complete to false, so land the user in the wizard exactly as the
+  // old double-confirm path did. A plain cancel finds the flag still true
+  // and changes nothing.
+  async function handleDestroyModalClosed() {
+    showDestroyModal = false;
     try {
-      const result = await destroyAndReset();
-      if (result.success) {
-        // Clear any client-side state and redirect to setup wizard
-        window.location.hash = 'wizard';
-        // Force a full page reload to ensure clean state
-        window.location.reload();
-      } else {
-        alert('Failed to destroy and reset: ' + (result.error || 'Unknown error'));
-      }
-    } catch (err) {
-      console.error('Destroy & Reset failed:', err);
-      alert('Failed to destroy and reset. Please try again.');
+      await loadSettings();
+    } catch {
+      return; // probe failed — the boot gate on next load will decide
+    }
+    if (!settings.library.setup_complete) {
+      window.location.hash = 'wizard';
+      window.location.reload(); // clean client state for the fresh library
     }
   }
 
@@ -266,9 +279,6 @@
       <p class="info-note">Note: Database backend cannot be changed after setup. Re-run the setup wizard to switch backends.</p>
     </section>
 
-    <!-- WLED LED Settings -->
-    <WLEDSettingsPanel {wledBrightness} {colorLocate} {colorReturn} {colourSuggestedReturn} {highlightDuration} {colorMissing} {colorOverride} />
-
     <!-- mDNS Discovery -->
     <section class="settings-section">
       <div class="section-header">
@@ -304,6 +314,9 @@
         <DevicesPanel {controllers} {discovered} disabled={!settings.mdns.enabled} showPanel={showDevicesPanel} on:toggle={toggleDevicesPanel} onOpenConfig={openConfig} />
       </div>
     </section>
+
+    <!-- WLED LED Settings -->
+    <WLEDSettingsPanel {wledBrightness} {colorLocate} {colorReturn} {colourSuggestedReturn} {highlightDuration} {colorMissing} {colorOverride} />
 
     <!-- Home Assistant Integration -->
     <section class="settings-section">
@@ -354,14 +367,28 @@
       </div>
 
       <div class="form-group form-group--settings destroy-section">
-        <label>Destroy & Reset</label>
+        <label for="destroy-reset-btn">Destroy & Reset</label>
         <p class="form-help form-help--settings form-help-danger">Permanently erase ALL data and return to the initial setup. This action cannot be undone.</p>
-        <button class="btn btn-danger btn-danger--settings" onclick={handleDestroyAndReset}>Destroy & Reset</button>
+        <button id="destroy-reset-btn" class="btn btn-danger btn-danger--settings" onclick={handleDestroyAndReset}>Destroy & Reset</button>
       </div>
     </section>
 
   {/if}
 
-  <WLEDControllerModal bind:open={modalOpen} target={modalTarget} onAdopted={fetchControllers} onAbandoned={fetchControllers} />
+  {#if showDestroyModal}
+    <LibraryDestroyModal
+      engine={settings.database.type === 'couchdb' ? 'couchdb' : 'sqlite'}
+      {libraryName}
+      onClose={handleDestroyModalClosed}
+    />
+  {/if}
+
+  <WLEDControllerModal
+    bind:open={modalOpen}
+    target={modalTarget}
+    autoAbandon={modalTarget?.autoAbandon === true}
+    onAdopted={fetchControllers}
+    onAbandoned={fetchControllers}
+  />
 </div>
 

@@ -39,12 +39,3 @@
   {#if !collapsed}<span class="btn-label">{label}</span>{/if}
 </button>
 
-<style>
-  /* Kept scoped: bare element/attribute selectors must stay component-scoped. */
-svg {
-    flex-shrink: 0;
-    fill: currentColor;
-}
-
-</style>
-

@@ -160,7 +160,7 @@ func configFixture(t *testing.T, store database.Store) {
 		ControllerUUID: "ctrl-1",
 		Name:           "Fixture Controller",
 		AvahiName:      "fixture.local",
-		LANURL:         "http://<DEV_CONTROLLER_IP>:8081",
+		LANURL:         "http://192.0.2.50:8081",
 		ControllerType: models.LEDControllerWLED,
 		ConnectionType: "websocket",
 		Connected:      true,

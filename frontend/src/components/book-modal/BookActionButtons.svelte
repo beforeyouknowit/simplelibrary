@@ -10,7 +10,20 @@
     onToggleMissing = () => {},
     onOpenDelete = () => {},
     onLocate = () => {},
+    // Dev-only circulation pair (edit-book only).
+    checkedIn = false,
+    circulating = false,
+    circAction = null,
+    circStatus = '',
+    circStatusKind = '',
+    onCheckIn = () => {},
+    onCheckOut = () => {},
   } = $props();
+
+  // Development/staging-build-only controls (same gate as the canvas debug
+  // handles): visible in vite dev servers and non-production builds, excluded
+  // from unit tests (vitest runs with MODE "test") and production builds.
+  const DEV = import.meta.env.DEV && import.meta.env.MODE !== 'test';
 </script>
 
 <!-- Missing toggle — drives the spine status indicator. Faded
@@ -53,4 +66,35 @@
     {#if locating}<span class="spinner spinner--book-modal inline small"></span>{/if}
     Locate Book
   </button>
+{/if}
+
+<!-- Dev-only circulation pair (vite dev / non-test builds) — a manual
+     check-in / check-out for exercising the return, held-pulse and
+     confirmation flows without a barcode scanner. The pair is disabled
+     according to the book's current state; the in-flight call shows a
+     spinner and a one-line status lands beneath the buttons. -->
+{#if mode === 'edit-book' && DEV}
+  <div class="btn-circ-row">
+    <button
+      class="btn-action btn-check-in"
+      disabled={saving || deletingBook || circulating || checkedIn}
+      title={checkedIn ? 'Already checked in' : 'Mark this book checked in'}
+      onclick={onCheckIn}
+    >
+      {#if circulating && circAction === 'in'}<span class="spinner spinner--book-modal inline small"></span>{/if}
+      Check In
+    </button>
+    <button
+      class="btn-action btn-check-out"
+      disabled={saving || deletingBook || circulating || !checkedIn}
+      title={!checkedIn ? 'Already checked out' : 'Check this book out (on loan — use Check In to bring it back)'}
+      onclick={onCheckOut}
+    >
+      {#if circulating && circAction === 'out'}<span class="spinner spinner--book-modal inline small"></span>{/if}
+      Check Out
+    </button>
+  </div>
+  {#if circStatus}
+    <div class="circ-status {circStatusKind}">{circStatus}</div>
+  {/if}
 {/if}

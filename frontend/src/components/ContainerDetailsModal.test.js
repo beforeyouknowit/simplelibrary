@@ -23,7 +23,6 @@ import {
   getLEDMappingsByContainer,
   saveLEDMapping,
   updateLEDMapping,
-  deleteLEDMapping,
   updateContainerDimensions,
   updateCanvasPosition,
   updateContainerResetAdjusted,
@@ -806,7 +805,7 @@ describe('ContainerDetailsModal', () => {
     });
 
     it('opens the Edit Book modal with the clicked book when a spine is selected', async () => {
-      const { container } = renderModal();
+      renderModal();
 
       // Grab the onBookClick prop the modal handed to the (mocked) editor
       const propsArg = await waitFor(() => {

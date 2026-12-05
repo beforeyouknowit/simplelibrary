@@ -1,0 +1,270 @@
+/* SetupWLEDStep — the setup wizard's WLED step card, in two modes:
+   FRESH (a blank library): the select + [Scan Network] row, the output
+   tiles (with the per-output [Configure] mini button), the whole-output
+   [Identify], and the card-level save note.
+   EXISTING (a wizard re-run): the check-in list — one bordered row per
+   adopted controller (an identity + [Identify] header line, then the
+   per-output lines + [Configure] + strip-layout card at full row width),
+   the mDNS-discovered rows below while auto-discovery is on, and the
+   manual-address row.
+
+   The strip-layout fields themselves live in SetupWLEDOutputConfig.css. */
+
+.sws-card {
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  text-align: left;
+}
+
+.sws-card h4 {
+  margin: 0;
+  color: var(--color-text-heading);
+}
+
+.sws-description {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 0.925em;
+  line-height: 1.4;
+}
+
+/* --- The pick rows (select + scan, or the manual-address entry) --- */
+
+.sws-pick-row {
+  display: flex;
+  gap: 10px;
+  align-items: flex-end;
+  flex-wrap: wrap;
+}
+
+.sws-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.sws-field label {
+  font-size: 0.8em;
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.sws-field select,
+.sws-field input {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: var(--color-bg-surface);
+  color: var(--color-text);
+  font-size: 0.925em;
+}
+
+.sws-scan {
+  flex: 0 0 auto;
+  margin-bottom: 1px;
+}
+
+/* The Auto-discover checkbox (both modes, in-card). */
+.sws-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: pointer;
+  font-size: 0.9em;
+  color: var(--color-text);
+}
+
+/* --- Fresh mode: the output tiles --- */
+
+.sws-output-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sws-output-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 0.85em;
+}
+
+.sws-output-tile.selected {
+  border-color: var(--color-primary);
+}
+
+.sws-output-tile.dimmed {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.sws-output-label {
+  font-weight: 600;
+  color: var(--color-text-heading);
+}
+
+.sws-output-type,
+.sws-output-px {
+  color: var(--color-text-muted);
+}
+
+.sws-output-flag {
+  color: var(--color-text-muted);
+  font-size: 0.9em;
+}
+
+/* The whole-output [Identify] row. */
+.sws-identify-row {
+  display: flex;
+  gap: 10px;
+  align-items: flex-end;
+  flex-wrap: wrap;
+}
+
+.sws-btn {
+  flex: 0 0 auto;
+  margin-bottom: 1px;
+}
+
+/* --- Existing mode: the check-in rows ---
+   A stacked row: an identity + [Identify] header line, then the
+   per-output lines (and the strip-layout card) at FULL row width below —
+   the wizard column is only ~600px wide, so sharing the row with the
+   button used to squeeze the card to ~half width. */
+
+.sws-adopted-row {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  padding: 12px;
+}
+
+/* The row's header line: identity on the left, [Identify] top-right. */
+.sws-adopted-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* Discovered + manual rows read as "not fully yours yet". */
+.sws-adopted-row--discovered,
+.sws-adopted-row--manual {
+  background: var(--color-bg-inset);
+}
+
+.sws-adopted-id {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.sws-adopted-id strong {
+  color: var(--color-text-heading);
+}
+
+.sws-adopted-line {
+  font-size: 0.85em;
+  color: var(--color-text);
+}
+
+.sws-adopted-line.dimmed {
+  opacity: 0.55;
+}
+
+/* One declared output: its summary line + the [Re-configure] toggle. */
+.sws-out {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* The controller's address links to the box's WLED web UI. */
+.sws-url {
+  font-size: 0.8em;
+  color: var(--color-info);
+  text-decoration: underline;
+  word-break: break-all;
+}
+
+.sws-url:hover {
+  color: var(--color-info-hover);
+}
+
+.sws-status {
+  font-size: 0.85em;
+  color: var(--color-text-muted);
+}
+
+.sws-status--on {
+  color: var(--color-success-strong);
+}
+
+.sws-adopted-actions {
+  flex: 0 0 auto;
+}
+
+/* The "Discovered on your network" group label. */
+.sws-group-label {
+  margin: 4px 0 -4px;
+  font-size: 0.8em;
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+/* The per-output [Configure]/[Re-configure] mini button. */
+.sws-mini {
+  flex: 0 0 auto;
+  padding: 2px 8px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 6px;
+  background: var(--color-bg-surface);
+  color: var(--color-text);
+  font-size: 0.8em;
+  cursor: pointer;
+}
+
+.sws-mini:hover {
+  border-color: var(--color-info);
+  color: var(--color-info);
+}
+
+/* --- Shared states (declared last: their colour must win when combined
+   with the row classes, e.g. `sws-muted sws-adopted-line`) --- */
+
+.sws-muted {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 0.875em;
+}
+
+.sws-error {
+  margin: 0;
+  color: var(--color-danger);
+  font-size: 0.875em;
+}
+
+/* The card-level confirmation of the last strip-layout save. */
+.sws-note {
+  margin: 0;
+  font-size: 0.875em;
+  color: var(--color-success-strong);
+}
+
+.sws-note--warn {
+  color: var(--color-warning);
+}

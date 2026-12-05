@@ -14,6 +14,9 @@ import (
 	"strings"
 	"time"
 
+	"github.com/go-kivik/kivik/v3"
+
+	"simplelibrary/database"
 	"simplelibrary/models"
 )
 
@@ -106,7 +109,7 @@ func isValidDatabaseUser(user string) bool {
 // parseDatabasePort parses a validated port string.
 func parseDatabasePort(port string) int {
 	var n int
-	fmt.Sscanf(strings.TrimSpace(port), "%d", &n)
+	_, _ = fmt.Sscanf(strings.TrimSpace(port), "%d", &n)
 	return n
 }
 
@@ -128,7 +131,7 @@ func probeCouchDB(host string, port int, user, pass string) (bool, string) {
 	if err != nil {
 		return false, fmt.Sprintf("could not connect to %s:%d: %v", hostNoBrackets, port, err)
 	}
-	defer resp.Body.Close()
+	defer resp.Body.Close() //nolint:errcheck
 	body, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
 
 	switch { //nolint:staticcheck // untagged switch is clearer for multi-condition status checks
@@ -184,10 +187,53 @@ func (s *HTTPServer) handleVerifyDatabase(w http.ResponseWriter, r *http.Request
 	}
 
 	ok, reason := probeCouchDB(strings.TrimSpace(req.Host), parseDatabasePort(req.Port), strings.TrimSpace(req.User), req.Pass)
-	jsonResponse(w, 200, APIResponse{Success: true, Data: map[string]any{
+
+	data := map[string]any{
 		"ok":    ok,
 		"error": reason, // empty on success
-	}})
+	}
+	if ok {
+		// The remote's stored library name (the destroy modal's double
+		// opt-in). Best-effort: a failed read leaves it empty and the
+		// verify stays a success.
+		data["library_name"] = readRemoteLibraryName(strings.TrimSpace(req.Host), parseDatabasePort(req.Port), strings.TrimSpace(req.User), req.Pass)
+	}
+	jsonResponse(w, 200, APIResponse{Success: true, Data: data})
+}
+
+// readRemoteLibraryName reads the library name the remote CouchDB has stored
+// (the first document in its config database), with a fresh short-lived
+// client. Best-effort: any failure yields an empty string.
+func readRemoteLibraryName(host string, port int, user, pass string) string {
+	hostNoBrackets := strings.Trim(host, "[]")
+	hostport := net.JoinHostPort(hostNoBrackets, fmt.Sprint(port))
+	var couchURL string
+	if user != "" {
+		couchURL = fmt.Sprintf("http://%s:%s@%s", user, pass, hostport)
+	} else {
+		couchURL = fmt.Sprintf("http://%s", hostport)
+	}
+	client, err := kivik.New("couch-bounded", couchURL)
+	if err != nil {
+		return ""
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
+	defer cancel()
+	rows, err := client.DB(ctx, database.CouchDBName("Config")).AllDocs(ctx, kivik.Options{"include_docs": true})
+	if err != nil {
+		return ""
+	}
+	defer rows.Close() //nolint:errcheck
+	if !rows.Next() {
+		return ""
+	}
+	var doc struct {
+		LibraryName string `json:"library_name"`
+	}
+	if err := rows.ScanDoc(&doc); err != nil {
+		return ""
+	}
+	return doc.LibraryName
 }
 
 // handleSaveDatabaseConfig is the wizard's one-shot save on Next:

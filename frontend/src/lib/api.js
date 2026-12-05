@@ -198,6 +198,21 @@ export async function stopIdentifyLEDController(data) {
 
 // Save the user-confirmed output ranges for an adopted controller (the
 // "configured" flag + the pixel-range constraints the mapping wizard uses).
+// The guided "LED outputs" wizard's apply step: write the wizard's fields
+// (type / start / length / mA-per-LED) to one of the controller's outputs
+// via a full cfg round-trip on the device. URL-based on purpose — the adopt
+// flow uses it before the controller's row is persisted. Returns the fresh
+// output report (the device re-inits on a cfg save).
+export async function applyLEDOutput(data) {
+  const res = await fetch(`${BASE_URL}/led-controllers/apply-output`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
+  });
+  const json = await res.json().catch(() => null);
+  return { ...json, status: res.status };
+}
+
 export async function configureWLEDController(data) {
   const res = await fetch(`${BASE_URL}/led-controllers/configure`, {
     method: 'POST',
@@ -224,9 +239,19 @@ export async function listLEDMappings() {
 // The controller's declared LED outputs, live from the device. The server
 // falls back to the saved confirmed-outputs snapshot (source = "snapshot")
 // when the box is unreachable, and 502s when it is unreachable AND has no
-// snapshot.
+// snapshot. Includes the HTTP status (the settings panel's error line
+// builds from it).
 export async function getLEDControllerOutputs(controllerUUID) {
   const res = await fetch(`${BASE_URL}/led-controllers/outputs?controller_uuid=${encodeURIComponent(controllerUUID)}`);
+  const json = await res.json().catch(() => null);
+  return { ...json, status: res.status };
+}
+
+// The same endpoint's URL form (the setup wizard's pre-adopt path): the box
+// has no database row yet, so the read is live-only and 400s/502s when the
+// address is not a reachable WLED controller.
+export async function getLEDControllerOutputsByURL(lanUrl) {
+  const res = await fetch(`${BASE_URL}/led-controllers/outputs?url=${encodeURIComponent(lanUrl)}`);
   return res.json();
 }
 
@@ -284,8 +309,8 @@ export async function getWLEDLocateState() {
 }
 
 export async function startHeldHighlights(containerUUIDs, kind) {
-  // Light the given containers' LED strips with a held 2 Hz pulse.
-  // `kind` selects the persisted pulse colour (ticket 74): "suggestion" →
+  // Light the given containers' LED strips with a held 5 Hz pulse.
+  // `kind` selects the persisted pulse colour: "suggestion" →
   // colour_suggested_return (fit-suggestion candidates), "return" (or
   // omitted) → color_return (the pre-split default). The server replaces any
   // previously-held set and returns { lit } — the subset that actually has a
@@ -509,6 +534,22 @@ export async function destroyAndReset() {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
   });
+  return res.json();
+}
+
+// The staged flavour: starts the asynchronous per-database destroy (202) and
+// returns the started flag; progress is read via destroyStatus.
+export async function destroyAndResetStaged() {
+  const res = await fetch(`${BASE_URL}/settings/destroy`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ staged: true }),
+  });
+  return res.json();
+}
+
+export async function destroyStatus() {
+  const res = await fetch(`${BASE_URL}/settings/destroy/status`);
   return res.json();
 }
 
@@ -836,7 +877,7 @@ export async function deleteShelfPhoto(shelfUUID) {
   return res.json();
 }
 
-// Duplicate a shelf (item 44): one-click hardware copy — the next free
+// Duplicate a shelf: one-click hardware copy — the next free
 // letter, all containers (spans / state / adjustments), but NO books, NO
 // LED strip mappings, and NO reference photo. `status` is always included
 // so the caller can react to the 400/404/500s without a separate round trip.

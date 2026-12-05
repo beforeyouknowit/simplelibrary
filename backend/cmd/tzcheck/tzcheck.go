@@ -85,7 +85,7 @@ func loadFromZip(zipPath, zone string) (*time.Location, error) {
 	if err != nil {
 		return nil, fmt.Errorf("open %s: %w", zipPath, err)
 	}
-	defer f.Close()
+	defer f.Close() //nolint:errcheck
 
 	st, err := f.Stat()
 	if err != nil {
@@ -101,7 +101,7 @@ func loadFromZip(zipPath, zone string) (*time.Location, error) {
 			if err != nil {
 				return nil, fmt.Errorf("open %s in zip: %w", entry.Name, err)
 			}
-			defer rc.Close()
+			defer rc.Close() //nolint:errcheck
 			raw, err := io.ReadAll(rc)
 			if err != nil {
 				return nil, fmt.Errorf("read %s: %w", entry.Name, err)

@@ -187,6 +187,7 @@ func (s *SQLiteStore) createSchema(ctx context.Context, skipMigrations bool) err
 		pixel_start INTEGER NOT NULL DEFAULT 0,
 		pixel_end INTEGER NOT NULL DEFAULT 0,
 		output INTEGER NOT NULL DEFAULT 0,
+		wled_segment INTEGER NOT NULL DEFAULT -1,
 		position TEXT NOT NULL DEFAULT '',
 		layout TEXT NOT NULL DEFAULT 'horizontal-lefttoright',
 		order_index INTEGER NOT NULL DEFAULT 0,
@@ -371,6 +372,7 @@ var schemaMigrations = []schemaMigration{
 	{"led_mappings", "strip_length_mm", "ALTER TABLE led_mappings ADD COLUMN strip_length_mm REAL DEFAULT 0.0"},
 	{"led_mappings", "leds_per_m", "ALTER TABLE led_mappings ADD COLUMN leds_per_m REAL DEFAULT 0.0"},
 	{"led_mappings", "px_per_m", "ALTER TABLE led_mappings ADD COLUMN px_per_m REAL DEFAULT 0.0"},
+	{"led_mappings", "wled_segment", "ALTER TABLE led_mappings ADD COLUMN wled_segment INTEGER NOT NULL DEFAULT -1"},
 	{"wled_settings", "highlight_colour_suggested_return", "ALTER TABLE wled_settings ADD COLUMN highlight_colour_suggested_return TEXT DEFAULT '#00FF66'"},
 }
 
@@ -386,7 +388,7 @@ func (s *SQLiteStore) columnExists(ctx context.Context, table, column string) (b
 	if err != nil {
 		return false, fmt.Errorf("pragma table_info %s: %w", table, err)
 	}
-	defer rows.Close()
+	defer rows.Close() //nolint:errcheck
 
 	for rows.Next() {
 		var (
@@ -430,6 +432,7 @@ func (s *SQLiteStore) applyMigrations(ctx context.Context) error {
 
 // --- Library Config ---
 
+// GetLibraryConfig returns the library configuration.
 func (s *SQLiteStore) GetLibraryConfig(ctx context.Context) (*models.LibraryConfig, error) {
 	row := s.db.QueryRowContext(ctx, `
 		SELECT library_name, timezone, setup_complete, sort_by, database_type, fit_clearance_threshold_pct, overflow_removal_mode, checkin_auto_navigate, spine_display, updated_at
@@ -447,6 +450,7 @@ func (s *SQLiteStore) GetLibraryConfig(ctx context.Context) (*models.LibraryConf
 	return &lc, nil
 }
 
+// SaveLibraryConfig persists the library configuration.
 func (s *SQLiteStore) SaveLibraryConfig(ctx context.Context, config *models.LibraryConfig) error {
 	setupComplete := 0
 	if config.SetupComplete {
@@ -476,6 +480,7 @@ func (s *SQLiteStore) SaveLibraryConfig(ctx context.Context, config *models.Libr
 
 // --- WLED Settings ---
 
+// GetWLEDSettings returns the WLED lighting settings.
 func (s *SQLiteStore) GetWLEDSettings(ctx context.Context) (*models.WLEDSettings, error) {
 	row := s.db.QueryRowContext(ctx, `
 		SELECT id, global_brightness, highlight_color_locate, highlight_color_return,
@@ -497,6 +502,7 @@ func (s *SQLiteStore) GetWLEDSettings(ctx context.Context) (*models.WLEDSettings
 	return &ws, nil
 }
 
+// SaveWLEDSettings persists the WLED lighting settings.
 func (s *SQLiteStore) SaveWLEDSettings(ctx context.Context, settings *models.WLEDSettings) error {
 	_, err := s.db.ExecContext(ctx, `
 		INSERT INTO wled_settings (id, global_brightness, highlight_color_locate, highlight_color_return,
@@ -541,6 +547,7 @@ func tableMissingErr(err error) bool {
 	return err != nil && strings.Contains(err.Error(), "no such table")
 }
 
+// GetCouchDBConfig returns the CouchDB connection settings.
 func (s *SQLiteStore) GetCouchDBConfig(ctx context.Context) (*models.CouchDBConfig, error) {
 	var cc models.CouchDBConfig
 	err := s.db.QueryRowContext(ctx, `
@@ -559,6 +566,7 @@ func (s *SQLiteStore) GetCouchDBConfig(ctx context.Context) (*models.CouchDBConf
 	return &cc, nil
 }
 
+// SaveCouchDBConfig persists the CouchDB connection settings.
 func (s *SQLiteStore) SaveCouchDBConfig(ctx context.Context, config *models.CouchDBConfig) error {
 	// Ensure the table exists (a database from before this feature lacks it in a non-dev boot).
 	if _, err := s.db.ExecContext(ctx, couchdbConfigSchema); err != nil {
@@ -581,6 +589,7 @@ func (s *SQLiteStore) SaveCouchDBConfig(ctx context.Context, config *models.Couc
 
 // --- Books ---
 
+// CreateBook adds a book to the library.
 func (s *SQLiteStore) CreateBook(ctx context.Context, book *models.Book) error {
 	if book.BookUUID == "" {
 		book.BookUUID = uuid.New().String()
@@ -621,6 +630,7 @@ func (s *SQLiteStore) CreateBook(ctx context.Context, book *models.Book) error {
 	return err
 }
 
+// GetBookByUUID returns the book with the given UUID.
 func (s *SQLiteStore) GetBookByUUID(ctx context.Context, uuidStr string) (*models.Book, error) {
 	row := s.db.QueryRowContext(ctx, `
 		SELECT book_uuid, isbn13, asin, asin_store, title, authors, edition,
@@ -632,6 +642,7 @@ func (s *SQLiteStore) GetBookByUUID(ctx context.Context, uuidStr string) (*model
 	return scanBook(row)
 }
 
+// GetBookByISBN13 returns the book with the given ISBN-13.
 func (s *SQLiteStore) GetBookByISBN13(ctx context.Context, isbn13 string) (*models.Book, error) {
 	row := s.db.QueryRowContext(ctx, `
 		SELECT book_uuid, isbn13, asin, asin_store, title, authors, edition,
@@ -643,6 +654,7 @@ func (s *SQLiteStore) GetBookByISBN13(ctx context.Context, isbn13 string) (*mode
 	return scanBook(row)
 }
 
+// ListBooks returns the books matching the given filter.
 func (s *SQLiteStore) ListBooks(ctx context.Context, filter BookFilter) ([]models.Book, error) {
 	query := "SELECT book_uuid, isbn13, asin, asin_store, title, authors, edition, " +
 		"publisher, publisher_country, language, pages, release_year, spine_depth, spine_length, spine_width, " +
@@ -677,7 +689,7 @@ func (s *SQLiteStore) ListBooks(ctx context.Context, filter BookFilter) ([]model
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer rows.Close() //nolint:errcheck
 
 	var books []models.Book
 	for rows.Next() {
@@ -694,6 +706,7 @@ func (s *SQLiteStore) ListBooks(ctx context.Context, filter BookFilter) ([]model
 	return books, nil
 }
 
+// UpdateBook saves changes to a book.
 func (s *SQLiteStore) UpdateBook(ctx context.Context, book *models.Book) error {
 	isCheckedInInt := 0
 	if book.IsCheckedIn {
@@ -733,6 +746,7 @@ func (s *SQLiteStore) UpdateBook(ctx context.Context, book *models.Book) error {
 	return err
 }
 
+// DeleteBook removes the book with the given UUID.
 func (s *SQLiteStore) DeleteBook(ctx context.Context, uuidStr string) error {
 	_, err := s.db.ExecContext(ctx, "DELETE FROM books WHERE book_uuid = ?", uuidStr)
 	return err
@@ -781,6 +795,7 @@ func (s *SQLiteStore) UpdateBookFitOverride(ctx context.Context, bookUUID string
 	return nil
 }
 
+// SearchBooks returns the books matching the search query.
 func (s *SQLiteStore) SearchBooks(ctx context.Context, q SearchQuery) ([]models.Book, error) {
 	books, err := s.ListBooks(ctx, BookFilter{})
 	if err != nil {
@@ -799,6 +814,7 @@ func (s *SQLiteStore) SearchBooks(ctx context.Context, q SearchQuery) ([]models.
 
 // --- Shelves (furniture pieces with grid layout) ---
 
+// CreateShelf adds a shelf to the library.
 func (s *SQLiteStore) CreateShelf(ctx context.Context, shelf *models.Shelf) error {
 	if shelf.ShelfUUID == "" {
 		shelf.ShelfUUID = uuid.New().String()
@@ -829,6 +845,7 @@ func (s *SQLiteStore) CreateShelf(ctx context.Context, shelf *models.Shelf) erro
 	return err
 }
 
+// GetShelfByUUID returns the shelf with the given UUID.
 func (s *SQLiteStore) GetShelfByUUID(ctx context.Context, uuidStr string) (*models.Shelf, error) {
 	row := s.db.QueryRowContext(ctx, `
 		SELECT shelf_uuid, letter, description, width, height, depth, ignored,
@@ -841,6 +858,7 @@ func (s *SQLiteStore) GetShelfByUUID(ctx context.Context, uuidStr string) (*mode
 	return scanShelf(row)
 }
 
+// ListShelves returns all shelves.
 func (s *SQLiteStore) ListShelves(ctx context.Context) ([]models.Shelf, error) {
 	rows, err := s.db.QueryContext(ctx, `
 		SELECT shelf_uuid, letter, description, width, height, depth, ignored,
@@ -853,7 +871,7 @@ func (s *SQLiteStore) ListShelves(ctx context.Context) ([]models.Shelf, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer rows.Close() //nolint:errcheck
 
 	var shelves []models.Shelf
 	for rows.Next() {
@@ -866,6 +884,7 @@ func (s *SQLiteStore) ListShelves(ctx context.Context) ([]models.Shelf, error) {
 	return shelves, nil
 }
 
+// UpdateShelf saves changes to a shelf.
 func (s *SQLiteStore) UpdateShelf(ctx context.Context, shelf *models.Shelf) error {
 	ignored := 0
 	if shelf.Ignored {
@@ -889,12 +908,13 @@ func (s *SQLiteStore) UpdateShelf(ctx context.Context, shelf *models.Shelf) erro
 	return err
 }
 
+// DeleteShelfByUUID removes the shelf with the given UUID.
 func (s *SQLiteStore) DeleteShelfByUUID(ctx context.Context, uuidStr string) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return err
 	}
-	defer tx.Rollback()
+	defer tx.Rollback() //nolint:errcheck
 
 	// Delete all containers belonging to this shelf (and their LED mappings)
 	if _, err := tx.ExecContext(ctx, "DELETE FROM led_mappings WHERE belongs_to_container IN (SELECT container_uuid FROM containers WHERE belongs_to_shelf = ?)", uuidStr); err != nil {
@@ -911,6 +931,7 @@ func (s *SQLiteStore) DeleteShelfByUUID(ctx context.Context, uuidStr string) err
 
 // --- Containers (individual cells within a shelf grid) ---
 
+// CreateContainer adds a container.
 func (s *SQLiteStore) CreateContainer(ctx context.Context, container *models.Container) error {
 	if container.ContainerUUID == "" {
 		container.ContainerUUID = uuid.New().String()
@@ -936,6 +957,7 @@ func (s *SQLiteStore) CreateContainer(ctx context.Context, container *models.Con
 	return err
 }
 
+// GetContainerByUUID returns the container with the given UUID.
 func (s *SQLiteStore) GetContainerByUUID(ctx context.Context, uuidStr string) (*models.Container, error) {
 	row := s.db.QueryRowContext(ctx, `
 		SELECT container_uuid, belongs_to_shelf, grid_row, grid_column, display_label,
@@ -947,6 +969,7 @@ func (s *SQLiteStore) GetContainerByUUID(ctx context.Context, uuidStr string) (*
 	return scanContainer(row)
 }
 
+// ListContainers returns all containers.
 func (s *SQLiteStore) ListContainers(ctx context.Context) ([]models.Container, error) {
 	rows, err := s.db.QueryContext(ctx, `
 		SELECT container_uuid, belongs_to_shelf, grid_row, grid_column, display_label,
@@ -958,7 +981,7 @@ func (s *SQLiteStore) ListContainers(ctx context.Context) ([]models.Container, e
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer rows.Close() //nolint:errcheck
 
 	var containers []models.Container
 	for rows.Next() {
@@ -971,6 +994,7 @@ func (s *SQLiteStore) ListContainers(ctx context.Context) ([]models.Container, e
 	return containers, nil
 }
 
+// UpdateContainer saves changes to a container.
 func (s *SQLiteStore) UpdateContainer(ctx context.Context, container *models.Container) error {
 	ignored := 0
 	if container.Ignored {
@@ -1015,12 +1039,13 @@ func (s *SQLiteStore) UpdateShelfImage(ctx context.Context, shelfUUID string, im
 	return err
 }
 
+// DeleteContainerByUUID removes the container with the given UUID.
 func (s *SQLiteStore) DeleteContainerByUUID(ctx context.Context, uuidStr string) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return err
 	}
-	defer tx.Rollback()
+	defer tx.Rollback() //nolint:errcheck
 
 	// Delete LED mappings for this container first
 	if _, err := tx.ExecContext(ctx, "DELETE FROM led_mappings WHERE belongs_to_container = ?", uuidStr); err != nil {
@@ -1034,6 +1059,7 @@ func (s *SQLiteStore) DeleteContainerByUUID(ctx context.Context, uuidStr string)
 
 // --- LED Mappings (pixel ranges mapped to containers) ---
 
+// CreateLEDMapping adds an LED mapping.
 func (s *SQLiteStore) CreateLEDMapping(ctx context.Context, mapping *models.LEDMapping) error {
 	if mapping.MappingUUID == "" {
 		mapping.MappingUUID = uuid.New().String()
@@ -1041,21 +1067,22 @@ func (s *SQLiteStore) CreateLEDMapping(ctx context.Context, mapping *models.LEDM
 
 	_, err := s.db.ExecContext(ctx, `
 		INSERT INTO led_mappings (mapping_uuid, belongs_to_container, controller_uuid,
-			pixel_start, pixel_end, output, position, layout, order_index,
+			pixel_start, pixel_end, output, wled_segment, position, layout, order_index,
 			pixel_pitch_mm, strip_width_mm, strip_height_mm, strip_length_mm, mount_offset_x, mount_offset_y,
 			leds_per_m, px_per_m, created_at, updated_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
 	`, mapping.MappingUUID, mapping.BelongsToContainer, mapping.ControllerUUID,
-		mapping.PixelStart, mapping.PixelEnd, mapping.Output, mapping.Position, mapping.Layout, mapping.OrderIndex,
+		mapping.PixelStart, mapping.PixelEnd, mapping.Output, mapping.WLEDSegment, mapping.Position, mapping.Layout, mapping.OrderIndex,
 		mapping.PixelPitchMM, mapping.StripWidthMM, mapping.StripHeightMM, mapping.StripLengthMM,
 		mapping.MountOffsetX, mapping.MountOffsetY,
 		mapping.LedPerM, mapping.PxPerM)
 	return err
 }
 
+// GetLEDMappingByUUID returns the LED mapping with the given UUID.
 func (s *SQLiteStore) GetLEDMappingByUUID(ctx context.Context, uuidStr string) (*models.LEDMapping, error) {
 	row := s.db.QueryRowContext(ctx, `
-		SELECT mapping_uuid, belongs_to_container, controller_uuid, pixel_start, pixel_end, output,
+		SELECT mapping_uuid, belongs_to_container, controller_uuid, pixel_start, pixel_end, output, wled_segment,
 			position, layout, order_index, pixel_pitch_mm, strip_width_mm, strip_height_mm,
 			strip_length_mm, mount_offset_x, mount_offset_y, leds_per_m, px_per_m, created_at, updated_at
 		FROM led_mappings WHERE mapping_uuid = ?
@@ -1063,9 +1090,10 @@ func (s *SQLiteStore) GetLEDMappingByUUID(ctx context.Context, uuidStr string) (
 	return scanLEDMapping(row)
 }
 
+// ListLEDMappingsByContainer returns the LED mappings for a container.
 func (s *SQLiteStore) ListLEDMappingsByContainer(ctx context.Context, containerUUID string) ([]models.LEDMapping, error) {
 	rows, err := s.db.QueryContext(ctx, `
-		SELECT mapping_uuid, belongs_to_container, controller_uuid, pixel_start, pixel_end, output,
+		SELECT mapping_uuid, belongs_to_container, controller_uuid, pixel_start, pixel_end, output, wled_segment,
 			position, layout, order_index, pixel_pitch_mm, strip_width_mm, strip_height_mm,
 			strip_length_mm, mount_offset_x, mount_offset_y, leds_per_m, px_per_m, created_at, updated_at
 		FROM led_mappings WHERE belongs_to_container = ? ORDER BY order_index ASC
@@ -1073,7 +1101,7 @@ func (s *SQLiteStore) ListLEDMappingsByContainer(ctx context.Context, containerU
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer rows.Close() //nolint:errcheck
 
 	var mappings []models.LEDMapping
 	for rows.Next() {
@@ -1091,7 +1119,7 @@ func (s *SQLiteStore) ListLEDMappingsByContainer(ctx context.Context, containerU
 // fetch instead of one per container.
 func (s *SQLiteStore) ListLEDMappings(ctx context.Context) ([]models.LEDMapping, error) {
 	rows, err := s.db.QueryContext(ctx, `
-		SELECT mapping_uuid, belongs_to_container, controller_uuid, pixel_start, pixel_end, output,
+		SELECT mapping_uuid, belongs_to_container, controller_uuid, pixel_start, pixel_end, output, wled_segment,
 			position, layout, order_index, pixel_pitch_mm, strip_width_mm, strip_height_mm,
 			strip_length_mm, mount_offset_x, mount_offset_y, leds_per_m, px_per_m, created_at, updated_at
 		FROM led_mappings ORDER BY belongs_to_container ASC, order_index ASC
@@ -1099,7 +1127,7 @@ func (s *SQLiteStore) ListLEDMappings(ctx context.Context) ([]models.LEDMapping,
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer rows.Close() //nolint:errcheck
 
 	var mappings []models.LEDMapping
 	for rows.Next() {
@@ -1112,9 +1140,10 @@ func (s *SQLiteStore) ListLEDMappings(ctx context.Context) ([]models.LEDMapping,
 	return mappings, nil
 }
 
+// ListLEDMappingsByController returns the LED mappings for a controller.
 func (s *SQLiteStore) ListLEDMappingsByController(ctx context.Context, controllerUUID string) ([]models.LEDMapping, error) {
 	rows, err := s.db.QueryContext(ctx, `
-		SELECT mapping_uuid, belongs_to_container, controller_uuid, pixel_start, pixel_end, output,
+		SELECT mapping_uuid, belongs_to_container, controller_uuid, pixel_start, pixel_end, output, wled_segment,
 			position, layout, order_index, pixel_pitch_mm, strip_width_mm, strip_height_mm,
 			strip_length_mm, mount_offset_x, mount_offset_y, leds_per_m, px_per_m, created_at, updated_at
 		FROM led_mappings WHERE controller_uuid = ? ORDER BY belongs_to_container ASC, order_index ASC
@@ -1122,7 +1151,7 @@ func (s *SQLiteStore) ListLEDMappingsByController(ctx context.Context, controlle
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer rows.Close() //nolint:errcheck
 
 	var mappings []models.LEDMapping
 	for rows.Next() {
@@ -1135,26 +1164,29 @@ func (s *SQLiteStore) ListLEDMappingsByController(ctx context.Context, controlle
 	return mappings, nil
 }
 
+// UpdateLEDMapping saves changes to an LED mapping.
 func (s *SQLiteStore) UpdateLEDMapping(ctx context.Context, mapping *models.LEDMapping) error {
 	_, err := s.db.ExecContext(ctx, `
 		UPDATE led_mappings SET belongs_to_container = ?, controller_uuid = ?,
-			pixel_start = ?, pixel_end = ?, output = ?, position = ?, layout = ?, order_index = ?,
+			pixel_start = ?, pixel_end = ?, output = ?, wled_segment = ?, position = ?, layout = ?, order_index = ?,
 			pixel_pitch_mm = ?, strip_width_mm = ?, strip_height_mm = ?, strip_length_mm = ?,
 			mount_offset_x = ?, mount_offset_y = ?, leds_per_m = ?, px_per_m = ?,
 			updated_at = CURRENT_TIMESTAMP
 		WHERE mapping_uuid = ?
 	`, mapping.BelongsToContainer, mapping.ControllerUUID,
-		mapping.PixelStart, mapping.PixelEnd, mapping.Output, mapping.Position, mapping.Layout, mapping.OrderIndex,
+		mapping.PixelStart, mapping.PixelEnd, mapping.Output, mapping.WLEDSegment, mapping.Position, mapping.Layout, mapping.OrderIndex,
 		mapping.PixelPitchMM, mapping.StripWidthMM, mapping.StripHeightMM, mapping.StripLengthMM,
 		mapping.MountOffsetX, mapping.MountOffsetY, mapping.LedPerM, mapping.PxPerM, mapping.MappingUUID)
 	return err
 }
 
+// DeleteLEDMappingByUUID removes the LED mapping with the given UUID.
 func (s *SQLiteStore) DeleteLEDMappingByUUID(ctx context.Context, uuidStr string) error {
 	_, err := s.db.ExecContext(ctx, "DELETE FROM led_mappings WHERE mapping_uuid = ?", uuidStr)
 	return err
 }
 
+// DeleteLEDMappingsByController removes all LED mappings for a controller, returning the count.
 func (s *SQLiteStore) DeleteLEDMappingsByController(ctx context.Context, controllerUUID string) (int, error) {
 	res, err := s.db.ExecContext(ctx, "DELETE FROM led_mappings WHERE controller_uuid = ?", controllerUUID)
 	if err != nil {
@@ -1169,6 +1201,7 @@ func (s *SQLiteStore) DeleteLEDMappingsByController(ctx context.Context, control
 
 // --- LED Controllers (WLED devices on the network) ---
 
+// CreateLEDController adds an LED controller.
 func (s *SQLiteStore) CreateLEDController(ctx context.Context, ctrl *models.LEDController) error {
 	if ctrl.ControllerUUID == "" {
 		ctrl.ControllerUUID = uuid.New().String()
@@ -1193,6 +1226,7 @@ func (s *SQLiteStore) CreateLEDController(ctx context.Context, ctrl *models.LEDC
 	return err
 }
 
+// GetLEDControllerByUUID returns the LED controller with the given UUID.
 func (s *SQLiteStore) GetLEDControllerByUUID(ctx context.Context, uuidStr string) (*models.LEDController, error) {
 	row := s.db.QueryRowContext(ctx, `
 		SELECT controller_uuid, name, avahi_name, lan_url, controller_type, connection_type, connected,
@@ -1201,6 +1235,7 @@ func (s *SQLiteStore) GetLEDControllerByUUID(ctx context.Context, uuidStr string
 	return scanLEDController(row)
 }
 
+// ListLEDControllers returns all LED controllers.
 func (s *SQLiteStore) ListLEDControllers(ctx context.Context) ([]models.LEDController, error) {
 	rows, err := s.db.QueryContext(ctx, `
 		SELECT controller_uuid, name, avahi_name, lan_url, controller_type, connection_type, connected,
@@ -1209,7 +1244,7 @@ func (s *SQLiteStore) ListLEDControllers(ctx context.Context) ([]models.LEDContr
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer rows.Close() //nolint:errcheck
 
 	var controllers []models.LEDController
 	for rows.Next() {
@@ -1222,6 +1257,7 @@ func (s *SQLiteStore) ListLEDControllers(ctx context.Context) ([]models.LEDContr
 	return controllers, nil
 }
 
+// UpdateLEDController saves changes to an LED controller.
 func (s *SQLiteStore) UpdateLEDController(ctx context.Context, ctrl *models.LEDController) error {
 	connected := 0
 	if ctrl.Connected {
@@ -1239,6 +1275,7 @@ func (s *SQLiteStore) UpdateLEDController(ctx context.Context, ctrl *models.LEDC
 	return err
 }
 
+// DeleteLEDController removes the LED controller with the given UUID.
 func (s *SQLiteStore) DeleteLEDController(ctx context.Context, uuidStr string) error {
 	_, err := s.db.ExecContext(ctx, "DELETE FROM led_controllers WHERE controller_uuid = ?", uuidStr)
 	return err
@@ -1246,6 +1283,7 @@ func (s *SQLiteStore) DeleteLEDController(ctx context.Context, uuidStr string) e
 
 // --- Transactions ---
 
+// CreateTransaction records a book transaction.
 func (s *SQLiteStore) CreateTransaction(ctx context.Context, tx *models.BookTransaction) error {
 	if tx.TransactionUUID == "" {
 		tx.TransactionUUID = uuid.New().String()
@@ -1259,6 +1297,7 @@ func (s *SQLiteStore) CreateTransaction(ctx context.Context, tx *models.BookTran
 	return err
 }
 
+// GetTransactionsByBook returns the transactions for a book.
 func (s *SQLiteStore) GetTransactionsByBook(ctx context.Context, bookUUID string) ([]models.BookTransaction, error) {
 	rows, err := s.db.QueryContext(ctx, `
 		SELECT transaction_uuid, book_uuid, type, description, user, timezone, timestamp
@@ -1267,7 +1306,7 @@ func (s *SQLiteStore) GetTransactionsByBook(ctx context.Context, bookUUID string
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer rows.Close() //nolint:errcheck
 
 	var transactions []models.BookTransaction
 	for rows.Next() {
@@ -1282,6 +1321,7 @@ func (s *SQLiteStore) GetTransactionsByBook(ctx context.Context, bookUUID string
 
 // --- System Logs ---
 
+// CreateSystemLog records a system log entry.
 func (s *SQLiteStore) CreateSystemLog(ctx context.Context, logEntry *models.SystemLog) error {
 	if logEntry.LogUUID == "" {
 		logEntry.LogUUID = uuid.New().String()
@@ -1295,6 +1335,7 @@ func (s *SQLiteStore) CreateSystemLog(ctx context.Context, logEntry *models.Syst
 
 // --- Users ---
 
+// CreateUser adds a user.
 func (s *SQLiteStore) CreateUser(ctx context.Context, user *models.User) error {
 	if user.UserUUID == "" {
 		user.UserUUID = uuid.New().String()
@@ -1309,6 +1350,7 @@ func (s *SQLiteStore) CreateUser(ctx context.Context, user *models.User) error {
 	return err
 }
 
+// GetUserByUUID returns the user with the given UUID.
 func (s *SQLiteStore) GetUserByUUID(ctx context.Context, uuidStr string) (*models.User, error) {
 	row := s.db.QueryRowContext(ctx, `
 		SELECT user_uuid, username, email_address, first_name, last_name, password_hash,
@@ -1318,6 +1360,7 @@ func (s *SQLiteStore) GetUserByUUID(ctx context.Context, uuidStr string) (*model
 	return scanUser(row)
 }
 
+// GetUserByUsername returns the user with the given username.
 func (s *SQLiteStore) GetUserByUsername(ctx context.Context, username string) (*models.User, error) {
 	row := s.db.QueryRowContext(ctx, `
 		SELECT user_uuid, username, email_address, first_name, last_name, password_hash,
@@ -1327,6 +1370,7 @@ func (s *SQLiteStore) GetUserByUsername(ctx context.Context, username string) (*
 	return scanUser(row)
 }
 
+// ListUsers returns all users.
 func (s *SQLiteStore) ListUsers(ctx context.Context) ([]models.User, error) {
 	rows, err := s.db.QueryContext(ctx, `
 		SELECT user_uuid, username, email_address, first_name, last_name, password_hash,
@@ -1336,7 +1380,7 @@ func (s *SQLiteStore) ListUsers(ctx context.Context) ([]models.User, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer rows.Close() //nolint:errcheck
 
 	var users []models.User
 	for rows.Next() {
@@ -1349,6 +1393,7 @@ func (s *SQLiteStore) ListUsers(ctx context.Context) ([]models.User, error) {
 	return users, nil
 }
 
+// UpdateUser saves changes to a user.
 func (s *SQLiteStore) UpdateUser(ctx context.Context, user *models.User) error {
 	_, err := s.db.ExecContext(ctx, `
 		UPDATE users SET email_address = ?, first_name = ?, last_name = ?,
@@ -1360,6 +1405,7 @@ func (s *SQLiteStore) UpdateUser(ctx context.Context, user *models.User) error {
 	return err
 }
 
+// DeleteUserByUUID removes the user with the given UUID.
 func (s *SQLiteStore) DeleteUserByUUID(ctx context.Context, uuidStr string) error {
 	_, err := s.db.ExecContext(ctx, "DELETE FROM users WHERE user_uuid = ?", uuidStr)
 	return err
@@ -1367,6 +1413,7 @@ func (s *SQLiteStore) DeleteUserByUUID(ctx context.Context, uuidStr string) erro
 
 // --- Aggregate Stats ---
 
+// GetLibraryStats returns aggregate library statistics.
 func (s *SQLiteStore) GetLibraryStats(ctx context.Context) (*models.LibraryStats, error) {
 	stats := &models.LibraryStats{}
 
@@ -1547,7 +1594,7 @@ func scanLEDMappingRow(row scanner) (*models.LEDMapping, error) {
 
 	err := row.Scan(
 		&m.MappingUUID, &m.BelongsToContainer, &m.ControllerUUID,
-		&m.PixelStart, &m.PixelEnd, &m.Output, &m.Position, &m.Layout, &m.OrderIndex,
+		&m.PixelStart, &m.PixelEnd, &m.Output, &m.WLEDSegment, &m.Position, &m.Layout, &m.OrderIndex,
 		&m.PixelPitchMM, &m.StripWidthMM, &m.StripHeightMM, &m.StripLengthMM,
 		&m.MountOffsetX, &m.MountOffsetY, &m.LedPerM, &m.PxPerM,
 		&m.CreatedAt, &m.UpdatedAt,
@@ -1665,19 +1712,30 @@ func scanUserRow(row scanner) (*models.User, error) {
 	return &u, nil
 }
 
-// Destroy wipes all data and resets the database to its initial state.
-// For SQLite, this deletes the file and recreates it with a fresh schema.
+// DestroyStaged tears the SQLite database down by running the one-shot
+// Destroy (SQLite is a single local file, so there is nothing to stage),
+// reporting the single step up front; a nil report keeps the plain Destroy
+// behaviour. Destroy itself wipes all data, deleting the file and recreating
+// a fresh schema.
+func (s *SQLiteStore) DestroyStaged(ctx context.Context, report func(step int, total int, label string)) error {
+	if report != nil {
+		report(1, 1, "Wiping the database file")
+	}
+	return s.Destroy(ctx)
+}
+
+// Destroy tears the store down, deleting its data.
 func (s *SQLiteStore) Destroy(ctx context.Context) error {
 	// Close existing connection
-	s.db.Close()
+	_ = s.db.Close()
 
 	// Delete the SQLite file (and WAL/SHM files if they exist)
 	err := os.Remove(s.path)
 	if err != nil && !os.IsNotExist(err) {
 		return fmt.Errorf("sqlite destroy: failed to remove database file: %w", err)
 	}
-	os.Remove(s.path + "-wal")
-	os.Remove(s.path + "-shm")
+	_ = os.Remove(s.path + "-wal")
+	_ = os.Remove(s.path + "-shm")
 
 	// Open a fresh database connection
 	db, err := sql.Open("sqlite3", s.path+"?_journal_mode=WAL&_foreign_keys=on")

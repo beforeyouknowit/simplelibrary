@@ -71,7 +71,7 @@ describe('FitSuggestionPanel', () => {
   it('fires the held highlights for the revealed chips when visible', async () => {
     renderPanel({ suggestions: sugs });
     await waitFor(() =>
-      // The "suggestion" kind (ticket 74) selects the suggestion pulse colour.
+      // The "suggestion" kind selects the suggestion pulse colour.
       expect(startHeldHighlights).toHaveBeenCalledWith(['c1', 'c2', 'c3'], 'suggestion'),
     );
   });

@@ -1,9 +1,9 @@
 <script>
   import './ShelfTabs.css';
+  import { SvelteMap } from 'svelte/reactivity';
   // Deleting a shelf lives in the Edit Shelf sidebar (the docked panel), not
   // on the tabs — the tabs are selection/navigation only.
   import { isDemoShelf } from '../lib/shelf-tab-order.js';
-  import Icon from './icons/Icon.svelte';
 
   let {
     shelves = [],
@@ -189,7 +189,7 @@
       }
     }
 
-    const rects = new Map();
+    const rects = new SvelteMap();
     for (const el of row.querySelectorAll('.shelf-tab')) {
       const r = el.getBoundingClientRect();
       rects.set(el.dataset.shelfUuid ?? 'all', { left: r.left, top: r.top });
@@ -200,7 +200,7 @@
 
 </script>
 
-<div class="shelf-tabs" bind:this={rowEl} onpointermove={onRowPointerMove} onpointerup={onRowPointerUp}>
+<div class="shelf-tabs" role="presentation" bind:this={rowEl} onpointermove={onRowPointerMove} onpointerup={onRowPointerUp}>
   <!-- "All Shelves" (replaces the old canvas-toolbar button): the aggregate
        view, styled like a shelf tab — house icon in place of the letter, no
        delete, active while the canvas shows all shelves. Pinned, never

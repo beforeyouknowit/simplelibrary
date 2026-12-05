@@ -1,7 +1,7 @@
 <script>
   import './BookModal.css';
   import { onMount } from 'svelte';
-  import { searchOpenLibrary, createBook, updateBook, deleteBook, scanISBN, toggleBookMissing, locateContainer } from '../lib/api.js';
+  import { searchOpenLibrary, createBook, updateBook, deleteBook, scanISBN, toggleBookMissing, locateContainer, checkOutBook, checkInBook } from '../lib/api.js';
   import { addModalOpen } from '../lib/stores.js';
   import { trapFocus } from '../lib/focus-trap.js';
   import { cleanBarcode, convertISBN10to13, isValidISBN10, isValidISBN13 } from '../lib/barcode-scanner.js';
@@ -18,9 +18,6 @@
     open = $bindable(false),
     onSaved = () => {},
     onDelete = () => {},
-    // Retained for call-site compatibility; scans no longer navigate from here
-    // (known books show an in-modal alert instead — see processScanCode).
-    navigate = () => {},
     // Page-initiated scan request: { isbn: '978...', n: nonce }
     scanRequest = $bindable(null),
   } = $props();
@@ -97,6 +94,17 @@
   // Locate (edit-book only) — WLED flash of the book's last container.
   let locating = $state(false);
 
+  // Dev-only circulation (edit-book) — a manual check-in/out pair so the
+  // return, held-pulse and confirmation flows can be exercised without a
+  // barcode scanner (rendered in dev builds only; see BookActionButtons).
+  // `checkedIn` mirrors data.is_checked_in and is kept in sync by
+  // populateFromData (the server is the source of truth).
+  let checkedIn = $state(true);
+  let circulating = $state(false);
+  let circAction = $state(null); // 'in' | 'out' while a call is in flight
+  let circStatus = $state('');
+  let circStatusKind = $state(''); // 'ok' | 'err'
+
   // Fit-check (edit-book only): the "save with override" checkbox plus the 409
   // fit-failure modal flow ([Suggest] [Override] [Cancel] + suggestion chips).
   let forceFitOverride = $state(false);
@@ -135,6 +143,11 @@
     isbn10Mode = false;
     searchDone = true;
     isMissing = !!d.is_missing;
+    checkedIn = !!d.is_checked_in;
+    circulating = false;
+    circAction = null;
+    circStatus = '';
+    circStatusKind = '';
     forceFitOverride = !!d.fit_override;
     fitFailure = false;
     fitReasons = [];
@@ -600,6 +613,10 @@
       payload.book_uuid = data.book_uuid;
       payload.is_checked_in = data.is_checked_in;
       payload.is_missing = isMissing;
+      // The awaiting-shelving flag too: the backend's update overwrites the
+      // whole record, so omitting it would silently resolve the book out of
+      // the Inbox on any metadata save.
+      payload.needs_placement = data.needs_placement;
       // Only preserve last_location if the user didn't edit the location field
       // (buildPayload includes `location` label when edited; backend resolves it to UUID)
       if (!location.trim()) {
@@ -658,6 +675,47 @@
       error = `Failed to update missing status: ${err.message}`;
     } finally {
       togglingMissing = false;
+    }
+  }
+
+  // --- Dev-only circulation (edit-book) — manual check-in / check-out so the
+  // return, held-pulse and confirmation flows can be exercised without a
+  // barcode scanner. Mutates the book in place (data is the parent's object,
+  // so the table row picks the change up) and reports the outcome on the
+  // button pair's status line. ---
+  async function handleCirculate(action) {
+    if (!data?.book_uuid || circulating) return;
+    circulating = true;
+    circAction = action;
+    circStatus = '';
+    circStatusKind = '';
+    try {
+      const result = action === 'out'
+        ? await checkOutBook(data.book_uuid)
+        : await checkInBook(data.book_uuid, data.last_location || '');
+      if (result?.success && result.data) {
+        data.is_checked_in = !!result.data.is_checked_in;
+        if (result.data.needs_placement !== undefined) {
+          data.needs_placement = result.data.needs_placement;
+        }
+        checkedIn = data.is_checked_in;
+        circStatusKind = 'ok';
+        circStatus = action === 'out'
+          ? 'Checked out — the book is on loan. Committed — no need to Save.'
+          : 'Checked in — it is in the Inbox as "needs shelving". Committed — no need to Save.';
+      } else if (result?.status === 409) {
+        circStatusKind = 'err';
+        circStatus = 'Sorry, the book no longer fits its container (it may have been resized).';
+      } else {
+        circStatusKind = 'err';
+        circStatus = result?.error || 'Sorry, that did not work.';
+      }
+    } catch (err) {
+      circStatusKind = 'err';
+      circStatus = err?.message || 'Sorry, that did not work.';
+    } finally {
+      circulating = false;
+      circAction = null;
     }
   }
 
@@ -831,8 +889,8 @@
 </script>
 
 {#if isVisible}
-  <div class="modal-overlay modal-overlay--book-modal" onclick={closeModal}>
-    <div class="modal" role="dialog" aria-label={modalTitle} tabindex="-1" bind:this={modalEl} onclick={(e) => e.stopPropagation()}>
+  <div class="modal-overlay modal-overlay--book-modal" role="presentation" onclick={closeModal}>
+    <div class="modal" role="dialog" aria-label={modalTitle} tabindex="-1" bind:this={modalEl} onclick={(e) => e.stopPropagation()} onkeydown={(e) => { if (e.key === 'Escape') closeModal(); }}>
       <div class="modal-header modal-header--book-modal">
         <h2>{modalTitle}</h2>
         <button class="close-btn close-btn--book-modal" onclick={closeModal}>&times;</button>
@@ -911,9 +969,12 @@
             >
               <BookActionButtons
                 {mode} {data} {isMissing} {togglingMissing} {locating} {saving} {deletingBook}
+                {checkedIn} {circulating} {circAction} {circStatus} {circStatusKind}
                 onToggleMissing={toggleMissing}
                 onOpenDelete={() => (showDeleteConfirm = true)}
                 onLocate={handleLocate}
+                onCheckIn={() => handleCirculate('in')}
+                onCheckOut={() => handleCirculate('out')}
               />
             </CoverPanel>
 

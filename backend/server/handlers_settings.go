@@ -2,7 +2,10 @@
 package server
 
 import (
+	"context"
 	"encoding/json"
+	"errors"
+	"io"
 	"log"
 	"net/http"
 	"time"
@@ -302,14 +305,55 @@ func (s *HTTPServer) handleUpdateMDNSSettings(w http.ResponseWriter, r *http.Req
 	jsonResponse(w, 200, APIResponse{Success: true})
 }
 
+// destroyJob tracks a single in-flight staged database destroy. Only one may
+// run at a time (single-writer); progress polls read it via the status route.
+type destroyJob struct {
+	done      bool
+	step      int
+	stepCount int
+	label     string
+	err       error
+}
+
 // handleDestroyAndReset wipes all data and returns to the setup wizard.
+// A body of {"staged": true} starts an asynchronous staged destroy (202,
+// progress via GET /api/settings/destroy/status); the default remains the
+// synchronous one-shot.
 func (s *HTTPServer) handleDestroyAndReset(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost && r.Method != http.MethodDelete {
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
 
+	var body struct {
+		Staged bool `json:"staged"`
+	}
+	if r.Body != nil {
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil && !errors.Is(err, io.EOF) {
+			jsonResponse(w, 400, APIResponse{Success: false, Error: "invalid JSON"})
+			return
+		}
+	}
+
+	s.destroyJobMu.Lock()
+	running := s.destroyJob != nil && !s.destroyJob.done
+	s.destroyJobMu.Unlock()
+	if running {
+		jsonResponse(w, 409, APIResponse{Success: false, Error: "a staged destroy is already running"})
+		return
+	}
+
 	log.Println("WARNING: Destroy & Reset requested — all data will be permanently erased")
+
+	if body.Staged {
+		s.destroyJobMu.Lock()
+		job := &destroyJob{}
+		s.destroyJob = job
+		s.destroyJobMu.Unlock()
+		go s.runStagedDestroy(job)
+		jsonResponse(w, 202, APIResponse{Success: true, Data: map[string]bool{"started": true}})
+		return
+	}
 
 	// Wipe all database data and reinitialize with fresh schema
 	if err := s.store.Destroy(r.Context()); err != nil {
@@ -321,4 +365,59 @@ func (s *HTTPServer) handleDestroyAndReset(w http.ResponseWriter, r *http.Reques
 	log.Println("Database successfully destroyed and reinitialized")
 
 	jsonResponse(w, 200, APIResponse{Success: true})
+}
+
+// runStagedDestroy runs the staged destroy off the request context (the
+// request ends when the 202 is written; the job must outlive it), reporting
+// progress into the job record for status polls.
+func (s *HTTPServer) runStagedDestroy(job *destroyJob) {
+	err := s.store.DestroyStaged(context.Background(), func(step, total int, label string) {
+		s.destroyJobMu.Lock()
+		job.step = step
+		job.stepCount = total
+		job.label = label
+		s.destroyJobMu.Unlock()
+	})
+
+	s.destroyJobMu.Lock()
+	job.err = err
+	job.done = true
+	s.destroyJobMu.Unlock()
+	if err != nil {
+		log.Printf("Staged destroy failed: %v", err)
+	} else {
+		log.Println("Staged destroy completed — database reinitialized")
+	}
+}
+
+// handleDestroyStatus reports the progress of the in-flight staged destroy.
+// With no job started, everything is zero/false.
+func (s *HTTPServer) handleDestroyStatus(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	// Copy the fields under the lock; the destroy goroutine updates them
+	// concurrently.
+	s.destroyJobMu.Lock()
+	data := map[string]any{
+		"active":     false,
+		"done":       false,
+		"step":       0,
+		"step_count": 0,
+		"label":      "",
+	}
+	if job := s.destroyJob; job != nil {
+		data["active"] = !job.done
+		data["done"] = job.done
+		data["step"] = job.step
+		data["step_count"] = job.stepCount
+		data["label"] = job.label
+		if job.err != nil {
+			data["error"] = job.err.Error()
+		}
+	}
+	s.destroyJobMu.Unlock()
+	jsonResponse(w, 200, APIResponse{Success: true, Data: data})
 }

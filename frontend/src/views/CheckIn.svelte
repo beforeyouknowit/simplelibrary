@@ -2,6 +2,7 @@
   import './CheckIn.css';
   import MaskedIcon from '../components/icons/MaskedIcon.svelte';
   import { onMount, tick } from 'svelte';
+  import { SvelteSet } from 'svelte/reactivity';
   import { scanISBN, checkInBook, listContainers, getSettings } from '../lib/api.js';
   import BookModal from '../components/BookModal.svelte';
 
@@ -153,7 +154,7 @@
 
       isbnInput = '';
       queueBook(book);
-    } catch (err) {
+    } catch {
       inputError = 'Search failed. Please try again.';
       isbnInput = '';
       focusInput();
@@ -163,7 +164,7 @@
   // --- Multi-select (Books-page pattern) ---
   function toggleSelect(uuid) {
     if (selectedUUIDs.has(uuid)) {
-      const s = new Set(selectedUUIDs);
+      const s = new SvelteSet(selectedUUIDs);
       s.delete(uuid);
       selectedUUIDs = s;
     } else {
@@ -173,7 +174,7 @@
 
   function toggleMultiSelect() {
     multiSelect = !multiSelect;
-    if (!multiSelect) selectedUUIDs = new Set();
+    if (!multiSelect) selectedUUIDs = new SvelteSet();
   }
 
   function selectAll() {
@@ -181,13 +182,13 @@
   }
 
   function deselectAll() {
-    selectedUUIDs = new Set();
+    selectedUUIDs = new SvelteSet();
   }
 
   function removeFromQueue(book) {
     queuedBooks = queuedBooks.filter((b) => b.book_uuid !== book.book_uuid);
     if (selectedUUIDs.has(book.book_uuid)) {
-      const s = new Set(selectedUUIDs);
+      const s = new SvelteSet(selectedUUIDs);
       s.delete(book.book_uuid);
       selectedUUIDs = s;
     }
@@ -213,7 +214,7 @@
     let storeCount = 0;
     let attentionCount = 0;
     let errorCount = 0;
-    const processed = new Set();
+    const processed = new SvelteSet();
 
     for (const book of selected) {
       const home = book.last_location || '';

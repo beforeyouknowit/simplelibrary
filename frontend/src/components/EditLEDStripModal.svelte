@@ -8,7 +8,7 @@
   import { trapFocus } from '../lib/focus-trap.js';
   import { dockedStripOrigin, isEdgePosition, stripBodyMM, stripPitchMM } from '../lib/led-geometry.js';
   import {
-    r2, parseNum, numStr, fmtLength, estimateLength,
+    r2, parseNum, numStr, estimateLength,
     ORIENTATIONS, AXIS_ALIGNED, normaliseLayout, validLayouts, normaliseForPosition,
     EDGE_AXES, uiViewFor, offsetAnchorHint, validateForm,
   } from '../lib/edit-led-strip-form.js';
@@ -267,7 +267,7 @@
 </script>
 
 {#if open && mapping}
-  <div class="esm-overlay edit-led-strip-modal" onclick={onOverlayClick}>
+  <div class="esm-overlay edit-led-strip-modal" role="presentation" onclick={onOverlayClick}>
     <div class="esm-modal" bind:this={modalEl} role="dialog" aria-label="Edit LED strip" tabindex="-1" onkeydown={onKeydown}>
       <div class="modal-header modal-header--edit-ledstrip-modal">
         <h3>Edit LED Strip{controller?.name ? ` — ${controller.name}` : ''}</h3>

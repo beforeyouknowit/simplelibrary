@@ -516,7 +516,7 @@ func TestCouchDBStore_LEDControllerCRUD(t *testing.T) {
 	ctrl := &models.LEDController{
 		Name:           "wled-livingroom",
 		AvahiName:      "wled-livingroom.local",
-		LANURL:         "http://<DEV_CONTROLLER_IP>",
+		LANURL:         "http://192.0.2.100",
 		ControllerType: models.LEDControllerWLED,
 		ConnectionType: "websocket",
 		PixelCount:     300,
@@ -891,7 +891,7 @@ func TestCouchDBStore_CouchDBConfig(t *testing.T) {
 	}
 
 	if err := store.SaveCouchDBConfig(ctx, &models.CouchDBConfig{
-		Type: "couchdb", Host: "10.0.0.5", Port: 5985, User: "admin", Password: "secret",
+		Type: "couchdb", Host: "192.0.2.5", Port: 5985, User: "admin", Password: "secret",
 	}); err != nil {
 		t.Fatalf("SaveCouchDBConfig failed: %v", err)
 	}
@@ -905,7 +905,7 @@ func TestCouchDBStore_CouchDBConfig(t *testing.T) {
 	if got.ID != 1 {
 		t.Errorf("ID = %d, want 1 (singleton)", got.ID)
 	}
-	if got.Type != "couchdb" || got.Host != "10.0.0.5" || got.Port != 5985 ||
+	if got.Type != "couchdb" || got.Host != "192.0.2.5" || got.Port != 5985 ||
 		got.User != "admin" || got.Password != "secret" {
 		t.Errorf("round-trip mismatch: %+v", got)
 	}

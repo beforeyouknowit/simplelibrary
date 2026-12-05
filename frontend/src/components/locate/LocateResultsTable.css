@@ -96,6 +96,12 @@
   flex-shrink: 0;
 }
 
+.locate-page .edit-icon-inline {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}
+
 .locate-page .matched-badge {
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -173,7 +179,7 @@
   cursor: pointer;
 }
 
-.locate-page .locate-table tbody tr:hover td {
+.locate-page .locate-table tbody tr:hover {
   background: var(--color-bg-hover);
 }
 

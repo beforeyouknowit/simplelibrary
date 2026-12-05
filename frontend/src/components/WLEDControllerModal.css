@@ -122,7 +122,7 @@
 
 .wcm-output-row {
   display: grid;
-  grid-template-columns: minmax(120px, 1.2fr) 1.4fr auto auto;
+  grid-template-columns: minmax(120px, 1.2fr) 1.4fr auto auto auto;
   gap: 0.75rem;
   align-items: center;
   padding: 0.5rem 0.6rem;
@@ -131,16 +131,20 @@
   background: var(--color-bg-surface);
 }
 
-.wcm-output-check {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  cursor: pointer;
+.wcm-output-label {
   font-size: 0.9rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.wcm-output-check input {
-  accent-color: var(--color-primary, var(--color-success));
+.wcm-output-row--dimmed .wcm-output-label {
+  cursor: not-allowed;
+}
+
+.wcm-unset-tag {
+  background: var(--color-warning, #bf5000);
+  color: #fff;
 }
 
 .wcm-output-detail {
@@ -152,14 +156,10 @@
 }
 
 /* Non-addressable outputs (relays, PWM, virtual buses): the row still shows
-   the firmware-reported truth, but dimmed and inert — the user cannot tick
-   or identify something that cannot carry a mapping. */
+   the firmware-reported truth, but dimmed and inert — the user cannot
+   configure or confirm something that cannot carry a mapping. */
 .wcm-output-row--dimmed {
   opacity: 0.55;
-}
-
-.wcm-output-row--dimmed .wcm-output-check {
-  cursor: not-allowed;
 }
 
 .wcm-nonaddr-tag {
@@ -178,6 +178,61 @@
   color: var(--color-text-muted);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+/* The guided layout wizard: one panel under the output row it edits. */
+.wcm-wizard {
+  margin: 0.1rem 0.25rem 0.4rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--color-border-strong, var(--color-border));
+  border-radius: var(--radius-md, 8px);
+  background: var(--color-bg-elevated, var(--color-bg-surface));
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.wcm-wiz-hint {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--color-text-muted);
+  font-style: italic;
+}
+
+.wcm-wiz-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 0.5rem 0.75rem;
+}
+
+.wcm-wiz-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  font-size: 0.8rem;
+  color: var(--color-text-muted);
+}
+
+.wcm-wiz-field select,
+.wcm-wiz-field input {
+  font-size: 0.9rem;
+}
+
+.wcm-wiz-power {
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+.wcm-wiz-psu {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--color-warning, #bf5000);
+}
+
+.wcm-wiz-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
 }
 
 .wcm-identify,
@@ -311,6 +366,54 @@
   display: flex;
   justify-content: flex-end;
   gap: 0.75rem;
+}
+
+/* --- Save/adopt confirmation (stacked on top of the dialog) ---
+   Same shell as the abandon step, neutral chrome: it confirms a success
+   (or a soft warning), so it borrows the border treatment without the
+   danger colour. */
+
+.wcm-confirm-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgb(0 0 0 / 55%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+}
+
+.wcm-confirm {
+  position: relative;
+  background: var(--color-bg-elevated);
+  border: 1px solid var(--color-border-strong);
+  border-radius: 10px;
+  box-shadow: var(--shadow-lg, 0 12px 40px rgb(0 0 0 / 50%));
+  width: min(440px, calc(100% - 32px));
+  padding: 1.1rem 1.2rem;
+}
+
+.wcm-confirm h3 {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+  color: var(--color-text-heading);
+}
+
+.wcm-confirm p {
+  margin: 0.4rem 0;
+  font-size: 0.85rem;
+}
+
+.wcm-confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 0.5rem;
+}
+
+.wcm-confirm-close {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
 }
 
 /* Narrow screens: the output row stacks instead of squeezing. */

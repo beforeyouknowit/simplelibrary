@@ -129,7 +129,7 @@ describe('LocationSuggestionModal ("Store This Book" flow)', () => {
       const chips = [...container.querySelectorAll('.fsp-chip:not(.fsp-more)')];
       expect(chips).toHaveLength(5);
     });
-    // Re-fired with the full revealed set (the "suggestion" kind — ticket 74).
+    // Re-fired with the full revealed set (the "suggestion" kind).
     await waitFor(() =>
       expect(startHeldHighlights).toHaveBeenCalledWith(['c1', 'c2', 'c3', 'c4', 'c5'], 'suggestion'),
     );
@@ -306,7 +306,7 @@ describe('LocationSuggestionModal ("Store This Book" flow)', () => {
       expect(container.querySelector('.fsp')?.textContent).toContain('Too tall for C-3');
     });
     await waitFor(() => expect(container.querySelector('.fsp-chip:not(.fsp-more)')?.textContent).toContain('B-4'));
-    // The 409 re-arm lights the new candidate set (suggestion kind — ticket 74).
+    // The 409 re-arm lights the new candidate set (suggestion kind).
     await waitFor(() => expect(startHeldHighlights).toHaveBeenLastCalledWith(['c9'], 'suggestion'));
     expect(container.querySelector('.lsm-overlay')).not.toBeNull(); // still open
     expect(onSaved).not.toHaveBeenCalled();

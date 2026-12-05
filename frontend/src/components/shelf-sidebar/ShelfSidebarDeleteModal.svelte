@@ -64,6 +64,7 @@
       aria-label="Delete shelf confirmation"
       tabindex="-1"
       onclick={(e) => e.stopPropagation()}
+      onkeydown={(e) => { if (e.key === 'Escape') cancel(); }}
     >
       {#if deleteStage === 1}
         <h3>Delete shelf {shelf.letter || ''}</h3>

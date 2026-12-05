@@ -141,7 +141,7 @@
 
 {#if open && book}
   <div class="rcm-overlay return-confirmation-modal" role="presentation" onclick={handleCancel}>
-    <div class="rcm-dialog" role="dialog" aria-modal="true" aria-label="Confirm the book is back" onclick={(e) => e.stopPropagation()}>
+    <div class="rcm-dialog" role="dialog" aria-modal="true" aria-label="Confirm the book is back" tabindex="-1" onclick={(e) => e.stopPropagation()} onkeydown={(e) => { if (e.key === 'Escape') handleCancel(); }}>
       <div class="rcm-header">
         <h3>
           It's Back?

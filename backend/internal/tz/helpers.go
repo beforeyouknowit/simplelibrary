@@ -13,7 +13,7 @@ func readFromZip(zipPath, name string) ([]byte, bool) {
 	if err != nil {
 		return nil, false
 	}
-	defer f.Close()
+	defer f.Close() //nolint:errcheck
 	st, err := f.Stat()
 	if err != nil {
 		return nil, false
@@ -28,7 +28,7 @@ func readFromZip(zipPath, name string) ([]byte, bool) {
 			if err != nil {
 				return nil, false
 			}
-			defer rc.Close()
+			defer rc.Close() //nolint:errcheck
 			b, err := io.ReadAll(rc)
 			if err != nil {
 				return nil, false

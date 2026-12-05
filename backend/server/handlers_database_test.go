@@ -146,10 +146,10 @@ func TestVerifyDatabaseEndpoint(t *testing.T) {
 		{"leading-hyphen label", `{"host":"-bad","port":"5984","user":"admin","pass":"x"}`},
 		{"trailing-hyphen label", `{"host":"bad-","port":"5984","user":"admin","pass":"x"}`},
 		{"underscore label", `{"host":"bad_host","port":"5984","user":"admin","pass":"x"}`},
-		{"port zero", `{"host":"10.0.0.5","port":"0","user":"admin","pass":"x"}`},
-		{"port too big", `{"host":"10.0.0.5","port":"65536","user":"admin","pass":"x"}`},
-		{"port not a number", `{"host":"10.0.0.5","port":"abc","user":"admin","pass":"x"}`},
-		{"empty user", `{"host":"10.0.0.5","port":"5984","user":"","pass":"x"}`},
+		{"port zero", `{"host":"192.0.2.5","port":"0","user":"admin","pass":"x"}`},
+		{"port too big", `{"host":"192.0.2.5","port":"65536","user":"admin","pass":"x"}`},
+		{"port not a number", `{"host":"192.0.2.5","port":"abc","user":"admin","pass":"x"}`},
+		{"empty user", `{"host":"192.0.2.5","port":"5984","user":"","pass":"x"}`},
 	}
 	for _, tc := range cases {
 		status, _, errMsg = postDatabaseJSON(t, ts, "/api/database/verify", tc.body)
@@ -180,10 +180,80 @@ func TestVerifyDatabaseEndpoint(t *testing.T) {
 	}
 }
 
-// TestSaveDatabaseConfigEndpoint covers the wizard's one-shot save: the
-// couchdb row round-trips, a blank pass keeps the stored password, invalid
-// input is rejected, and the sqlite save is the switch-back (credentials
-// nulled).
+// fakeCouchDBWithConfig is a fakeCouchDB that also serves its config
+// database with a single document carrying the library name. It speaks the
+// driver's cookie-auth dialect: a POST /_session issues the AuthSession
+// cookie the kivik couchdb driver exchanges for DSN credentials (it never
+// sends HTTP basic auth for a URL-embedded user).
+func fakeCouchDBWithConfig(t *testing.T, wantUser, wantPass, libraryName string) *httptest.Server {
+	t.Helper()
+	const sessionCookie = "testsess123"
+	return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/_session" && r.Method == http.MethodPost {
+			w.Header().Set("Set-Cookie", "AuthSession="+sessionCookie+"; Path=/")
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write([]byte(`{"ok":true,"userCtx":{"name":"` + wantUser + `","roles":[]}}`))
+			return
+		}
+		if wantUser != "" {
+			authorised := false
+			if user, pass, ok := r.BasicAuth(); ok && user == wantUser && pass == wantPass {
+				authorised = true
+			}
+			if c, err := r.Cookie("AuthSession"); err == nil && c.Value == sessionCookie {
+				authorised = true
+			}
+			if !authorised {
+				w.WriteHeader(http.StatusUnauthorized)
+				_, _ = w.Write([]byte(`{"error":"unauthorized","reason":"credentials required"}`))
+				return
+			}
+		}
+		w.Header().Set("Content-Type", "application/json")
+		if strings.Contains(r.URL.Path, "/_all_docs") {
+			_, _ = fmt.Fprintf(w, `{"rows":[{"id":"config","key":"config","doc":{"library_name":%q}}]}`, libraryName)
+			return
+		}
+		_, _ = w.Write([]byte(`{"couchdb":"welcome","version":"3.3.2"}`))
+	}))
+}
+
+// TestVerifyDatabase_RemoteLibraryName: a successful probe surfaces the
+// remote's stored library name; a config DB without (or malformed with) a
+// document keeps the verify a success with an empty name.
+func TestVerifyDatabase_RemoteLibraryName(t *testing.T) {
+	fake := fakeCouchDBWithConfig(t, "admin", "secret", "Remote Library")
+	defer fake.Close()
+	host, port := fakeCouchDBAddr(t, fake)
+	ts, _ := newDatabaseStepServer(t)
+
+	status, data, errMsg := postDatabaseJSON(t, ts, "/api/database/verify",
+		`{"host":"`+host+`","port":"`+port+`","user":"admin","pass":"secret"}`)
+	if status != http.StatusOK || data["ok"] != true {
+		t.Fatalf("verify = %d ok=%v %q, want 200/true", status, data["ok"], errMsg)
+	}
+	if data["library_name"] != "Remote Library" {
+		t.Errorf("library_name = %v, want %q", data["library_name"], "Remote Library")
+	}
+
+	// The plain fake answers every path with the welcome body — no config
+	// document — so the name must come back empty, still a success.
+	empty := fakeCouchDB(t, "admin", "secret")
+	defer empty.Close()
+	eh, ep := fakeCouchDBAddr(t, empty)
+	status, data, _ = postDatabaseJSON(t, ts, "/api/database/verify",
+		`{"host":"`+eh+`","port":"`+ep+`","user":"admin","pass":"secret"}`)
+	if status != http.StatusOK || data["ok"] != true {
+		t.Fatalf("empty-config verify = %d ok=%v, want 200/true", status, data["ok"])
+	}
+	if data["library_name"] != "" {
+		t.Errorf("library_name = %v, want empty", data["library_name"])
+	}
+}
+
+// TestSaveDatabaseConfigEndpoint: the couchdb row round-trips, a blank pass
+// keeps the stored password, invalid input is rejected, and the sqlite save
+// is the switch-back (credentials nulled).
 func TestSaveDatabaseConfigEndpoint(t *testing.T) {
 	ts, store := newDatabaseStepServer(t)
 	ctx := context.Background()
@@ -193,7 +263,7 @@ func TestSaveDatabaseConfigEndpoint(t *testing.T) {
 	}
 
 	status, _, errMsg := postDatabaseJSON(t, ts, "/api/database/config",
-		`{"type":"couchdb","host":"10.0.0.5","port":"5984","user":"admin","pass":"secret"}`)
+		`{"type":"couchdb","host":"192.0.2.5","port":"5984","user":"admin","pass":"secret"}`)
 	if status != http.StatusOK || errMsg != "" {
 		t.Fatalf("save couchdb: status %d err=%q, want 200", status, errMsg)
 	}
@@ -201,19 +271,19 @@ func TestSaveDatabaseConfigEndpoint(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GetCouchDBConfig: %v", err)
 	}
-	if row == nil || row.Type != "couchdb" || row.Host != "10.0.0.5" ||
+	if row == nil || row.Type != "couchdb" || row.Host != "192.0.2.5" ||
 		row.Port != 5984 || row.User != "admin" || row.Password != "secret" {
 		t.Fatalf("row after save = %+v, want the full couchdb choice", row)
 	}
 
 	// A blank pass keeps the stored password.
 	status, _, _ = postDatabaseJSON(t, ts, "/api/database/config",
-		`{"type":"couchdb","host":"10.0.0.6","port":"5985","user":"admin","pass":""}`)
+		`{"type":"couchdb","host":"192.0.2.6","port":"5985","user":"admin","pass":""}`)
 	if status != http.StatusOK {
 		t.Fatalf("save with blank pass: status %d, want 200", status)
 	}
 	row, _ = store.GetCouchDBConfig(ctx)
-	if row.Host != "10.0.0.6" || row.Port != 5985 || row.Password != "secret" {
+	if row.Host != "192.0.2.6" || row.Port != 5985 || row.Password != "secret" {
 		t.Fatalf("row after blank-pass save = %+v, want updated host/port + kept password", row)
 	}
 
@@ -222,9 +292,9 @@ func TestSaveDatabaseConfigEndpoint(t *testing.T) {
 		name, body string
 	}{
 		{"bad host", `{"type":"couchdb","host":"-x","port":"5984","user":"admin","pass":"x"}`},
-		{"bad port", `{"type":"couchdb","host":"10.0.0.5","port":"99999","user":"admin","pass":"x"}`},
-		{"empty user", `{"type":"couchdb","host":"10.0.0.5","port":"5984","user":"","pass":"x"}`},
-		{"unknown type", `{"type":"postgres","host":"10.0.0.5","port":"5984","user":"admin","pass":"x"}`},
+		{"bad port", `{"type":"couchdb","host":"192.0.2.5","port":"99999","user":"admin","pass":"x"}`},
+		{"empty user", `{"type":"couchdb","host":"192.0.2.5","port":"5984","user":"","pass":"x"}`},
+		{"unknown type", `{"type":"postgres","host":"192.0.2.5","port":"5984","user":"admin","pass":"x"}`},
 	}
 	for _, tc := range cases {
 		status, _, errMsg = postDatabaseJSON(t, ts, "/api/database/config", tc.body)
@@ -232,7 +302,7 @@ func TestSaveDatabaseConfigEndpoint(t *testing.T) {
 			t.Errorf("%s: status %d err=%q, want 400 with a reason", tc.name, status, errMsg)
 		}
 	}
-	if row, _ = store.GetCouchDBConfig(ctx); row.Host != "10.0.0.6" {
+	if row, _ = store.GetCouchDBConfig(ctx); row.Host != "192.0.2.6" {
 		t.Errorf("rejected saves must not modify the row: %+v", row)
 	}
 

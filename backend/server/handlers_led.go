@@ -237,7 +237,7 @@ func hostFromControllerURL(raw string) string {
 //
 // b.Type == 0 (a pre-type-recording snapshot) is treated as "unchanged":
 // there is no baseline to contradict, so the saved ratio stands.
-func joinOutputRatios(ctrl *models.LEDController, info *wled.WLEDOutputsInfo) {
+func joinOutputRatios(ctrl *models.LEDController, info *wled.OutputsInfo) {
 	byIndex := make(map[int]models.WLEDOutputBinding, len(ctrl.ConfirmedOutputs))
 	for _, b := range ctrl.ConfirmedOutputs {
 		byIndex[b.Index] = b
@@ -259,13 +259,16 @@ func joinOutputRatios(ctrl *models.LEDController, info *wled.WLEDOutputsInfo) {
 }
 
 // handleLEDControllerOutputs handles GET
-// /api/led-controllers/outputs?controller_uuid=… — the controller's LED
-// outputs for the mapping wizard. It prefers a LIVE read of the device (both
-// firmware eras); when the box is unreachable it falls back to the
-// confirmed-output snapshot taken at configuration time. Either way the
-// client gets one uniform {outputs, source} shape (source = "live" or
-// "snapshot"), so the wizard's output tiles + pixel-range space are identical
-// in both cases. Nothing is written to the device.
+// /api/led-controllers/outputs?controller_uuid=… OR ?url=… — the
+// controller's LED outputs for the mapping wizard. The UUID form prefers a
+// LIVE read of the device (both firmware eras); when the box is unreachable
+// it falls back to the confirmed-output snapshot taken at configuration
+// time. The URL form (the setup wizard's pre-adopt path, where no database
+// row exists yet) is live-only: it probes the address for WLED identity,
+// reads the device, and 400s/502s when the box is not a WLED or is
+// unreachable. Either way the client gets one uniform {outputs, source}
+// shape (source = "live" or "snapshot"), so the output tiles + pixel-range
+// space are identical in both cases. Nothing is written to the device.
 func (s *HTTPServer) handleLEDControllerOutputs(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {
 		jsonResponse(w, 405, APIResponse{Success: false, Error: "method not allowed"})
@@ -273,8 +276,42 @@ func (s *HTTPServer) handleLEDControllerOutputs(w http.ResponseWriter, r *http.R
 	}
 
 	controllerUUID := r.URL.Query().Get("controller_uuid")
+	rawURL := r.URL.Query().Get("url")
+	if controllerUUID == "" && rawURL == "" {
+		jsonResponse(w, 400, APIResponse{Success: false, Error: "controller_uuid or url query parameter is required"})
+		return
+	}
+
+	// The pre-adopt path: the controller is not in the database, so there is
+	// no snapshot to fall back on — the read is live-only. The probe mirrors
+	// the inspect endpoint's identity check (a dead box fails the probe and
+	// 400s, matching inspect semantics).
 	if controllerUUID == "" {
-		jsonResponse(w, 400, APIResponse{Success: false, Error: "controller_uuid query parameter is required"})
+		lanURL := normalizeControllerURL(rawURL)
+		if lanURL == "" {
+			jsonResponse(w, 400, APIResponse{Success: false, Error: "url must be a valid http:// or https:// controller address"})
+			return
+		}
+		if !simplelibmdns.ProbeWLEDURL(deviceProbeClient, lanURL).Valid() {
+			jsonResponse(w, 400, APIResponse{
+				Success: false,
+				Error:   "that address does not look like a WLED controller (GET /json reported no WLED identity) — check that it is powered on and on the same network",
+			})
+			return
+		}
+		info, err := wled.FetchOutputsInfo(r.Context(), deviceProbeClient, lanURL)
+		if err != nil {
+			jsonResponse(w, 502, APIResponse{
+				Success: false,
+				Error:   fmt.Sprintf("cannot read the controller's configuration at %s: %v", lanURL, err),
+			})
+			return
+		}
+		jsonResponse(w, 200, APIResponse{Success: true, Data: map[string]any{
+			"outputs": info,
+			"types":   wled.LEDTypeCatalog(info.OutputsModel),
+			"source":  "live",
+		}})
 		return
 	}
 
@@ -293,6 +330,7 @@ func (s *HTTPServer) handleLEDControllerOutputs(w http.ResponseWriter, r *http.R
 		joinOutputRatios(ctrl, info)
 		jsonResponse(w, 200, APIResponse{Success: true, Data: map[string]any{
 			"outputs": info,
+			"types":   wled.LEDTypeCatalog(info.OutputsModel),
 			"source":  "live",
 		}})
 		return
@@ -304,9 +342,9 @@ func (s *HTTPServer) handleLEDControllerOutputs(w http.ResponseWriter, r *http.R
 	// Type names + addressable classification are re-derived era-aware on
 	// the server (the snapshot records the era); nothing is guessed client-side.
 	if len(ctrl.ConfirmedOutputs) > 0 {
-		snap := &wled.WLEDOutputsInfo{Outputs: []wled.WLEDOutput{}}
+		snap := &wled.OutputsInfo{Outputs: []wled.Output{}}
 		for _, b := range ctrl.ConfirmedOutputs {
-			snap.Outputs = append(snap.Outputs, wled.WLEDOutput{
+			snap.Outputs = append(snap.Outputs, wled.Output{
 				Index:       b.Index,
 				Label:       b.Label,
 				Type:        b.Type,
@@ -319,8 +357,12 @@ func (s *HTTPServer) handleLEDControllerOutputs(w http.ResponseWriter, r *http.R
 			})
 		}
 		snap.Name = ctrl.Name
+		if snap.OutputsModel == "" && len(snap.Outputs) > 0 {
+			snap.OutputsModel = snap.Outputs[0].Era
+		}
 		jsonResponse(w, 200, APIResponse{Success: true, Data: map[string]any{
 			"outputs": snap,
+			"types":   wled.LEDTypeCatalog(snap.OutputsModel),
 			"source":  "snapshot",
 		}})
 		return
@@ -330,6 +372,90 @@ func (s *HTTPServer) handleLEDControllerOutputs(w http.ResponseWriter, r *http.R
 		Success: false,
 		Error:   fmt.Sprintf("cannot reach the controller at %s: %v — check that it is powered on and on the same network", ctrl.LANURL, err),
 	})
+}
+
+// handleApplyLEDOutput handles POST /api/led-controllers/apply-output — the
+// guided "LED outputs" wizard's apply step: it writes the wizard's fields
+// (type / start / length / mA-per-LED) to ONE of the controller's outputs
+// via a full cfg round-trip, and returns a fresh output report.
+//
+// The request takes a URL rather than a controller UUID on purpose: in the
+// adopt modal the user adopts an output's layout before the controller's row
+// is persisted, and the modal already holds the URL. The addressable/type
+// guards live here so no other caller can write a nonsense layout.
+func (s *HTTPServer) handleApplyLEDOutput(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		jsonResponse(w, 405, APIResponse{Success: false, Error: "method not allowed"})
+		return
+	}
+
+	var req struct {
+		URL         string `json:"url"`
+		OutputIndex int    `json:"output_index"`
+		Type        int    `json:"type"`
+		Start       int    `json:"start"`
+		Length      int    `json:"length"`
+		MAPerLed    int    `json:"ma_per_led"` // 0 = leave the limiter as-is
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		jsonResponse(w, 400, APIResponse{Success: false, Error: "invalid JSON"})
+		return
+	}
+
+	lanURL := normalizeControllerURL(req.URL)
+	if lanURL == "" {
+		jsonResponse(w, 400, APIResponse{Success: false, Error: "url must be a valid http:// or https:// controller address"})
+		return
+	}
+	if req.Length < 1 {
+		jsonResponse(w, 400, APIResponse{Success: false, Error: "length must be at least 1 pixel"})
+		return
+	}
+	if req.Start < 0 {
+		jsonResponse(w, 400, APIResponse{Success: false, Error: "start must be 0 or greater"})
+		return
+	}
+	// A typo guard: the cfg write extends the pixel buffer to fit the span,
+	// so an implausibly long strip ("100000") would over-allocate the
+	// firmware's RAM and brick the box. Real product strips top out far
+	// below this.
+	if req.Start+req.Length > 10000 {
+		jsonResponse(w, 400, APIResponse{Success: false, Error: fmt.Sprintf("a strip of %d pixels is implausibly long — please re-check the length from the strip's packaging", req.Start+req.Length)})
+		return
+	}
+
+	info, err := wled.FetchOutputsInfo(r.Context(), deviceProbeClient, lanURL)
+	if err != nil {
+		jsonResponse(w, 502, APIResponse{Success: false, Error: fmt.Sprintf("cannot reach the controller at %s: %v", lanURL, err)})
+		return
+	}
+	out, ok := info.DeclaredOutput(req.OutputIndex)
+	if !ok {
+		jsonResponse(w, 404, APIResponse{Success: false, Error: fmt.Sprintf("output %d is not declared on this controller (it declares %d output(s))", req.OutputIndex, len(info.Outputs))})
+		return
+	}
+	if !out.Addressable {
+		jsonResponse(w, 400, APIResponse{Success: false, Error: fmt.Sprintf("output %d (%s) is a non-addressable output — only data outputs can be configured", req.OutputIndex, out.TypeName)})
+		return
+	}
+	if !wled.IsAddressableType(req.Type, info.OutputsModel) {
+		jsonResponse(w, 400, APIResponse{Success: false, Error: fmt.Sprintf("LED type %d is not an addressable type on this firmware build", req.Type)})
+		return
+	}
+
+	newInfo, err := wled.ApplyOutputConfig(r.Context(), deviceProbeClient, lanURL, req.OutputIndex, wled.ApplyOutputFields{
+		Type: req.Type, Start: req.Start, Length: req.Length, MAPerLed: req.MAPerLed,
+	})
+	if err != nil {
+		jsonResponse(w, 502, APIResponse{Success: false, Error: err.Error()})
+		return
+	}
+
+	log.Printf("WLED output %d of %s reconfigured: type=%d start=%d len=%d ma=%d", req.OutputIndex, lanURL, req.Type, req.Start, req.Length, req.MAPerLed)
+	jsonResponse(w, 200, APIResponse{Success: true, Data: map[string]any{
+		"outputs": newInfo,
+		"source":  "live",
+	}})
 }
 
 // handleConfigureLEDController handles POST /api/led-controllers/configure —
@@ -473,7 +599,7 @@ func (s *HTTPServer) handleSaveOutputRatio(w http.ResponseWriter, r *http.Reques
 // configured). Out-of-range or unknown indices are rejected rather than
 // silently clamped: a mis-confirmed range would light the wrong pixels of
 // the wrong strip, which is worse than no light.
-func applyConfirmedOutputs(ctrl *models.LEDController, confirmed []models.WLEDOutputBinding, info *wled.WLEDOutputsInfo) error {
+func applyConfirmedOutputs(ctrl *models.LEDController, confirmed []models.WLEDOutputBinding, info *wled.OutputsInfo) error {
 	oldBindingByIndex := make(map[int]models.WLEDOutputBinding, len(ctrl.ConfirmedOutputs))
 	for _, b := range ctrl.ConfirmedOutputs {
 		oldBindingByIndex[b.Index] = b
@@ -544,7 +670,7 @@ type wledOutputChange struct {
 // output that vanished entirely is the extreme case: everything on it
 // resets). Baselines that were never recorded (0) are skipped — there is
 // nothing to compare against, and guessing would scare the user for nothing.
-func (s *HTTPServer) diffWLEDOutputs(ctx context.Context, ctrl *models.LEDController, info *wled.WLEDOutputsInfo) []wledOutputChange {
+func (s *HTTPServer) diffWLEDOutputs(ctx context.Context, ctrl *models.LEDController, info *wled.OutputsInfo) []wledOutputChange {
 	if !ctrl.Configured || len(ctrl.ConfirmedOutputs) == 0 {
 		return nil
 	}
@@ -621,7 +747,7 @@ func mappingDrift(binding models.WLEDOutputBinding, mappings []models.LEDMapping
 // output's NEW pixel range (an equal-or-longer strip) and deleted when it no
 // longer does (the strip shrank, or the output vanished) — the containers
 // then simply show as unmapped, ready for the wizard.
-func (s *HTTPServer) reconcileDriftedMappings(ctx context.Context, controllerUUID string, oldBindings []models.WLEDOutputBinding, info *wled.WLEDOutputsInfo) (int, error) {
+func (s *HTTPServer) reconcileDriftedMappings(ctx context.Context, controllerUUID string, oldBindings []models.WLEDOutputBinding, info *wled.OutputsInfo) (int, error) {
 	if len(oldBindings) == 0 {
 		return 0, nil
 	}
@@ -761,6 +887,10 @@ func (s *HTTPServer) handleInspectLEDController(w http.ResponseWriter, r *http.R
 	data := map[string]any{
 		"probe":   map[string]string{"name": probe.Name, "version": probe.Version},
 		"outputs": info,
+		// The guided wizard's type dropdown, era-matched to this box: the
+		// same catalog the outputs endpoint serves, so the modal stays a
+		// single-poll data source.
+		"types": wled.LEDTypeCatalog(info.OutputsModel),
 	}
 
 	// The modal passes the controller's UUID when it already exists in the
@@ -896,15 +1026,17 @@ func (s *HTTPServer) handleAdoptLEDController(w http.ResponseWriter, r *http.Req
 		} else {
 			data["configured"] = true
 		}
-		// Best-effort persist when the chain never wrote the row (a manager
-		// owns the in-memory client but nothing created the row yet): the row
-		// must carry the captured effect table. A missing row here is not a
-		// configure failure — the adoption response stands as the chain built
-		// it; the table simply waits for the next refresh.
-		if _, err := s.store.GetLEDControllerByUUID(r.Context(), ctrl.ControllerUUID); err != nil {
-			if err := s.store.CreateLEDController(r.Context(), ctrl); err != nil {
-				log.Printf("WLED effect-table persist for %s: %v (a later refresh will capture it)", ctrl.Name, err)
-			}
+	}
+
+	// The row must survive a server restart in EVERY adoption path, not just
+	// the confirmed-outputs one: when the manager owns the in-memory client
+	// and no outputs were confirmed, nothing above created the row, and a
+	// restart would silently lose the adoption (gap noted 2026-11-30; the
+	// effect-table capture rides along in the same row). When the
+	// no-manager branch ran, the row already exists and this is a no-op.
+	if _, err := s.store.GetLEDControllerByUUID(r.Context(), ctrl.ControllerUUID); err != nil {
+		if err := s.store.CreateLEDController(r.Context(), ctrl); err != nil {
+			log.Printf("WLED controller persist for %s: %v (the adoption stands; the row waits for the next save)", ctrl.Name, err)
 		}
 	}
 
@@ -1420,6 +1552,10 @@ func (s *HTTPServer) handleSaveLEDMapping(w http.ResponseWriter, r *http.Request
 		s.wled.PlayConfirmationAnimation(req.ContainerUUID)
 	}
 
+	// Idempotent re-apply: the device's segment set now includes the new
+	// mapping (fire-and-forget — the save does not wait on the device).
+	s.reprovisionAfterMappingChange(req.ControllerUUID)
+
 	log.Printf("LED mapping saved: container=%s, controller=%s, pixels=%d-%d, position=%s",
 		req.ContainerUUID, req.ControllerUUID, req.PixelStart, req.PixelEnd, req.Position)
 
@@ -1528,6 +1664,9 @@ func (s *HTTPServer) handleUpdateLEDMapping(w http.ResponseWriter, r *http.Reque
 		req.MappingUUID, existing.PixelStart, existing.PixelEnd, existing.Position, existing.Layout,
 		int(existing.MountOffsetX), int(existing.MountOffsetY))
 
+	// Idempotent re-apply: the device's segment span now matches the edit.
+	s.reprovisionAfterMappingChange(existing.ControllerUUID)
+
 	jsonResponse(w, 200, APIResponse{Success: true, Data: existing})
 }
 
@@ -1569,6 +1708,10 @@ func (s *HTTPServer) handleDeleteLEDMapping(w http.ResponseWriter, r *http.Reque
 
 	log.Printf("LED mapping deleted: %s (container %s, controller %s)",
 		uuid, existing.BelongsToContainer, existing.ControllerUUID)
+
+	// Idempotent re-apply: the device's segment set sheds the deleted mapping.
+	s.reprovisionAfterMappingChange(existing.ControllerUUID)
+
 	jsonResponse(w, 200, APIResponse{Success: true, Data: existing})
 }
 
@@ -1587,16 +1730,12 @@ func (s *HTTPServer) handleStopAllAnimations(w http.ResponseWriter, r *http.Requ
 		return
 	}
 
-	if req.ControllerUUID == "" {
-		jsonResponse(w, 400, APIResponse{Success: false, Error: "controller_uuid is required"})
-		return
-	}
-
 	if s.wled == nil {
 		jsonResponse(w, 500, APIResponse{Success: false, Error: "WLED manager not available"})
 		return
 	}
 
+	// An empty controller_uuid targets every registered controller.
 	s.wled.StopAllAnimations(req.ControllerUUID)
 
 	jsonResponse(w, 200, APIResponse{Success: true})
@@ -1691,7 +1830,7 @@ func (s *HTTPServer) handleScanWLEDNetwork(w http.ResponseWriter, r *http.Reques
 // rather than running a timed wave that expires while they decide. It
 // replaces any previously-held highlights.
 //
-// The pulse colour comes from the request's kind (ticket 74): "suggestion" →
+// The pulse colour comes from the request's kind: "suggestion" →
 // the persisted colour_suggested_return; anything else (absent/unknown, the
 // pre-split clients) → the persisted color_return.
 //
@@ -1775,4 +1914,134 @@ func (s *HTTPServer) handleReleaseHeldHighlights(w http.ResponseWriter, r *http.
 	}
 
 	jsonResponse(w, 200, APIResponse{Success: true, Data: map[string]any{"released": released}})
+}
+
+// handleReprovisionLEDController handles POST /api/led-controllers/re-provision —
+// the adopted row's [Re-provision]: makes the device's layout track
+// SL's model. The engine (wled.Provision) supersedes the cfg's segment array
+// with one segment per mapping on the data outputs, sizes the pixel buffer,
+// and drives the box to the neutral resting state. The applied plan is
+// persisted onto the mapping rows (the stable segment ids the drift
+// detection later compares against the next cfg read).
+func (s *HTTPServer) handleReprovisionLEDController(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		jsonResponse(w, 405, APIResponse{Success: false, Error: "method not allowed"})
+		return
+	}
+
+	var req struct {
+		ControllerUUID string `json:"controller_uuid"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		jsonResponse(w, 400, APIResponse{Success: false, Error: "invalid JSON"})
+		return
+	}
+	if req.ControllerUUID == "" {
+		jsonResponse(w, 400, APIResponse{Success: false, Error: "controller_uuid is required"})
+		return
+	}
+
+	ctrl, err := s.store.GetLEDControllerByUUID(r.Context(), req.ControllerUUID)
+	if err != nil {
+		jsonResponse(w, 404, APIResponse{Success: false, Error: "controller not found"})
+		return
+	}
+	if ctrl.LANURL == "" {
+		jsonResponse(w, 400, APIResponse{Success: false, Error: "controller has no LAN URL"})
+		return
+	}
+
+	plan, warning, err := s.reprovisionController(r.Context(), req.ControllerUUID)
+	if err != nil {
+		jsonResponse(w, 502, APIResponse{
+			Success: false,
+			Error:   fmt.Sprintf("could not provision the controller at %s: %v", ctrl.LANURL, err),
+		})
+		return
+	}
+
+	data := map[string]any{"plan": plan}
+	if warning != "" {
+		data["warning"] = warning
+	}
+	jsonResponse(w, 200, APIResponse{Success: true, Data: data})
+}
+
+// reprovisionController is the shared seam of the re-provision flow: it runs
+// the provisioning engine for one controller (one segment per mapping on the
+// data outputs, buffer sized, neutral resting state) and persists the applied
+// plan onto the mapping rows. The returned warning is non-fatal (the layout
+// was saved; only the resting-state write failed); err is a hard failure
+// (nothing was written).
+func (s *HTTPServer) reprovisionController(ctx context.Context, controllerUUID string) (*wled.ProvisionPlan, string, error) {
+	mappings, err := s.store.ListLEDMappingsByController(ctx, controllerUUID)
+	if err != nil {
+		return nil, "", fmt.Errorf("could not read the controller's mappings: %w", err)
+	}
+
+	ctrl, err := s.store.GetLEDControllerByUUID(ctx, controllerUUID)
+	if err != nil || ctrl.LANURL == "" {
+		return nil, "", fmt.Errorf("controller has no LAN URL")
+	}
+
+	// Segment names come from the containers' display labels ("C-2"), so the
+	// segments are recognisable if the user ever opens the WLED UI.
+	names := map[string]string{}
+	if containers, err := s.store.ListContainers(ctx); err == nil {
+		for i := range containers {
+			if containers[i].DisplayLabel != "" {
+				names[containers[i].ContainerUUID] = containers[i].DisplayLabel
+			}
+		}
+	}
+
+	plan, err := wled.Provision(ctx, deviceProbeClient, ctrl.LANURL, mappings, names)
+	if err != nil && plan == nil {
+		return nil, "", fmt.Errorf("provisioning %s failed: %w", ctrl.LANURL, err)
+	}
+
+	// Persist the applied plan: the stable segment id on each mapping row
+	// (the drift baseline). Skipped mappings keep their previous id.
+	for i := range mappings {
+		m := mappings[i]
+		for _, seg := range plan.Segments {
+			if seg.Mapping == m.MappingUUID {
+				m.WLEDSegment = seg.ID
+				break
+			}
+		}
+		if m.WLEDSegment >= 0 {
+			if err := s.store.UpdateLEDMapping(ctx, &m); err != nil {
+				log.Printf("re-provision: persisting the segment id for mapping %s failed: %v", m.MappingUUID, err)
+			}
+		}
+	}
+
+	if err != nil {
+		// The layout IS saved when only the resting-state write failed.
+		return plan, err.Error(), nil
+	}
+	return plan, "", nil
+}
+
+// reprovisionAfterMappingChange is the idempotent re-apply hook: after any
+// mapping mutation the controller's layout is re-provisioned so the device
+// tracks SL's model. Fire-and-forget on a detached context — the mutation
+// itself must not wait on (or fail because of) the device; a persistent
+// divergence will surface as drift on the next poll instead.
+func (s *HTTPServer) reprovisionAfterMappingChange(controllerUUID string) {
+	if controllerUUID == "" {
+		return
+	}
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		defer cancel()
+		if _, warning, err := s.reprovisionController(ctx, controllerUUID); err != nil {
+			log.Printf("auto re-provision of %s failed: %v", controllerUUID, err)
+		} else if warning != "" {
+			log.Printf("auto re-provision of %s: %v", controllerUUID, warning)
+		} else {
+			log.Printf("auto re-provision of %s complete", controllerUUID)
+		}
+	}()
 }

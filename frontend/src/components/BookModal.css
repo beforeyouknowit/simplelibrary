@@ -365,6 +365,54 @@
  background: var(--color-accent-locate-hover);
 }
 
+/* Dev-only circulation pair (rendered in vite dev / non-test builds only) */
+.modal-overlay--book-modal .btn-circ-row {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.modal-overlay--book-modal .btn-circ-row .btn-action {
+    width: auto;
+    flex: 1;
+    min-height: 40px;
+    padding: 0.5rem;
+}
+
+.modal-overlay--book-modal .btn-check-in {
+    background: var(--color-success-dim);
+    color: var(--color-success);
+    border-color: var(--color-success-border);
+}
+
+.modal-overlay--book-modal .btn-check-in:hover:not(:disabled) {
+    background: var(--color-success-hover);
+}
+
+.modal-overlay--book-modal .btn-check-out {
+    background: var(--color-warning-dim);
+    color: var(--color-warning);
+    border-color: var(--color-warning-border);
+}
+
+.modal-overlay--book-modal .btn-check-out:hover:not(:disabled) {
+    background: var(--color-warning-hover);
+}
+
+.modal-overlay--book-modal .circ-status {
+    margin-top: 0.5rem;
+    font-size: 0.8rem;
+    line-height: 1.3;
+    text-align: center;
+}
+
+.modal-overlay--book-modal .circ-status.ok {
+    color: var(--color-success);
+}
+
+.modal-overlay--book-modal .circ-status.err {
+    color: var(--color-danger);
+}
+
 .modal-overlay--book-modal .btn-action:disabled {
  opacity: 0.4; cursor: not-allowed;
 }

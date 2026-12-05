@@ -2,7 +2,7 @@
   import './Dashboard.css';
   import { onMount } from 'svelte';
   import { stats as libraryStats } from '../lib/stores.js';
-  import { getStats } from '../lib/api.js';
+  import { getStats, stopAllAnimations } from '../lib/api.js';
   import BarcodeScanner from '../components/BarcodeScanner.svelte';
   import BookModal from '../components/BookModal.svelte';
 
@@ -31,6 +31,38 @@
 
   function handleBookSaved() {
     // Modal auto-closes and resets; stats will be refreshed via WebSocket
+  }
+
+  // Dev-only bench kill switch (vite dev / non-test builds — same gate as the
+  // BookModal circulation pair): settles EVERY registered WLED controller to
+  // the neutral resting state (every effect stopped, all segments off, the
+  // box rests black). Useful when a stuck pulse or a hand-armed WLED effect
+  // is hiding the bench strips.
+  const DEV = import.meta.env.DEV && import.meta.env.MODE !== 'test';
+  let stoppingLeds = $state(false);
+  let ledsStatus = $state('');
+  let ledsStatusKind = $state('');
+
+  async function stopAllLeds() {
+    if (stoppingLeds) return;
+    stoppingLeds = true;
+    ledsStatus = '';
+    ledsStatusKind = '';
+    try {
+      const res = await stopAllAnimations('');
+      if (res?.success) {
+        ledsStatusKind = 'ok';
+        ledsStatus = 'All controllers settled to the neutral rest (strips off).';
+      } else {
+        ledsStatusKind = 'err';
+        ledsStatus = res?.error || 'Sorry, the controllers did not respond.';
+      }
+    } catch (err) {
+      ledsStatusKind = 'err';
+      ledsStatus = err?.message || 'Sorry, the controllers did not respond.';
+    } finally {
+      stoppingLeds = false;
+    }
   }
 </script>
 
@@ -79,6 +111,17 @@
       <button class="btn btn--dashboard" onclick={() => navigate('shelves')}>Manage Shelves & LEDs</button>
     </div>
   </section>
+
+  {#if DEV}
+    <!-- Dev-only (vite dev / non-test builds): settle every registered WLED
+         controller to the neutral resting state. -->
+    <section class="dev-actions">
+      <button class="btn btn--dashboard dev-stop-leds" disabled={stoppingLeds} onclick={stopAllLeds}>
+        Stop all LED strip animations
+      </button>
+      {#if ledsStatus}<span class="dev-actions-status {ledsStatusKind}">{ledsStatus}</span>{/if}
+    </section>
+  {/if}
 
   <!-- Add Book Modal -->
   <BookModal

@@ -34,7 +34,7 @@ func BootstrapCouchDBConfig(ctx context.Context, cfg *simplelib.Config) error {
 	if err != nil {
 		return fmt.Errorf("throwaway sqlite store: %w", err)
 	}
-	defer tmp.Close(ctx)
+	defer tmp.Close(ctx) //nolint:errcheck
 
 	// A brand-new file has no couchdb_config table (a non-dev boot never
 	// auto-migrates an existing file, and the table is created lazily by the

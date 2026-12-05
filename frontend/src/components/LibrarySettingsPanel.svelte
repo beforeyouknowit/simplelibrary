@@ -148,7 +148,7 @@
   <div class="form-group form-group--library-settings-panel">
     <label for="timezone">Timezone</label>
     <select id="timezone" bind:value={timezone}>
-      {#each timezones as tz}
+      {#each timezones as tz (tz)}
         <option value={tz}>{tzLabel(tz)}</option>
       {/each}
     </select>
@@ -157,7 +157,7 @@
   <div class="form-group form-group--library-settings-panel">
     <label for="sort-by">Default Sort Order</label>
     <select id="sort-by" bind:value={sortBy}>
-      {#each sortOptions as opt}
+      {#each sortOptions as opt (opt.value)}
         <option value={opt.value}>{opt.label}</option>
       {/each}
     </select>
@@ -175,7 +175,7 @@
   <div class="form-group form-group--library-settings-panel">
     <label for="overflow-mode">Shrink Overflow: Removal Order</label>
     <select id="overflow-mode" bind:value={overflowRemovalMode}>
-      {#each overflowModeOptions as opt}
+      {#each overflowModeOptions as opt (opt.value)}
         <option value={opt.value}>{opt.label}</option>
       {/each}
     </select>
@@ -200,7 +200,7 @@
   <div class="form-group form-group--library-settings-panel">
     <label for="spine-display">Book Spines on the Shelves Page</label>
     <select id="spine-display" bind:value={spineDisplay}>
-      {#each spineDisplayOptions as opt}
+      {#each spineDisplayOptions as opt (opt.value)}
         <option value={opt.value}>{opt.label}</option>
       {/each}
     </select>

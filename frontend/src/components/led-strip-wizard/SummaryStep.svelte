@@ -21,6 +21,13 @@
     onMappingChange = () => {},
   } = $props();
 
+  // The canvas re-emits edited mappings up through this wrapper so the wizard
+  // can keep its editor state in step (template shorthand can't be referenced
+  // from the script).
+  function handleCanvasChange(updated) {
+    onMappingChange(updated);
+  }
+
   const orientation = $derived(layout.startsWith('vertical') ? 'vertical' : 'horizontal');
   const swapped = $derived(layout === 'horizontal-righttoleft' || layout === 'vertical-bottomtotop');
 
@@ -40,7 +47,7 @@
         <ContainerCanvas
           {container}
           mappings={editorMappings}
-          onMappingChange
+          onMappingChange={handleCanvasChange}
           canvasHeight={260}
         />
       </div>

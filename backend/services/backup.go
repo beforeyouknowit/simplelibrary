@@ -46,6 +46,7 @@ const (
 // BackupFormat selects the archive container.
 type BackupFormat string
 
+// Backup archive container values.
 const (
 	BackupFormatZip   BackupFormat = "zip"
 	BackupFormatTarGz BackupFormat = "targz"
@@ -409,7 +410,7 @@ func writeZipArchive(w io.Writer, m *BackupManifest, parts []partRef) error {
 	// writeArchive finishes the writer itself on success; only close here to
 	// release resources when it failed partway.
 	if err := writeArchive(z, m, parts); err != nil {
-		zw.Close()
+		_ = zw.Close()
 		return err
 	}
 	return nil
@@ -440,8 +441,8 @@ func writeTarGzArchive(w io.Writer, m *BackupManifest, parts []partRef) error {
 	// writeArchive finishes the writers itself on success; only close here to
 	// release resources when it failed partway.
 	if err := writeArchive(t, m, parts); err != nil {
-		tw.Close()
-		gw.Close()
+		_ = tw.Close()
+		_ = gw.Close()
 		return err
 	}
 	return nil
@@ -509,7 +510,7 @@ func writeArchive(w zipEntryWriter, m *BackupManifest, parts []partRef) error {
 		}
 		_, err = io.Copy(f, r)
 		if c, ok := r.(io.Closer); ok {
-			c.Close()
+			_ = c.Close()
 		}
 		if err != nil {
 			return fmt.Errorf("write %s: %w", p.manifest.Name, err)
@@ -549,10 +550,10 @@ func Unpack(r io.ReadSeeker, destDir string) (*BackupManifest, error) {
 			return nil, fmt.Errorf("open gzip: %w", err)
 		}
 		if err := unpackTar(gz, destDir); err != nil {
-			gz.Close()
+			_ = gz.Close()
 			return nil, err
 		}
-		gz.Close()
+		_ = gz.Close()
 	}
 
 	raw, err := os.ReadFile(filepath.Join(destDir, ManifestFileName))
@@ -611,24 +612,24 @@ func unpackZip(r io.ReadSeeker, destDir string) error {
 			return fmt.Errorf("open entry %s: %w", ze.Name, err)
 		}
 		if strings.HasSuffix(ze.Name, "/") {
-			src.Close()
+			_ = src.Close()
 			if err := os.MkdirAll(target, 0o755); err != nil {
 				return err
 			}
 			continue
 		}
 		if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
-			src.Close()
+			_ = src.Close()
 			return err
 		}
 		out, err := os.Create(target)
 		if err != nil {
-			src.Close()
+			_ = src.Close()
 			return fmt.Errorf("create %s: %w", ze.Name, err)
 		}
 		_, copyErr := io.Copy(out, src)
-		out.Close()
-		src.Close()
+		_ = out.Close()
+		_ = src.Close()
 		if copyErr != nil {
 			return fmt.Errorf("extract %s: %w", ze.Name, copyErr)
 		}
@@ -664,7 +665,7 @@ func unpackTar(r io.Reader, destDir string) error {
 				return fmt.Errorf("create %s: %w", hdr.Name, err)
 			}
 			_, copyErr := io.Copy(out, tr)
-			out.Close()
+			_ = out.Close()
 			if copyErr != nil {
 				return fmt.Errorf("extract %s: %w", hdr.Name, copyErr)
 			}
@@ -690,7 +691,7 @@ func (s *BackupService) Verify(archivePath, expectedWholeSHA, destDir string) (*
 	if err != nil {
 		return nil, fmt.Errorf("open archive: %w", err)
 	}
-	defer f.Close()
+	defer f.Close() //nolint:errcheck
 
 	manifest, err := Unpack(f, destDir)
 	if err != nil {
@@ -740,7 +741,7 @@ func fileSHA256(path string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	defer f.Close()
+	defer f.Close() //nolint:errcheck
 	h := sha256.New()
 	if _, err := io.Copy(h, f); err != nil {
 		return "", err

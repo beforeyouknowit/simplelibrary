@@ -392,7 +392,7 @@ func (s *HTTPServer) handleUploadCover(w http.ResponseWriter, r *http.Request) {
 		jsonResponse(w, 400, APIResponse{Success: false, Error: "cover file is required"})
 		return
 	}
-	defer file.Close()
+	defer file.Close() //nolint:errcheck
 
 	// Validate file size (max 10MB)
 	if header.Size > 10<<20 {

@@ -86,7 +86,7 @@
     width: 7px;
     height: 7px;
     border-radius: 50%;
-    /* The suggestion flow's light (ticket 74): the dot mirrors the
+    /* The suggestion flow's light: the dot mirrors the
        held-suggestion token so the chip and the LED strip match. */
     background: var(--color-spine-status-held-suggestion, #0f6);
     box-shadow: 0 0 6px var(--color-spine-status-held-suggestion, #0f6);

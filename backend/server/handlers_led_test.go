@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"testing"
 
@@ -663,5 +664,102 @@ func TestLEDControllerOutputs_SnapshotFallback(t *testing.T) {
 	}
 	if outs[1].Addressable {
 		t.Errorf("output 1 (type 41, modern) must be classified non-addressable (PWM family)")
+	}
+}
+
+// The URL form is the setup wizard's pre-adopt path: the box is NOT in the
+// database, so there is no snapshot fallback — a live read answers with the
+// same {outputs, source} shape the UUID form serves.
+func TestLEDControllerOutputs_ByURL(t *testing.T) {
+	store := newTestStore(t)
+	device := newFakeControllerDevice(t,
+		`{"wled":{"name":"WLED-Bench","ver":"16.0.1"},"state":{"on":false,"seg":[{"id":0}]}}`,
+		`{"hw":{"led":{"total":31,"ins":[{"type":1,"start":0,"len":1,"pin":2},{"type":22,"start":1,"len":30,"pin":16}]}}}`)
+	ts := newControllerTestServer(t, store, nil)
+
+	resp, err := http.Get(ts.URL + "/api/led-controllers/outputs?url=" + url.QueryEscape(device.URL))
+	if err != nil {
+		t.Fatalf("GET: %v", err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != 200 {
+		t.Fatalf("status = %d, want 200", resp.StatusCode)
+	}
+	var body struct {
+		Success bool   `json:"success"`
+		Error   string `json:"error"`
+		Data    struct {
+			Source  string `json:"source"`
+			Outputs struct {
+				Name    string `json:"name"`
+				Outputs []struct {
+					Index int `json:"index"`
+				} `json:"outputs"`
+			} `json:"outputs"`
+		} `json:"data"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&body); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	if !body.Success {
+		t.Fatalf("success = false: %q", body.Error)
+	}
+	if body.Data.Source != "live" {
+		t.Errorf("source = %q, want live", body.Data.Source)
+	}
+	if body.Data.Outputs.Name != "WLED-Bench" {
+		t.Errorf("name = %q, want WLED-Bench", body.Data.Outputs.Name)
+	}
+	if len(body.Data.Outputs.Outputs) != 2 {
+		t.Errorf("outputs = %d, want 2", len(body.Data.Outputs.Outputs))
+	}
+	// Nothing was adopted as a side effect.
+	rows, _ := store.ListLEDControllers(context.Background())
+	if len(rows) != 0 {
+		t.Errorf("controllers after read-only GET = %d, want 0", len(rows))
+	}
+}
+
+// Bad addresses never 500: a non-WLED, a dead box, and a malformed URL are
+// all 400s (the probe fails first, matching the inspect endpoint).
+func TestLEDControllerOutputs_ByURL_Invalid(t *testing.T) {
+	store := newTestStore(t)
+	notWLED := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprint(w, "<html>not a wled</html>")
+	}))
+	t.Cleanup(notWLED.Close)
+	ts := newControllerTestServer(t, store, nil)
+
+	dead := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {}))
+	deadURL := dead.URL
+	dead.Close()
+
+	for _, u := range []string{notWLED.URL, deadURL, "notaurl"} {
+		resp, err := http.Get(ts.URL + "/api/led-controllers/outputs?url=" + url.QueryEscape(u))
+		if err != nil {
+			t.Fatalf("GET %s: %v", u, err)
+		}
+		if resp.StatusCode != 400 {
+			t.Errorf("url=%q: status = %d, want 400", u, resp.StatusCode)
+		}
+		resp.Body.Close()
+	}
+}
+
+// The probe passes but the configuration read fails: a 502, never a 500.
+func TestLEDControllerOutputs_ByURL_CfgReadFailure(t *testing.T) {
+	store := newTestStore(t)
+	device := newFakeControllerDevice(t,
+		`{"wled":{"name":"WLED-Bench","ver":"16.0.1"},"state":{"on":false,"seg":[]}}`,
+		`not-json`)
+	ts := newControllerTestServer(t, store, nil)
+
+	resp, err := http.Get(ts.URL + "/api/led-controllers/outputs?url=" + url.QueryEscape(device.URL))
+	if err != nil {
+		t.Fatalf("GET: %v", err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != 502 {
+		t.Fatalf("status = %d, want 502", resp.StatusCode)
 	}
 }

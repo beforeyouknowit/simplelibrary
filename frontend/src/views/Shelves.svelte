@@ -208,7 +208,7 @@
     view = shelfUUID;
   }
 
-  // Duplicate a shelf (item 44): the canvas' [Duplicate] reports the copy's
+  // Duplicate a shelf: the canvas' [Duplicate] reports the copy's
   // UUID back; re-load (the copy lands at the end of the shelf row) and
   // focus it — the same landing behaviour as a freshly drawn shelf.
   async function handleShelfDuplicated(newShelfUUID) {
@@ -240,7 +240,6 @@
     suggestShelfLetter().then((d) => {
       // API returns { success: true, data: { letter: "B" } }
       const letter = d.success ? (d.data?.letter || 'A') : 'A';
-      console.log('[Shelves] startWizard: API returned letter', letter);
 
       // Reset ALL wizard data, not just the letter.
       // This ensures stale values from a previous session don't persist.
@@ -248,11 +247,6 @@
         ...WIZARD_DEFAULTS(),
         shelfLetter: letter,
       };
-
-      console.log('[Shelves] startWizard: wizardData is now', JSON.stringify({
-        shelfLetter: wizardData.shelfLetter,
-        gridRows: wizardData.gridRows,
-      }));
 
       wizardOpen = true;
     }).catch((err) => {
@@ -284,11 +278,6 @@
   }
 
   async function finishWizard(data) {
-    console.log('[Shelves] finishWizard received:', JSON.stringify({
-      shelfLetter: data?.shelfLetter,
-      description: data?.description,
-      gridRows: data?.gridRows,
-    }));
     // Use the wizard's local data (passed from modal), not parent's wizardData
     const d = data || wizardData;
 
@@ -339,10 +328,6 @@
       alert(`Failed to create shelf: ${err.message}`);
       closeWizard();
     }
-  }
-
-  function getContainersForShelf(shelfUUID) {
-    return containers.filter((c) => c.belongs_to_shelf === shelfUUID);
   }
 
   async function handleDeleteShelf(deletedUUID) {

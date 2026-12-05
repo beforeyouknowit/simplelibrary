@@ -189,7 +189,7 @@ describe('Inbox (awaiting-attention staging area)', () => {
     });
 
     // The held "highlight available" light: the home container's
-    // strip pulses on click (the "return" kind — ticket 74), and the
+    // strip pulses on click (the "return" kind), and the
     // confirmation releases it again.
     await waitFor(() => expect(startHeldHighlights).toHaveBeenCalledWith(['c-9'], 'return'));
     await waitFor(() => expect(releaseHeldHighlights).toHaveBeenCalledWith(['c-9']));

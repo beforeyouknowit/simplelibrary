@@ -74,7 +74,7 @@ func (ws *WebSocketServer) Stop() {
 	defer ws.mu.Unlock()
 
 	for client := range ws.clients {
-		client.conn.Close()
+		_ = client.conn.Close()
 	}
 	log.Println("WebSocket server stopped.")
 }
@@ -121,7 +121,7 @@ func (ws *WebSocketServer) readPump(client *wsClient, clientID string) {
 	defer func() {
 		ws.mu.Lock()
 		delete(ws.clients, client)
-		client.conn.Close()
+		_ = client.conn.Close()
 		ws.mu.Unlock()
 		log.Printf("WebSocket client disconnected: %s", clientID)
 	}()
@@ -165,7 +165,7 @@ func (ws *WebSocketServer) readPump(client *wsClient, clientID string) {
 func (ws *WebSocketServer) sendToClient(client *wsClient, event WSEvent) {
 	client.writeMu.Lock()
 	defer client.writeMu.Unlock()
-	client.conn.SetWriteDeadline(time.Now().Add(10 * time.Second))
+	_ = client.conn.SetWriteDeadline(time.Now().Add(10 * time.Second))
 	if err := client.conn.WriteJSON(event); err != nil {
 		log.Printf("WebSocket send error: %v", err)
 	}
@@ -189,7 +189,7 @@ func (ws *WebSocketServer) broadcast(eventType string, data interface{}) {
 			// Serialise per connection: a slow client can hold its own lock
 			// without blocking writes to other connections.
 			client.writeMu.Lock()
-			client.conn.SetWriteDeadline(time.Now().Add(5 * time.Second))
+			_ = client.conn.SetWriteDeadline(time.Now().Add(5 * time.Second))
 			err := client.conn.WriteJSON(event)
 			client.writeMu.Unlock()
 			if err != nil {
@@ -202,7 +202,7 @@ func (ws *WebSocketServer) broadcast(eventType string, data interface{}) {
 			ws.mu.Lock()
 			for _, client := range deadClients {
 				delete(ws.clients, client)
-				client.conn.Close()
+				_ = client.conn.Close()
 			}
 			ws.mu.Unlock()
 		}

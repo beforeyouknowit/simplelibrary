@@ -68,6 +68,12 @@ func (d *Discoverer) Start() error {
 		return nil
 	}
 
+	// The hashicorp/mdns library logs every unanswerable peer query /
+	// malformed LAN packet ("dns: empty NSEC block" and friends)
+	// through the std log — expected noise, so filter it out before
+	// the server starts.
+	installMDNSLogFilter()
+
 	// Create a cancellable context that controls the lifetime of all mDNS goroutines.
 	d.ctx, d.cancel = context.WithCancel(context.Background())
 
@@ -186,7 +192,7 @@ func (d *Discoverer) Stop() {
 	}
 
 	if d.mdnsServer != nil {
-		d.mdnsServer.Shutdown()
+		_ = d.mdnsServer.Shutdown()
 		d.mdnsServer = nil
 	}
 
@@ -310,7 +316,7 @@ func (d *Discoverer) discoverWLED(ctx context.Context) {
 			Entries:     entries,
 			DisableIPv6: !d.cfg.MDNS.IPv6Enabled, // IPv6 is opt-in (default: off)
 		}
-		mdns.Query(params)
+		_ = mdns.Query(params)
 	}()
 
 	// Wait for results using a context-aware timeout.
@@ -442,7 +448,7 @@ func ProbeWLEDURL(client *http.Client, baseURL string) WLEDProbe {
 	if err != nil {
 		return p
 	}
-	defer resp.Body.Close()
+	defer resp.Body.Close() //nolint:errcheck
 	if resp.StatusCode != http.StatusOK {
 		return p
 	}

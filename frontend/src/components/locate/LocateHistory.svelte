@@ -30,7 +30,14 @@
     </div>
     <ul class="locate-history-list">
       {#each queuedBooks as book (book.book_uuid)}
-        <li class="locate-history-row" title="Book details" onclick={() => onOpenBook(book)}>
+        <li class="locate-history-row">
+          <button
+            type="button"
+            class="locate-history-main"
+            title="Book details"
+            aria-label={`Open details for ${book.title || 'Unknown Title'}`}
+            onclick={() => onOpenBook(book)}
+          >
           {#if book.cover_url}
             <img src={book.cover_url} alt="" class="cover-thumb cover-thumb--locate locate-history-cover" />
           {:else}
@@ -43,6 +50,7 @@
               {resolveLocation(book) || 'Unknown'} · last located {timeAgo(book.lastSeen)}
             </span>
           </div>
+          </button>
           {#if book.last_location}
             <button
               class="btn btn-ghost locate-btn locate-btn--locate locate-history-locate"

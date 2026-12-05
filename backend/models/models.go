@@ -223,10 +223,16 @@ type LEDMapping struct {
 	// is exactly right for single-strip controllers. For confirmed output
 	// indices the client adds an "out" key to segment objects; builds that
 	// don't understand it (older forks) simply ignore the key.
-	Output     int    `json:"output" db:"output"`
-	Position   string `json:"position" db:"position"`       // edge position: "top", "bottom", "left", "right", or custom
-	Layout     string `json:"layout" db:"layout"`           // direction/orientation enum
-	OrderIndex int    `json:"order_index" db:"order_index"` // sequence position for insert/append
+	Output int `json:"output" db:"output"`
+	// WLEDSegment is the stable id of the device segment the provisioning
+	// engine created for this mapping (a cfg seg[] entry, one per mapping
+	// per data output). -1 = not yet provisioned. Re-provisioning reuses
+	// the stored id where the mapping's output is unchanged, and drift
+	// detection compares the applied plan against the next cfg read.
+	WLEDSegment int    `json:"wled_segment" db:"wled_segment"`
+	Position    string `json:"position" db:"position"`       // edge position: "top", "bottom", "left", "right", or custom
+	Layout      string `json:"layout" db:"layout"`           // direction/orientation enum
+	OrderIndex  int    `json:"order_index" db:"order_index"` // sequence position for insert/append
 
 	// Physical strip mapping — relates virtual pixels to real-world positions
 	PixelPitchMM  float64 `json:"pixel_pitch_mm,omitempty" db:"pixel_pitch_mm"`   // mm between adjacent pixels
@@ -262,6 +268,7 @@ const (
 // LEDControllerType distinguishes between different controller protocols.
 type LEDControllerType string
 
+// LED controller protocol values.
 const (
 	LEDControllerWLED   LEDControllerType = "wled"
 	LEDControllerManual LEDControllerType = "manual"
@@ -391,7 +398,7 @@ const (
 	DefaultWLEDBrightness            = 128
 	DefaultWLEDColorLocate           = "#FFD500" // drives the WLED animation, canvas highlights, and the locating status rect
 	DefaultWLEDColorReturn           = "#00FF66"
-	DefaultWLEDColourSuggestedReturn = "#00FF66" // fit-suggestion held light (split from color_return, ticket 74)
+	DefaultWLEDColourSuggestedReturn = "#00FF66" // fit-suggestion held light (split from color_return)
 	DefaultWLEDHighlightDuration     = 10        // seconds
 	DefaultWLEDStatusMissing         = "#BF0000" // spine status indicator: missing book
 	DefaultWLEDStatusOverride        = "#BF5000" // spine status indicator: size fit override
@@ -419,7 +426,7 @@ type WLEDSettings struct {
 	GlobalBrightness               int       `json:"global_brightness" db:"global_brightness"` // 0-255
 	HighlightColorLocate           string    `json:"highlight_color_locate" db:"highlight_color_locate"`
 	HighlightColorReturn           string    `json:"highlight_color_return" db:"highlight_color_return"`
-	HighlightColourSuggestedReturn string    `json:"highlight_colour_suggested_return" db:"highlight_colour_suggested_return"` // fit-suggestion held light (ticket 74)
+	HighlightColourSuggestedReturn string    `json:"highlight_colour_suggested_return" db:"highlight_colour_suggested_return"` // fit-suggestion held light
 	HighlightDuration              int       `json:"highlight_duration" db:"highlight_duration"`                               // seconds
 	StatusColorMissing             string    `json:"status_color_missing" db:"status_color_missing"`
 	StatusColorOverride            string    `json:"status_color_override" db:"status_color_override"`

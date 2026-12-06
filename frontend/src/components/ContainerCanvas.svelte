@@ -10,6 +10,7 @@
   import { onMount, onDestroy } from 'svelte';
   import Konva from 'konva';
   import { getSettings, getWLEDLocateState } from '../lib/api.js';
+import { IS_DEBUG_BUILD } from '../lib/dev-gate.js';
   import { theme } from '../lib/stores.js';
   import {
     activeColourScheme,
@@ -341,7 +342,7 @@
   // offers no DOM to stage back-reference). Gated on vite DEV (vite dev
   // servers and non-production builds, e.g. --mode staging) and excluded
   // from unit tests (vitest runs with MODE "test") and production builds.
-  const DEV_TRACE = import.meta.env.DEV && import.meta.env.MODE !== 'test';
+  const DEV_TRACE = IS_DEBUG_BUILD();
   function snapTrace() {
     /* dev-only trace point (no-op) */
   }

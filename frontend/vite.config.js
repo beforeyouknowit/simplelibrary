@@ -1,6 +1,6 @@
 import { defineConfig } from 'vite';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
-import { copyFileSync, mkdirSync } from 'fs';
+import { copyFileSync, mkdirSync, writeFileSync } from 'fs';
 import { resolve } from 'path';
 
 // Copy static assets from public/ to the build output during build
@@ -16,6 +16,10 @@ function copyStaticAssets() {
         resolve(srcDir, 'simple-library-logo.svg'),
         resolve(destDir, 'simple-library-logo.svg')
       );
+      // emptyOutDir wipes the webui root (it is the go:embed directory, which
+      // must never be empty or `go build` fails) — restore the .gitkeep that
+      // keeps the directory present in git and in development checkouts.
+      writeFileSync(resolve(__dirname, '../backend/server/webui/.gitkeep'), '');
     },
   };
 }

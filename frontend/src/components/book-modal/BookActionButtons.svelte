@@ -1,4 +1,5 @@
 <script>
+  import { IS_DEBUG_BUILD } from '../../lib/dev-gate.js';
   let {
     mode = 'add',
     data = null,
@@ -23,7 +24,7 @@
   // Development/staging-build-only controls (same gate as the canvas debug
   // handles): visible in vite dev servers and non-production builds, excluded
   // from unit tests (vitest runs with MODE "test") and production builds.
-  const DEV = import.meta.env.DEV && import.meta.env.MODE !== 'test';
+  const DEV = IS_DEBUG_BUILD();
 </script>
 
 <!-- Missing toggle — drives the spine status indicator. Faded

@@ -72,6 +72,7 @@
   import './ShelvesCanvas.css';
   import MaskedIcon from './icons/MaskedIcon.svelte';
   import { onMount, onDestroy } from 'svelte';
+  import { IS_DEBUG_BUILD } from '../lib/dev-gate.js';
   import { SvelteMap } from 'svelte/reactivity';
   import Konva from 'konva';
   import ContainerDetailsModal from './ContainerDetailsModal.svelte';
@@ -2368,7 +2369,7 @@
     // DOM-to-stage back-reference, so browser-side debugging reads through
     // this). Excluded from unit tests (vitest runs with MODE "test") and
     // production builds.
-    if (import.meta.env.DEV && import.meta.env.MODE !== 'test') {
+    if (IS_DEBUG_BUILD()) {
       window.__shelvesCanvasDebug = {
         get stage() {
           return stage;

@@ -1,0 +1,88 @@
+# SimpleLibrary — staging compose (pre-production verification on real hardware)
+#
+#   docker compose -f docker-compose.staging.yaml up --build -d
+#   docker compose -f docker-compose.staging.yaml --profile couchdb up --build -d
+#
+# Staging = production behaviour with the browser debug handles retained:
+# use it to verify a release candidate against your real WLED hardware before
+# pointing the production stack at it.
+#
+#   APP_ENV=staging           — the Go daemon runs production semantics
+#                               (fail-fast env, no auto-migration of an
+#                               existing database, dev-only endpoints 403)
+#   FRONTEND_BUILD_MODE=staging — the vite build keeps window.__ccDebug /
+#                               window.__shelvesCanvasDebug + console traces
+#
+# Deliberately NO Caddy: staging is verified directly on :8080; the proxy /
+# Let's Encrypt layer is a production concern (docker-compose.prod.yaml).
+#
+# name: simplelibrary-staging — containers + named volumes are project-
+# prefixed, so this never collides with a production deployment on one box.
+#
+# Requires Docker Compose v2.22+ (the `required: false` depends_on form).
+
+name: simplelibrary-staging
+
+services:
+  simplelibrary:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        APP_ENV: staging
+        FRONTEND_BUILD_MODE: staging
+    container_name: simplelibrary-staging
+    restart: unless-stopped
+    ports:
+      - "${SERVER_PORT:-8080}:8080"
+    volumes:
+      - sl-staging-data:/app/data
+      - sl-staging-covers:/app/covers
+      - sl-staging-shelf-photos:/app/shelf-photos
+      - ./.env:/app/.env:ro
+    environment:
+      - APP_ENV=staging
+      - DATABASE_TYPE=${DATABASE_TYPE:-sqlite}
+      - SQLITE_PATH=/app/data/simplelibrary.db
+      - COUCHDB_HOST=${COUCHDB_HOST:-couchdb}
+      - COUCHDB_PORT=${COUCHDB_PORT:-5984}
+      - COUCHDB_USER=${COUCHDB_USER:-admin}
+      - COUCHDB_PASS=${COUCHDB_PASS:-password}
+      - COUCHDB_NODENAME=${COUCHDB_NODENAME:-}
+      - COVER_CACHE_ENABLED=${COVER_CACHE_ENABLED:-true}
+      - COVER_CACHE_PATH=/app/covers
+      - HOMEASSISTANT_HOST=${HOMEASSISTANT_HOST:-}
+      - HOMEASSISTANT_TOKEN=${HOMEASSISTANT_TOKEN:-}
+      - MDNS_ENABLED=${MDNS_ENABLED:-true}
+      - WLED_BRIGHTNESS=${WLED_BRIGHTNESS:-128}
+      # required:false — couchdb is a profile and absent on sqlite deploys;
+      # on couchdb deploys the app waits for its healthcheck first.
+    depends_on:
+      couchdb:
+        condition: service_healthy
+        required: false
+
+  # Optional document database (opt-in: --profile couchdb)
+  couchdb:
+    image: couchdb:3.3
+    container_name: simplelibrary-staging-couchdb
+    restart: unless-stopped
+    profiles: [couchdb]
+    ports:
+      - "5984:5984"
+    volumes:
+      - sl-staging-couchdb-data:/opt/couchdb/data
+    environment:
+      - COUCHDB_USER=${COUCHDB_USER:-admin}
+      - COUCHDB_PASSWORD=${COUCHDB_PASS:-password}
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5984/"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  sl-staging-data:
+  sl-staging-covers:
+  sl-staging-shelf-photos:
+  sl-staging-couchdb-data:

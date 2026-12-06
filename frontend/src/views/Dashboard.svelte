@@ -38,7 +38,10 @@
   // the neutral resting state (every effect stopped, all segments off, the
   // box rests black). Useful when a stuck pulse or a hand-armed WLED effect
   // is hiding the bench strips.
-  const DEV = import.meta.env.DEV && import.meta.env.MODE !== 'test';
+  // Dev-only (the vite dev server / development builds). Vite's DEV flag
+  // is true for every non-production mode, so gate on MODE instead:
+  // a staging build must not show a button that powers the user's strips.
+  const DEV = import.meta.env.MODE === 'development';
   let stoppingLeds = $state(false);
   let ledsStatus = $state('');
   let ledsStatusKind = $state('');

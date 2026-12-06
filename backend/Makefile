@@ -1,4 +1,4 @@
-.PHONY: fmt vet build test lint clean webui build-all release-build sign release
+.PHONY: fmt vet build test lint clean webui check-build-modes build-all release-build sign release
 
 # Release metadata. Override at invocation: make build-all VERSION=1.0.3
 VERSION ?= 1.0.2
@@ -29,6 +29,35 @@ webui:
 	find server/webui -mindepth 1 -maxdepth 1 ! -name .gitkeep -exec rm -rf {} +
 	cd ../frontend && npm ci --ignore-scripts && npm run build
 	touch server/webui/.gitkeep
+
+# Verify the build-mode contract (docs/agents/gotchas.md): all three vite
+# modes must produce DISTINCT bundles; each must carry its inlined MODE, the
+# debug handles, and the right Dashboard stop-all button presence. Reads each
+# asset name from the build log (never ls — the emptyOutDir gotcha). Leaves
+# server/webui in the canonical production build. Needs node/npm.
+check-build-modes:
+	@cd ../frontend && hashes='' && \
+	for m in development staging production; do \
+		npx vite build --mode $$m > /tmp/sl-build-modes-$$m.log 2>&1 || { echo "FAILED: build --mode $$m"; tail -5 /tmp/sl-build-modes-$$m.log; exit 1; }; \
+		js=$$(grep -oE 'webui/assets/index-[A-Za-z0-9_-]+\.js' /tmp/sl-build-modes-$$m.log | head -1 | awk -F/ '{print $$NF}'); \
+		[ -n "$$js" ] || { echo "FAILED($$m): no asset name in the build log"; exit 1; }; \
+		f=../backend/server/webui/assets/$$js; \
+		modeval=$$(grep -o 'MODE:"[a-z]*"' "$$f" | sort -u | tr -d '\n'); \
+		[ "$$modeval" = "MODE:\"$$m\"" ] || { echo "FAILED($$m): inlined $$modeval, expected MODE:\"$$m\""; exit 1; }; \
+		case $$m in development) wantbtn=1;; *) wantbtn=0;; esac; \
+		btn=$$(grep -o 'Stop all LED strip animations' "$$f" | wc -l | tr -d ' '); \
+		[ "$$btn" = "$$wantbtn" ] || { echo "FAILED($$m): stop-button strings = $$btn, expected $$wantbtn"; exit 1; }; \
+		for h in __ccDebug __shelvesCanvasDebug __slDebugBuild; do \
+			c=$$(grep -o "$$h" "$$f" | wc -l | tr -d ' '); \
+			[ "$$c" -ge 1 ] || { echo "FAILED($$m): $$h missing from the bundle"; exit 1; }; \
+		done; \
+		hashes="$$hashes $$js"; \
+		echo "ok  $$m: $$js (inlined $$modeval, button=$$btn, handles present)"; \
+	done; \
+	distinct=$$(echo $$hashes | tr ' ' '\n' | sort -u | wc -l | tr -d ' '); \
+	[ "$$distinct" = "3" ] || { echo "FAILED: expected 3 distinct bundles, got $$distinct:$$hashes"; exit 1; }; \
+	npx vite build > /tmp/sl-build-modes-final.log 2>&1 || { echo "FAILED: final canonical production build"; tail -5 /tmp/sl-build-modes-final.log; exit 1; }; \
+	echo "check-build-modes: all 3 modes pass; server/webui left in the canonical production build"
 
 # Cross-compile every release target into releases/<VERSION>/<arch-os>/.
 # Pure-Go SQLite driver (modernc) — CGO_ENABLED=0, static binaries.

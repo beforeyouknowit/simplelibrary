@@ -12,7 +12,6 @@ vi.mock('../lib/api.js', () => ({
   identifyWLEDController: vi.fn(),
   stopIdentifyLEDController: vi.fn(),
   configureWLEDController: vi.fn(),
-  stopAllAnimations: vi.fn(),
   applyLEDOutput: vi.fn(),
 }));
 
@@ -23,7 +22,6 @@ import {
   identifyWLEDController,
   stopIdentifyLEDController,
   configureWLEDController,
-  stopAllAnimations,
   applyLEDOutput,
 } from '../lib/api.js';
 import { DEV_WLED_CONTROLLER_URL } from '../lib/test-fixtures.js';
@@ -151,7 +149,6 @@ describe('WLEDControllerModal', () => {
     adoptWLEDController.mockImplementation(() => Promise.resolve(adoptOk()));
     abandonWLEDController.mockImplementation(() => Promise.resolve({ success: true, status: 200, data: { removed_mappings: 0 } }));
     identifyWLEDController.mockImplementation(() => Promise.resolve({ success: true, status: 200, data: { duration: 2 } }));
-    stopAllAnimations.mockImplementation(() => Promise.resolve({ success: true }));
     stopIdentifyLEDController.mockImplementation(() => Promise.resolve({ success: true, status: 200, data: { stopped: false } }));
     configureWLEDController.mockImplementation(() => Promise.resolve({ success: true, status: 200, data: { ...ADOPTED, configured: true } }));
     applyLEDOutput.mockImplementation(() =>

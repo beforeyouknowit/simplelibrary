@@ -1722,6 +1722,15 @@ func (s *HTTPServer) handleStopAllAnimations(w http.ResponseWriter, r *http.Requ
 		return
 	}
 
+	// Development-only endpoint: it settles every controller to the neutral
+	// rest, which is a debugging convenience, not a production capability.
+	// The Dashboard's button is dev-gated in the frontend; this guard keeps
+	// the API itself equally gated (a hidden button is not a boundary).
+	if !s.cfg.AppEnv.IsDevelopment() {
+		jsonResponse(w, 403, APIResponse{Success: false, Error: "stop-animations is a development-only endpoint"})
+		return
+	}
+
 	var req struct {
 		ControllerUUID string `json:"controller_uuid"`
 	}

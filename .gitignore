@@ -23,9 +23,6 @@ go.work
 backend/simplelibrary.db
 *.db
 
-# Development notes
-docs/
-
 # Shelf reference photos (user-uploaded; .gitkeep keeps the folder in git)
 backend/shelf-photos/*
 !backend/shelf-photos/.gitkeep

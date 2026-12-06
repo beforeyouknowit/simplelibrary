@@ -36,33 +36,53 @@ No databases to learn, no command line required: everything happens in a browser
 
 ## Screenshots
 
-*The screenshots in this section are coming soon — in the meantime, the quickest tour is the first-run setup wizard (below), which is where most of the interface introduces itself.*
+### Setup Wizard
+![SimpleLibrary Setup Wizard screenshot](docs/screenshots/sl-setupwizard.png)
 
-- _Dashboard — at-a-glance stats and the barcode scanner_
-- _Shelves — the canvas view with containers, the toolbar, and a mapped LED strip_
-- _Books — the table view and the icon view_
-- _Locate — a search with a matched book and its LED highlight_
-- _Check In / Check Out / Inbox — the triage flow_
-- _Settings — library, LED lighting, WLED controllers, backups_
+### Dashboard
+![SimpleLibrary Dashboard page screenshot](docs/screenshots/sl-dashboard.png)
+
+### LED Strip Configuration
+![SimpleLibrary LED Strip Configuration screenshot](docs/screenshots/sl-led-strip-config.png)
+
+### Books
+![SimpleLibrary Books page screenshot](docs/screenshots/sl-books.png)
+
+### Locate
+![SimpleLibrary Locate page screenshot](docs/screenshots/sl-locate.png)
+
+### Shelves & Containers
+![SimpleLibrary Shelves screenshot](docs/screenshots/sl-shelves.png)
+
+![SimpleLibrary Shelves zoomed-in screenshot](docs/screenshots/sl-shelves-zoomed.png)
+
+![SimpleLibrary Container screenshot](docs/screenshots/sl-container.png)
+
+![SimpleLibrary Book Details screenshot](docs/screenshots/sl-book-details.png)
+
+### Settings
+![SimpleLibrary Network Discovery & WLED Settings screenshot](docs/screenshots/sl-settings-network-wled.png)
+
+![SimpleLibrary LED Settings screenshot](docs/screenshots/sl-settings-leds.png)
 
 ## What you'll need
 
 **The basics (required):**
 
-- **A computer that stays on** — an old laptop, a Raspberry Pi, a Mac mini, or any always-on machine on your home network. Nothing else about your hardware matters.
-- **A web browser** — that's the whole interface.
-- *(Optional but lovely)* **A USB barcode scanner** — any HID-compliant scanner that outputs ISBN-13. If you don't have one, ISBNs can be typed in.
+- **A computer that stays on** — an old laptop, a Raspberry Pi, a Mac mini, or any always-on machine on your home network. SimpleLibrary is lightweight, so usually nothing else about your hardware matters.
+- **A web browser** — that's the whole interface. Pick up whichever device you have available.
+- *(Optional but lovely)* **A USB barcode scanner** — any HID-compliant scanner that can scan 1D barcodes and can output ISBN-13 should work. If you don't have one, ISBNs can be typed instead.
 
 **For the shelf lighting (optional — the fun part):**
 
-- **A WLED-capable controller** — either an ESP32 board you flash with [mainline WLED](https://github.com/Aircoookie/WLED), or any of the ready-made vendor boxes that ship with a WLED build (Gledopto, etc.). Both work as-is; see the [WLED getting-started guide](https://kno.wled.ge/basics/getting-started/) for the physical setup.
-- **An addressable LED strip** (WS2812 or compatible) sized to your shelves, plus a power supply with a little headroom — the setup wizard helps you work out the pixel count and a recommended supply.
+- **A WLED-capable controller**, commonly available on web retailers — either an ESP32 board you flash with [mainline WLED](https://github.com/Aircoookie/WLED), or any of the ready-made vendor boxes that ship with a WLED build (Gledopto, etc.). Both work as-is; see the [WLED getting-started guide](https://kno.wled.ge/basics/getting-started/) for the physical setup.
+- **An addressable LED strip** (anything that [WLED supports](https://kno.wled.ge/basics/compatible-led-strips/), like WS2812, SK6812, or similar) installed on your shelves, plus a power supply with a little headroom — the setup wizard helps you work out the pixel count and a recommended supply.
 
 A fuller hardware buying/sizing guide is on the way; for now the setup wizard and the WLED documentation above carry first-timers through.
 
 ## Getting it running
 
-Two equally supported paths — pick whichever feels right:
+SimpleLibrary has two equally-supported paths — pick whichever feels right:
 
 ### Option A — the standalone binary (simplest)
 
@@ -101,7 +121,11 @@ cd simple-library
 docker compose -f docker-compose.prod.yaml up -d
 ```
 
-That single command is the complete deployment: the app (on `:8080`) plus a reverse proxy (on `:80`). Open `http://<that-machine>` in a browser. If you'll expose it on the public internet, two lines in the `.env` file (`CADDY_FILE=Caddyfile-https` and your domain) switch it to HTTPS with a Let's Encrypt certificate that it renews on its own — no other steps.
+That single command is the complete deployment: the app (on `:8080`) plus a reverse proxy (on `:80`). Open `http://<that-machine>` in a browser.
+
+### Security Warning
+
+An important note on security: this version of SimpleLibrary is **not intended to run on the public internet** - there's no user management, and HTTPS via LetsEncrypt is under development. It's only intended to be deployed inside your network, **behind your firewall** only. We aren't responsible for any security issues that you might encounter by using SimpleLibrary.
 
 ## Your first run
 

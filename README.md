@@ -1,10 +1,12 @@
 # SimpleLibrary
 
-**A super-simple library management system — with lights that show you where everything lives.**
+**A super-simple library management system — with addressable LED lighting that guides you to your books.**
 
-SimpleLibrary is a free, open-source, self-hosted application for organizing your physical book collection. Scan a book's ISBN-13 barcode with a USB scanner and it pulls the title, authors, and cover in from OpenLibrary. Track where every book is shelved, process check-ins and check-outs, and — if you have an addressable LED strip behind your shelves — **watch the exact spot light up** when you need to find a book.
+SimpleLibrary is a free, open-source, self-hosted web application for helping you organize your physical book collection.
 
-> Note: **SimpleLibrary is an early work-in-progress, as of December 2026.** It works, and I use it for my own library, but expect rough edges. I'm happy to accept bug reports, issues, and feature requests; no pull requests for the time being.
+You can scan a book's ISBN-13 barcode with a USB scanner, and it pulls in the title, author(s), and cover image from OpenLibrary. You can easily track where every book is shelved, process check-ins and check-outs, and — if you have an addressable LED strips installed on your shelves — **watch the exact spot light up** when you need to find a book.
+
+> Note: **SimpleLibrary is an early work-in-progress, as of December 2026.** It works, and I use it for my own library, but expect rough edges. I'm happy to accept bug reports, issues, and feature requests; but no pull requests for the time being.
 
 ## How it works
 
@@ -125,8 +127,8 @@ From there, the usual first steps: create your first **shelf** (rows × columns 
 
 ## Where to get help
 
-- **Something's broken, or you want a feature?** Open an [issue](https://github.com/beforeyouknowit/simplelibrary/issues) — please include what you were doing and, for LED problems, which controller and WLED version you're running.
-- **Building or tweaking SimpleLibrary itself?** The developer documentation (architecture, project layout, testing playbook, deployment internals) lives in [`docs/README-extended.md`](docs/README-extended.md), and the testing workflow in [test-guide.md](test-guide.md).
+- **If you've found something that's broken, please open an [issue](https://github.com/beforeyouknowit/simplelibrary/issues) — and please include what you were doing and, for LED problems, which controller and WLED version you're running.
+- **Want to customize SimpleLibrary itself?** The developer documentation (architecture, project layout, testing playbook, deployment internals, etc) lives in [`docs/README-extended.md`](docs/README-extended.md), and the testing workflow in [test-guide.md](test-guide.md).
 - **A step-by-step hardware & setup self-help guide** is on the way — until then, the wizard above plus the [WLED documentation](https://kno.wled.ge/) carry first-timers through.
 
 ## License

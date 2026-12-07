@@ -134,3 +134,20 @@ From there, the usual first steps: create your first **shelf** (rows × columns 
 ## License
 
 Software: [CC BY-NC-SA 4.0](LICENSE)
+~[Creative Commons BY-NC-SA logo](https://github.com/creativecommons/cc-assets/blob/main/license_badges/small/by_nc_sa.svg)
+
+## Software Libraries Used & Credits
+
+SimpleLibrary was built by implementing or interfacing with:
+
+- [Ansible](https://github.com/ansible/ansible)
+- [Caddy](https://github.com/caddyserver/caddy)
+- [CouchDB](https://github.com/apache/couchdb)
+- [Docker Compose](https://github.com/docker/compose)
+- [Go](https://github.com/golang/go)
+- [mDNS](https://github.com/hashicorp/mdns)
+- [Playwright](https://github.com/microsoft/playwright)
+- [SQLite](https://pkg.go.dev/modernc.org/sqlite)
+- [uuid](https://github.com/google/uuid)
+- [Vite / Svelte](https://github.com/sveltejs/vite-plugin-svelte)
+- [WLED](https://github.com/wled/WLED)

@@ -36,9 +36,6 @@ No databases to learn, no command line required: everything happens in a browser
 
 ## Screenshots
 
-### Setup Wizard
-![SimpleLibrary Setup Wizard screenshot](docs/screenshots/sl-setupwizard.png)
-
 ### Dashboard
 ![SimpleLibrary Dashboard page screenshot](docs/screenshots/sl-dashboard.png)
 
@@ -48,22 +45,10 @@ No databases to learn, no command line required: everything happens in a browser
 ### Books
 ![SimpleLibrary Books page screenshot](docs/screenshots/sl-books.png)
 
-### Locate
-![SimpleLibrary Locate page screenshot](docs/screenshots/sl-locate.png)
-
 ### Shelves & Containers
 ![SimpleLibrary Shelves screenshot](docs/screenshots/sl-shelves.png)
 
-![SimpleLibrary Shelves zoomed-in screenshot](docs/screenshots/sl-shelves-zoomed.png)
-
-![SimpleLibrary Container screenshot](docs/screenshots/sl-container.png)
-
 ![SimpleLibrary Book Details screenshot](docs/screenshots/sl-book-details.png)
-
-### Settings
-![SimpleLibrary Network Discovery & WLED Settings screenshot](docs/screenshots/sl-settings-network-wled.png)
-
-![SimpleLibrary LED Settings screenshot](docs/screenshots/sl-settings-leds.png)
 
 ## What you'll need
 
@@ -146,4 +131,4 @@ From there, the usual first steps: create your first **shelf** (rows × columns 
 
 ## License
 
-Software: [MIT License](LICENSE)
+Software: [CC BY-NC-SA 4.0](LICENSE)

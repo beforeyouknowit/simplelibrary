@@ -134,9 +134,10 @@ From there, the usual first steps: create your first **shelf** (rows × columns 
 ## License
 
 Software: [CC BY-NC-SA 4.0](LICENSE)
-~[Creative Commons BY-NC-SA logo](https://github.com/creativecommons/cc-assets/blob/main/license_badges/small/by_nc_sa.svg)
 
-## Software Libraries Used & Credits
+![Creative Commons BY-NC-SA logo](https://github.com/creativecommons/cc-assets/blob/main/license_badges/small/by_nc_sa.svg)
+
+## Software Libraries Used & Thanks To
 
 SimpleLibrary was built by implementing or interfacing with:
 

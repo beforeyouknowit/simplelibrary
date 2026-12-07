@@ -56,6 +56,18 @@ describe('DevicesPanel', () => {
     expect(getByText(/▼/)).toBeInTheDocument();
   });
 
+  it('defaults to open when no showPanel is provided', () => {
+    // Adoption is the panel's main job — a consumer that doesn't pass an
+    // explicit state lands expanded (content visible without a click).
+    const { container } = render(DevicesPanel, {
+      controllers: [],
+      discovered: [],
+    });
+
+    expect(container.querySelector('.devices-content')).not.toBeNull();
+    expect(container.querySelector('.panel-toggle').textContent).toContain('▲');
+  });
+
   it('dispatches toggle event when button is clicked', async () => {
     const { component } = render(DevicesPanel, {
       controllers: mockControllers,

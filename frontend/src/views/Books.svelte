@@ -335,8 +335,9 @@
       const entry = { ...book, lastSeen: new Date().toISOString() };
       const idx = queue.findIndex((b) => b.book_uuid === book.book_uuid);
       if (idx !== -1) {
-        const rest = queue.filter((_, i) => i !== idx);
-        queue.splice(0, 0, entry);
+        // Move the existing entry to the front (a re-locate is the newest event).
+        queue.splice(idx, 1);
+        queue.unshift(entry);
       } else {
         queue.unshift(entry);
       }

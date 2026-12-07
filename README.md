@@ -127,7 +127,7 @@ From there, the usual first steps: create your first **shelf** (rows × columns 
 
 ## Where to get help
 
-- **If you've found something that's broken, please open an [issue](https://github.com/beforeyouknowit/simplelibrary/issues) — and please include what you were doing and, for LED problems, which controller and WLED version you're running.
+- **If you've found something that's broken, please open an [issue](https://github.com/beforeyouknowit/simplelibrary/issues)** — and please include what you were doing and, for LED problems, which controller and WLED version you're running.
 - **Want to customize SimpleLibrary itself?** The developer documentation (architecture, project layout, testing playbook, deployment internals, etc) lives in [`docs/README-extended.md`](docs/README-extended.md), and the testing workflow in [test-guide.md](test-guide.md).
 - **A step-by-step hardware & setup self-help guide** is on the way — until then, the wizard above plus the [WLED documentation](https://kno.wled.ge/) carry first-timers through.
 

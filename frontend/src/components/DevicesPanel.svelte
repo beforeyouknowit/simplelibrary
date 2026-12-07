@@ -8,7 +8,7 @@
   let {
     controllers = [], // adopted controllers (the database list)
     discovered = [], // available: verified by the scan, not yet adopted
-    showPanel = false,
+    showPanel = true, // expanded by default — adoption is the panel's main job
     disabled = false, // mDNS switch off — the panel greys out (existing contract)
     onOpenConfig = () => {}, // callback: { adopted, controller, autoAbandon? }
   } = $props();

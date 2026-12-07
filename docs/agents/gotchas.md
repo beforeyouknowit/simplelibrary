@@ -73,7 +73,10 @@ Source.
 - **Verification:** after any frontend change, rebuild and confirm the
   served/built file matches the name in the build log.
 - **Source:** #110 (the check that caught the first fix's residual bug);
-  the `make webui` workaround predates it.
+  the `make webui` workaround predates it; #114 — a frontend-only change
+  was "missing" on `:8080` because a Go restart re-embeds whatever the last
+  *build* left in `server/webui` (a Dec 5 bundle); `make webui` + a Go
+  recompile surfaced it (live-verified via Playwright on the Vite origin).
 
 ## The go:embed `webui` directory must never be empty
 
@@ -126,3 +129,23 @@ Source.
   their controller will settle to the neutral rest (or have them power it
   off first). Don't "fix" the reconciliation to make testing quieter.
 - **Source:** #109 / #110 staging field-tests.
+
+## A prop's persisted state lives with its OWNER, not the component that renders it
+
+- **Symptom:** a child component is made to read/write its own LocalStorage
+  preference, yet a reload still shows the default — the user's choice
+  appears "not to persist".
+- **Root cause:** the accordion's open/closed state is owned by the parent
+  (`Settings.svelte`'s `showDevicesPanel` — `DevicesPanel.svelte` only
+  *dispatches* a `toggle` event; the parent flips its own state). The
+  parent re-initialises from its own source on mount, so a storage write
+  the child makes is never read back.
+- **Standing rule:** persist state in the owner. The pattern here:
+  `Settings.svelte` initialises from `readDevicesPanelOpen()` and its
+  `toggleDevicesPanel()` writes via `lib/devices-panel-state.js` (the
+  theme.js shape — key + guarded read-with-default + write-on-user-action
+  only). When a ticket names a child component but the behaviour lives in
+  the parent, check who owns the prop before touching the child.
+- **Verification:** `frontend/src/lib/devices-panel-state.test.js` + the
+  Settings view's default-open / saved-collapse tests.
+- **Source:** #114.

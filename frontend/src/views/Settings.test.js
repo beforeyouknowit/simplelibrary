@@ -39,6 +39,7 @@ import {
 } from '../lib/api.js';
 import Settings from './Settings.svelte';
 import { DEV_WLED_CONTROLLER_URL } from '../lib/test-fixtures.js';
+import { DEVICES_PANEL_OPEN_KEY } from '../lib/devices-panel-state.js';
 
 const SETTINGS_DATA = {
   library: {
@@ -100,6 +101,9 @@ describe('Settings', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    // Each test starts from a fresh user's perspective — the saved
+    // accordion choice (lib/devices-panel-state.js) must not leak across tests.
+    localStorage.clear();
     window.confirm = vi.fn(() => true);
     window.alert = vi.fn();
     // jsdom makes Location.reload an unforgeable (non-configurable) property,
@@ -195,9 +199,29 @@ describe('Settings', () => {
     expect(note.compareDocumentPosition(panel) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
+  // A fresh user (no saved choice) lands with the accordion already
+  // expanded — adoption is its main job, so no header click should be
+  // needed first.
+  it('lands the WLED controllers panel expanded when the user has never chosen', async () => {
+    const view = render(Settings);
+    await loaded(view);
+    expect(view.container.querySelector('.devices-content')).not.toBeNull();
+  });
+
+  // …and a deliberate collapse survives a reload (the saved choice wins
+  // over the default).
+  it('honours a saved collapsed WLED controllers panel choice on load', async () => {
+    localStorage.setItem(DEVICES_PANEL_OPEN_KEY, 'false');
+    const view = render(Settings);
+    await loaded(view);
+    expect(view.container.querySelector('.devices-content')).toBeNull();
+  });
+
   it('expands into separate Available and Adopted sections when toggled', async () => {
     listLEDControllers.mockResolvedValue({ success: true, data: [DISCOVERED_CTRL] });
     listDiscoveredWLEDs.mockResolvedValue({ success: true, data: [DISCOVERED_ENTRY] });
+    // Start collapsed — the new default is open.
+    localStorage.setItem(DEVICES_PANEL_OPEN_KEY, 'false');
     const view = render(Settings);
     await loaded(view);
 
@@ -220,6 +244,8 @@ describe('Settings', () => {
   });
 
   it('shows an empty state for each panel section when nothing is present', async () => {
+    // Start collapsed — the new default is open.
+    localStorage.setItem(DEVICES_PANEL_OPEN_KEY, 'false');
     const view = render(Settings);
     await loaded(view);
 
@@ -236,6 +262,8 @@ describe('Settings', () => {
 
   it('flags adopted controllers whose outputs were never confirmed', async () => {
     listLEDControllers.mockResolvedValue({ success: true, data: [{ ...DISCOVERED_CTRL, configured: false }] });
+    // Start collapsed — the new default is open.
+    localStorage.setItem(DEVICES_PANEL_OPEN_KEY, 'false');
     const view = render(Settings);
     await loaded(view);
 
@@ -281,6 +309,8 @@ describe('Settings', () => {
   it('opens the Adopt & Configure modal when a panel button is clicked', async () => {
     listLEDControllers.mockResolvedValue({ success: true, data: [] });
     listDiscoveredWLEDs.mockResolvedValue({ success: true, data: [DISCOVERED_ENTRY] });
+    // Start collapsed — the new default is open.
+    localStorage.setItem(DEVICES_PANEL_OPEN_KEY, 'false');
     const view = render(Settings);
     await loaded(view);
 

@@ -2,6 +2,7 @@
   import './Settings.css';
   import { onMount } from 'svelte';
   import { getSettings, rerunSetup, updateMDNSSettings, listLEDControllers, listDiscoveredWLEDs } from '../lib/api.js';
+  import { readDevicesPanelOpen, persistDevicesPanelOpen } from '../lib/devices-panel-state.js';
   import LibraryDestroyModal from '../components/LibraryDestroyModal.svelte';
 
   // Settings state — populated on mount
@@ -43,7 +44,9 @@
   // (verified by the scan, not yet adopted — in-memory on the server).
   let controllers = $state([]);
   let discovered = $state([]);
-  let showDevicesPanel = $state(false);
+  // The accordion lands expanded (adoption is its main job); a deliberate
+  // user choice persists across reloads (lib/devices-panel-state.js).
+  let showDevicesPanel = $state(readDevicesPanelOpen());
 
   // Adopt & Configure modal: which controller it is talking about.
   let modalOpen = $state(false);
@@ -64,6 +67,7 @@
 
   function toggleDevicesPanel() {
     showDevicesPanel = !showDevicesPanel;
+    persistDevicesPanelOpen(showDevicesPanel);
   }
 
   // The settings read (on mount, and re-run after a completed destroy so the
